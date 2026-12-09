@@ -23,7 +23,7 @@ export async function summarizeFile(fileName: string, buf: ArrayBuffer, hint: st
     content.push({ type: "text", text: `결과지 내용(${fileName})\n${text.slice(0, 60000)}` });
   }
   content.push({ type: "text", text: summaryAsk(hint) });
-  const r = await aiJsonWith<Partial<DiagSummary>>(SUMMARY_SYSTEM, content, 2000);
+  const r = await aiJsonWith<Partial<DiagSummary>>(SUMMARY_SYSTEM, content, 16000);
   if (!r) return null;
   return { name: typeof r.name === "string" ? r.name.slice(0, 80) : "", takenOn: typeof r.takenOn === "string" ? r.takenOn.slice(0, 20) : "", strengths: clean(r.strengths, 4), devAreas: clean(r.devAreas, 4), risks: clean(r.risks, 3), detail: typeof r.detail === "string" ? r.detail.slice(0, 1500) : "" };
 }
