@@ -158,7 +158,7 @@ export async function pulseInvite(t: string, now = Date.now()) {
 export async function orgPulsePrePost(orgId: string, minLeaders = 3, now = Date.now()) {
   const [org, habits, rounds] = await Promise.all([
     db.organization.findUniqueOrThrow({ where: { id: orgId }, select: { minRaters: true } }),
-    db.habit.findMany({ where: { leader: { orgId, role: "LEADER" } }, select: { leaderId: true, startedAt: true, active: true }, orderBy: { startedAt: "desc" } }),
+    db.habit.findMany({ where: { orgId, leader: { orgId, role: "LEADER" } }, select: { leaderId: true, startedAt: true, active: true }, orderBy: { startedAt: "desc" } }),
     db.pulseRound.findMany({
       where: { orgId },
       select: { id: true, leaderId: true, no: true, sentAt: true, invites: { select: { submittedAt: true } }, answers: { select: { q: true, value: true } } },

@@ -25,11 +25,15 @@ export type CoachInput = {
   principles: string;
   diagText: string;
   commentText: string;
-  habitLine: string; // 지금 90일 행동 과제 한 줄(없으면 빈 문자열)
+  habitLine: string; // 지금 행동 과제 한 줄(없으면 빈 문자열)
 };
 
-export function habitLine(h: { oldB: string; newB: string; logs: { status: string }[] } | null) {
-  return h ? `지금 90일 행동 과제: "${h.oldB}" → "${h.newB}", 기록 ${h.logs.length}일, 성공 ${h.logs.filter((l) => l.status === "s").length}일` : "";
+// 성장 계획에서 코칭에 넣는 것은 과제 이름, 실행 기록 일수, 했어요 일수뿐이다(기획서 8장, G27).
+// ABC·사슬·계약·재발 대비·목표·연습 수준·포인트는 넣지 않는다(회사가 대화 기록을 켜면 HR에 남을 수 있어서).
+export function habitLine(h: { oldB: string; newB: string; logs: { done: number; miss: number; kind: string }[] } | null) {
+  if (!h) return "";
+  const run = h.logs.filter((l) => l.kind === "RUN" || l.kind === "LEGACY");
+  return `지금 행동 과제: "${h.oldB}" → "${h.newB}", 실행 기록 ${run.filter((l) => l.done + l.miss > 0).length}일, 했어요 ${run.filter((l) => l.done > 0).length}일`;
 }
 
 export function coachSystem(i: CoachInput) {

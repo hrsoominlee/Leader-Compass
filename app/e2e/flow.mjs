@@ -194,7 +194,8 @@ await p.goto(`${BASE}/hr/report`);
 const rep = await p.textContent("main");
 ok(rep.includes("초대 수락") && rep.includes("50%") && rep.includes("1 / 2명"), "성과 리포트 참여율(초대 수락 1/2명)");
 ok(rep.includes("63%") && rep.includes("(5 / 8명)"), "성과 리포트 설문 응답률(팀원 5/8명)");
-ok(rep.includes("성공률을 가렸습니다") && !(await p.$("svg[aria-label='주간 성공률 추이']")), "리더 3명 미만: 주간 성공률 가림");
+// 기획서 2판 4-2·8장: 이 리더는 관찰 중이라 관찰 기록은 주간 성공률에 넣지 않는다(기록 여부에는 들어감). 실행 기록 계산은 npm run check:growth(G22).
+ok(rep.includes("아직 기록이 없습니다") && !(await p.$("svg[aria-label='주간 성공률 추이']")), "관찰 기록은 주간 성공률에 넣지 않음(막대 없음)");
 ok(rep.includes("팀 펄스가 쌓이면 열립니다") && rep.includes("기록함") && !rep.includes(`비공개메모-${id}`), "팀 펄스 자리, 리더별 기록 여부만, 기록 메모 비노출");
 await shot(p, "12-hr-report");
 

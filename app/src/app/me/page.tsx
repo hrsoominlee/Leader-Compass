@@ -6,19 +6,20 @@ import { Flash, type SP } from "@/components/Flash";
 import { askHR, logHabit } from "./actions";
 import { leaderPulse, leaderPulseNotice, PULSE_QUESTIONS, PULSE_SHORT } from "@/lib/pulse";
 import { LogButtons, LOG_LABEL } from "@/components/LogButtons";
+import { dayStatus, planDay } from "@/lib/growth-rules";
 
 export default async function MeHome({ searchParams }: { searchParams: SP }) {
   const u = await requireLeader(); const sp = await searchParams;
   const [todo, ds, habit, asks, pulse, notice] = await Promise.all([
     db.surveyTarget.findMany({ where: { leaderId: u.id, selfDoneAt: null, survey: { status: "LIVE" } }, include: { survey: { include: { _count: { select: { questions: true } } } } } }),
     confirmedDiags(u.id),
-    db.habit.findFirst({ where: { leaderId: u.id, active: true }, include: { logs: { orderBy: { day: "desc" }, take: 1 } } }),
+    db.habit.findFirst({ where: { orgId: u.orgId, leaderId: u.id, active: true }, include: { logs: { orderBy: { day: "desc" }, take: 1 } } }),
     db.inquiry.findMany({ where: { leaderId: u.id }, orderBy: { createdAt: "desc" }, take: 3 }),
     leaderPulse(u.orgId, u.id),
     leaderPulseNotice(u.orgId, u.id),
   ]);
-  const day = habit ? Math.floor((Date.now() - habit.startedAt.getTime()) / 864e5) + 1 : 0;
-  const todayLog = habit?.logs[0]?.day === day ? habit.logs[0] : null;
+  const day = habit ? planDay(habit.startedAt, Date.now(), habit.state === "LEGACY") : 0; // 임시(새 화면 전): 한국 날짜 기준
+  const todayLog = habit?.logs[0]?.day === day ? dayStatus(habit.logs[0]) : null;
   const shown = pulse.rounds.filter((r) => r.open);
   const lastR = shown[shown.length - 1];
   const md = (d: Date) => { const k = new Date(d.getTime() + 9 * 36e5); return `${k.getUTCMonth() + 1}/${k.getUTCDate()}`; };
@@ -33,8 +34,8 @@ export default async function MeHome({ searchParams }: { searchParams: SP }) {
           <input type="hidden" name="id" value={habit.id} />
           <div className="row"><span className="chip">오늘의 행동</span><span className="sub" style={{ fontSize: 13 }}>{Math.min(day, 90)}일째 / 90일</span></div>
           <h3 style={{ margin: "8px 0 4px" }}>{habit.newB}</h3>
-          <p className="sub" style={{ fontSize: 13, marginBottom: 10 }}>{todayLog ? <>오늘 기록: <b>{LOG_LABEL[todayLog.status]}</b> · 바꾸려면 다시 누르세요.</> : "오늘은 어땠나요? 한 번만 누르면 기록됩니다."}</p>
-          <LogButtons today={todayLog?.status} />
+          <p className="sub" style={{ fontSize: 13, marginBottom: 10 }}>{todayLog ? <>오늘 기록: <b>{LOG_LABEL[todayLog]}</b> · 바꾸려면 다시 누르세요.</> : "오늘은 어땠나요? 한 번만 누르면 기록됩니다."}</p>
+          <LogButtons today={todayLog} />
         </form>
       )}
       {todo.map((t) => (

@@ -5,10 +5,11 @@ import { HABITS } from "@/lib/habits";
 import { DIM_KEYS } from "@/lib/dims";
 import { logHabit, startHabit, stopHabit } from "../actions";
 import { LogButtons, LOG_LABEL } from "@/components/LogButtons";
+import { dayStatus, planDay } from "@/lib/growth-rules";
 
 export default async function Grow() {
   const u = await requireLeader();
-  const h = await db.habit.findFirst({ where: { leaderId: u.id, active: true }, include: { logs: { orderBy: { day: "asc" } } } });
+  const h = await db.habit.findFirst({ where: { orgId: u.orgId, leaderId: u.id, active: true }, include: { logs: { orderBy: { day: "asc" } } } });
   if (!h) {
     const p = await leaderProfile(u.id);
     const order = p.dev.length ? [...p.dev.map((d) => d.dim), ...DIM_KEYS.filter((d) => !p.dev.some((x) => x.dim === d))] : DIM_KEYS;
@@ -29,10 +30,12 @@ export default async function Grow() {
       </>
     );
   }
-  const day = Math.floor((Date.now() - h.startedAt.getTime()) / 864e5) + 1;
+  // 임시(새 화면 전): 날짜는 새 규칙(한국 날짜), 기록은 했어요·못 했어요 수에서 한 글자 상태로 바꿔 보여 준다.
+  const day = planDay(h.startedAt, Date.now(), h.state === "LEGACY");
   const today = h.logs.find((l) => l.day === day);
-  const recent = h.logs.filter((l) => l.day > day - 7 && l.status !== "n");
-  const rate = recent.length ? Math.round((recent.filter((l) => l.status === "s").length / recent.length) * 100) : null;
+  const todayS = dayStatus(today);
+  const recent = h.logs.filter((l) => l.day > day - 7 && l.done + l.miss > 0);
+  const rate = recent.length ? Math.round((recent.reduce((a, l) => a + l.done, 0) / recent.reduce((a, l) => a + l.done + l.miss, 0)) * 100) : null;
   return (
     <>
       <h1>성장 계획</h1>
@@ -44,11 +47,11 @@ export default async function Grow() {
       </div>
       <div className="card">
         <h3>오늘 어땠나요?</h3>
-        {today && <p className="okbox" style={{ marginBottom: 10 }}>오늘 기록: {LOG_LABEL[today.status]}</p>}
+        {todayS && <p className="okbox" style={{ marginBottom: 10 }}>오늘 기록: {LOG_LABEL[todayS]}</p>}
         <form action={logHabit} className="stack">
           <input type="hidden" name="id" value={h.id} />
           <textarea name="note" rows={2} placeholder="어떤 장면이었는지 한 줄 (선택)" defaultValue={today?.note} />
-          <LogButtons today={today?.status} />
+          <LogButtons today={todayS} />
         </form>
       </div>
       <div className="card">
@@ -56,7 +59,8 @@ export default async function Grow() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 6 }}>
           {Array.from({ length: 7 }, (_, i) => day - 6 + i).map((d) => {
             const l = h.logs.find((x) => x.day === d);
-            const bg = !l ? "#EEF0F3" : l.status === "s" ? "var(--g2)" : l.status === "f" ? "#E8590C" : "#CDD3DB";
+            const st = dayStatus(l);
+            const bg = !st ? "#EEF0F3" : st === "s" ? "var(--g2)" : st === "f" ? "#E8590C" : "#CDD3DB";
             return <div key={d} title={`${d}일째`} style={{ height: 34, borderRadius: 8, background: d < 1 ? "transparent" : bg }} />;
           })}
         </div>
