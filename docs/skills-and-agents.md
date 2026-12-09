@@ -1,34 +1,47 @@
 # 밸류체인별 스킬·에이전트 구성 (2026-12-09)
 
-기준 문서: [수익화 밸류체인 분석: 시나리오 A·B](https://claude.ai/artifact/KjobNMDBqfhcoWQNbu4VCA)
+전제: Leader Compass는 독자 B2B SaaS(리더 앱 + HR 웹, 어떤 진단이든 입력, AI 코칭, 90일 행동 수정)입니다. 소프트웨어 서비스 회사의 밸류체인 전체(주요 활동 10단계, 지원 활동 4단계)에 에이전트를 하나씩 두고, 총괄 `orchestrator`가 지휘합니다.
 
-## 1. 지금 실행할 수 있는 단계
+## 1. 단계·에이전트·스킬·모델
 
-총괄 `orchestrator`가 요청을 아래 5개 에이전트에 나눠 맡기고 결과를 검토합니다(규칙: `.claude/agents/orchestrator.md`).
+에이전트 정의 파일의 `skills:` 항목에 스킬을 적어, 에이전트가 시작할 때 해당 스킬 내용을 미리 읽고 일하게 했습니다.
 
-외부 자료(Korn Ferry 결과 양식, 계약, 결정자) 없이 수민님이 지금 진행할 수 있는 단계만 골랐습니다.
+| 구분 | 단계 | 에이전트 | 스킬 | 모델 |
+|---|---|---|---|---|
+| 총괄 | 지휘·검토 | orchestrator | (전문 에이전트 호출) | Opus |
+| 주요 | 상품 기획 | product-manager | doc-coauthoring | Opus |
+| 주요 | UX/UI 디자인 | ux-designer | frontend-design | Opus |
+| 주요 | 개발(화면) | frontend-developer | frontend-design | Sonnet |
+| 주요 | 개발(서버) | backend-developer | xlsx, pdf | Opus |
+| 주요 | 개발(AI) | ai-engineer | claude-api | Opus |
+| 주요 | QA·테스트 | qa-tester | webapp-testing | Sonnet |
+| 주요 | 배포·운영 | devops-engineer | 없음(맞는 공식 스킬 없음) | Opus |
+| 주요 | 마케팅 | marketer | pptx, docx, theme-factory | Sonnet |
+| 주요 | 영업 | sales | pptx, docx, xlsx | Sonnet |
+| 주요 | 온보딩·지원 | customer-success | docx, pdf | Sonnet |
+| 지원 | 코칭 방법론 | coaching-methodologist | doc-coauthoring | Opus |
+| 지원 | 법무·개인정보·보안 | legal-privacy-security | docx, pdf | Opus |
+| 지원 | 재무·과금 | finance-billing | xlsx | Opus |
+| 지원 | 데이터·효과 측정 | data-analyst | xlsx | Sonnet |
 
-| 밸류체인 단계 | 지금 할 일 | 에이전트 | 스킬 |
-|---|---|---|---|
-| 제품 개발 | 데모 화면 추가(진단 무관 입력, 90일 종료 리포트, 첫 진입 흐름), 브라우저 확인 | `demo-builder` | frontend-design, webapp-testing, pdf, xlsx |
-| AI 코칭 | 프롬프트를 진단 무관 구조(강점·개발 영역·리스크·JD)로 변경, API 이전 설계 | `coaching-prompt-engineer` | claude-api |
-| 마케팅·영업 | Korn Ferry 제안서, Korn Ferry Coach와 겹치지 않는 지점 정리 | `proposal-writer` | pptx, docx, doc-coauthoring |
-| 보안·법무 | 보안 심사 답변서, AI 실행 환경 구성 설명서, 개인정보 처리 흐름표 초안 | `compliance-drafter` | docx, pdf |
-| 효과 측정 | 팀 펄스 문항, HR 리포트 지표 정의, 집계 엑셀 | `impact-analyst` | xlsx |
+모델 기준
+- Sonnet: 기획서·시안·기준이 이미 정해진 뒤 그대로 만들거나 확인하는 일(화면 구현, 테스트, 문구·자료 작성, 설명서, 집계).
+- Opus: 정답이 정해져 있지 않고 잘못 판단하면 되돌리기 어려운 일(기획·우선순위, 디자인 방향, 회사별 데이터 분리·권한, AI 프롬프트, 방법론, 법무·보안, 돈 계산, 운영 구성, 총괄 검토).
 
-지금 진행할 수 없는 단계: 진단 데이터 실연동(결과 양식 없음), 영업 실행(결정자 미정), 과금·코드 소유권(계약 미정), 인프라·영업 채널(시나리오 B 전환 후).
+보안 스캔용 Anthropic 공식 플러그인 `claude-security`(anthropics/claude-plugins-official)는 라이선스가 "All rights reserved"이고 플러그인 전용 훅에 의존해 저장소에 복사하지 않았습니다. 쓰려면 Claude Code에서 `/plugin install claude-security@claude-plugins-official`로 설치합니다.
 
 ## 2. 스킬 출처
 
 - 저장소: [anthropics/skills](https://github.com/anthropics/skills) (Anthropic 공식, 별 약 19.8만 개)
+- 받은 스킬 9개: frontend-design, webapp-testing, claude-api, pptx, docx, doc-coauthoring, xlsx, pdf, theme-factory
 - 받은 커밋: `c82f95bc9d46711013adb11f692bcd915f559ce0` (2026-12-04)
-- 라이선스: 8개 중 7개 폴더에 Apache 2.0 `LICENSE.txt` 포함. `doc-coauthoring`은 폴더에 라이선스 파일이 없고, 저장소 README가 Apache 2.0이라고 밝힙니다.
+- 라이선스: 9개 중 8개 폴더에 Apache 2.0 `LICENSE.txt` 포함. `doc-coauthoring`은 폴더에 라이선스 파일이 없고, 저장소 README가 Apache 2.0이라고 밝힙니다.
 - 설치 위치: `.claude/skills/<이름>/` (원본 그대로, 수정 없음)
 - 다른 출처(개인·커뮤니티 스킬)는 받지 않았습니다.
 
 ## 3. 안전성 검토 결과
 
-검토 대상: 8개 스킬, 파일 310개(코드 파일 py·js·mjs 약 1만 2천 줄, docx·xlsx의 `scripts/office`는 pptx와 같은 파일이라 diff로 동일함을 확인).
+검토 대상: 9개 스킬, 파일 323개(theme-factory 13개 포함: 마크다운 12개, 예시 PDF 1개. PDF에 JavaScript·자동 실행·외부 링크·첨부 파일 없음)(코드 파일 py·js·mjs 약 1만 2천 줄, docx·xlsx의 `scripts/office`는 pptx와 같은 파일이라 diff로 동일함을 확인).
 
 | 점검 항목 | 결과 |
 |---|---|
@@ -39,10 +52,10 @@
 | 난독화 | base64는 프록시 로그인 헤더 생성에만 쓰입니다. 숨은 유니코드(제로폭·양방향 문자) 0건, `eval`·`exec`·`pickle` 0건, 바이너리 파일 0건. |
 | 지시문 주입 | SKILL.md·참고 문서에서 "이전 지시 무시", 사용자 몰래 전송 같은 문구 0건. |
 
-판정: 8개 모두 설치. 주의할 점은 두 가지입니다.
+판정: 9개 모두 설치. 주의할 점은 두 가지입니다.
 1. `claude-api`의 진단 스크립트는 실행하면 API 사용료가 나옵니다. 에이전트 지침에 API 키를 저장소에 넣지 말라고 적었습니다.
 2. `webapp-testing/scripts/with_server.py`는 넘긴 명령을 셸로 실행하므로 신뢰하지 않는 명령을 넘기지 않습니다.
 
 ## 4. 받지 않은 스킬
 
-같은 저장소의 나머지 11개(algorithmic-art, canvas-design, slack-gif-creator, theme-factory, brand-guidelines, internal-comms, mcp-builder, skill-creator, academy-guide, discernment-nudge, web-artifacts-builder)는 위 5개 단계에 쓰이지 않아 받지 않았습니다. web-artifacts-builder는 React·외부 라이브러리를 써서 "단일 HTML, 외부 라이브러리 없음" 규칙과 맞지 않습니다.
+같은 저장소의 나머지 10개(algorithmic-art, canvas-design, slack-gif-creator, brand-guidelines, internal-comms, mcp-builder, skill-creator, academy-guide, discernment-nudge, web-artifacts-builder)는 위 단계에 쓰이지 않거나(brand-guidelines는 Anthropic 브랜드 전용) 맞지 않아 받지 않았습니다. web-artifacts-builder는 React·외부 라이브러리를 써서 "단일 HTML, 외부 라이브러리 없음" 규칙과 맞지 않습니다.
