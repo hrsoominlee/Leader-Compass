@@ -1,6 +1,6 @@
 # 밸류체인별 스킬·에이전트 구성 (2026-12-09)
 
-전제: Leader Compass는 독자 B2B SaaS(리더 앱 + HR 웹, 어떤 진단이든 입력, AI 코칭, 90일 행동 수정)입니다. 소프트웨어 서비스 회사의 밸류체인 전체(주요 활동 10단계, 지원 활동 4단계)에 에이전트를 하나씩 두고, 총괄 `orchestrator`가 지휘합니다.
+전제: Leader Compass는 독자 B2B SaaS(리더 앱 + HR 웹, 어떤 진단이든 입력, AI 코칭, 90일 행동 수정)입니다. 소프트웨어 서비스 회사의 밸류체인 전체(주요 활동 10단계, 지원 활동 3단계)에 에이전트를 하나씩 두고, 총괄 `orchestrator`가 지휘합니다.
 
 ## 1. 단계·에이전트·스킬·모델
 
@@ -11,40 +11,39 @@
 | 단계 | 에이전트 | 판단 스킬 | 도구 스킬 | 모델 |
 |---|---|---|---|---|
 | 지휘·검토 | orchestrator | (전문 에이전트 호출) | - | Opus |
-| 상품 기획 | product-manager | lc-product-judgment, write-spec, roadmap-update, product-brainstorming, synthesize-research, metrics-review | doc-coauthoring | Opus |
-| UX/UI 디자인 | ux-designer | lc-hr-saas-ux, design-critique, accessibility-review, ux-copy, design-handoff, user-research | frontend-design | Opus |
+| 상품 기획 | product-manager | lc-product-judgment, lc-watson-tharp-method, write-spec, roadmap-update, product-brainstorming, synthesize-research, metrics-review | doc-coauthoring | Opus |
+| UX/UI 디자인 | ux-designer | lc-hr-saas-ux, lc-watson-tharp-method, design-critique, accessibility-review, ux-copy, design-handoff, user-research | frontend-design | Opus |
 | 개발(화면) | frontend-developer | lc-hr-saas-ux, accessibility-review, design-handoff, debug | frontend-design | Sonnet |
 | 개발(서버) | backend-developer | lc-multitenant-security, architecture, system-design, debug | xlsx, pdf | Opus |
-| 개발(AI) | ai-engineer | lc-ai-coaching-quality, lc-coaching-method | claude-api | Opus |
+| 개발(AI) | ai-engineer | lc-ai-coaching-quality, lc-watson-tharp-method(성장 계획 화면 안 AI 기능만) | claude-api | Opus |
 | QA·테스트 | qa-tester | testing-strategy, debug, lc-multitenant-security, accessibility-review | webapp-testing | Sonnet |
 | 배포·운영 | devops-engineer | lc-saas-operations, deploy-checklist, incident-response, runbook, risk-assessment | - | Opus |
 | 마케팅 | marketer | lc-b2b-hr-saas-gtm, content-creation, campaign-plan, competitive-brief, seo-audit | pptx, docx, theme-factory | Sonnet |
 | 영업 | sales | lc-b2b-hr-saas-gtm, account-research, call-prep, stakeholder-map, handle-objection, create-an-asset, competitive-intelligence | pptx, docx, xlsx | Sonnet |
 | 온보딩·지원 | customer-success | lc-b2b-hr-saas-gtm, ticket-triage, draft-response, kb-article, customer-escalation, customer-health | docx, pdf | Sonnet |
-| 코칭 방법론 | coaching-methodologist | lc-coaching-method, lc-leader-impact-measurement, lc-ai-coaching-quality | doc-coauthoring | Opus |
 | 법무·개인정보·보안 | legal-privacy-security | lc-korea-privacy-ai-law, compliance-check, legal-risk-assessment, review-contract, vendor-check, lc-multitenant-security | docx, pdf | Opus |
 | 재무·과금 | finance-billing | lc-saas-unit-economics, variance-analysis | xlsx | Opus |
 | 데이터·효과 측정 | data-analyst | lc-leader-impact-measurement, statistical-analysis, analyze, validate-data, sql-queries, data-visualization, metrics-review | xlsx | Sonnet |
 
 모델 기준
 - Sonnet: 기획서·시안·기준이 이미 정해진 뒤 그대로 만들거나 확인하는 일(화면 구현, 테스트, 문구·자료 작성, 설명서, 집계).
-- Opus: 정답이 정해져 있지 않고 잘못 판단하면 되돌리기 어려운 일(기획·우선순위, 디자인 방향, 회사별 데이터 분리·권한, AI 프롬프트, 방법론, 법무·보안, 돈 계산, 운영 구성, 총괄 검토).
+- Opus: 정답이 정해져 있지 않고 잘못 판단하면 되돌리기 어려운 일(기획·우선순위, 디자인 방향, 회사별 데이터 분리·권한, AI 프롬프트, 법무·보안, 돈 계산, 운영 구성, 총괄 검토).
 
 `lc-` 스킬과 영문 스킬이 다르면 `lc-` 스킬을 따르고, 영문 스킬의 미국 법·제도 예시(GDPR, CCPA, SOX 등)는 한국 기준으로 바꿔 적용하도록 모든 에이전트에 적었습니다.
 
 ### Leader Compass 전용 판단 스킬(직접 작성)
 
-공개된 스킬 중 한국 법·HR SaaS·자기 행동 수정 방법론을 다루는 신뢰할 만한 것이 없어 직접 썼습니다. 각 파일 끝에 근거 자료를 적었습니다.
+공개된 스킬 중 한국 법·HR SaaS·『충동과 자기관리』 기법을 다루는 신뢰할 만한 것이 없어 직접 썼습니다. 각 파일 끝에 근거 자료를 적었습니다.
 
 | 스킬 | 내용 | 주요 근거 |
 |---|---|---|
 | lc-product-judgment | 사용자 3종, 사용자 스토리·수락 기준, RICE·Kano, 범위 자르기 | Intercom RICE, Kano(1984), Cohn(2004) |
 | lc-hr-saas-ux | 사용자별 맥락, 휴리스틱, 민감 데이터 표시, 상태 설계, 접근성 | NN/g 10 휴리스틱, WCAG 2.2, KWCAG 2.2 |
 | lc-multitenant-security | orgId 분리, 권한, 세션·링크 토큰, OWASP, 비밀값·감사 로그 | OWASP Top 10·ASVS, PostgreSQL RLS |
-| lc-ai-coaching-quality | 프롬프트 설계, 위험 답변 방지, 평가 세트·채점, 운영 | Anthropic 문서(환각 줄이기, 평가), Zheng 외(2023) |
+| lc-ai-coaching-quality | 자유 챗봇 원칙, 진단 결과 해석 원칙, 프롬프트 설계, 위험 답변 방지, 평가 세트·채점, 운영 | Anthropic 문서(환각 줄이기, 평가), Zheng 외(2023) |
 | lc-saas-operations | SLO, 백업·복구(RPO·RTO), 배포, 장애 등급, 감시 | Google SRE, 개인정보 보호법 제34조 |
 | lc-b2b-hr-saas-gtm | 구매 위원회, 포지셔닝, 메시지, 영업 단계, 반론, 경영진 보고 | Dunford(2019), Gartner B2B 구매 여정 |
-| lc-coaching-method | 90일 8단계 판단 기준, 진단 해석 원칙, 코칭 문구, 원문 복제 금지 | Watson & Tharp(2014), Marlatt & Gordon(1985), Locke & Latham(2002) |
+| lc-watson-tharp-method | 90일 성장 계획의 유일한 방법론(『충동과 자기관리』) 8단계 판단 기준, 단계 안내 문구, 다른 방법론 혼합 금지, 원문 복제 금지(챗봇에는 쓰지 않음) | Watson & Tharp(2014) |
 | lc-korea-privacy-ai-law | 역할 구분, 개인정보 보호법 점검표, 국외 이전(제28조의8), AI 기본법 고영향·투명성, ISMS | 법령 해설·생활법령정보·법률신문(2026-12-09 확인) |
 | lc-saas-unit-economics | 원가 계산, 매출총이익률·CAC·LTV·회수 기간, 가격 구조 비교 틀 | Skok SaaS Metrics 2.0, Anthropic 요금표 |
 | lc-leader-impact-measurement | Kirkpatrick 4수준, 사전·사후 설계, 팀 펄스 문항, 익명, 해석 | Kirkpatrick(2016), Howard(1980), Edmondson(1999) |
