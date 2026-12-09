@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# AI 품질 점검 결과(scripts/ai-check.ts)
+ai-check-report.md
+ai-check-result.json

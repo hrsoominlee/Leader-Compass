@@ -6,6 +6,7 @@ import { requireConsentedLeader, requireLeader } from "@/lib/auth";
 import { readAnswers } from "@/components/QuestionForm";
 import { aiText } from "@/lib/ai";
 import { commentText, confirmedDiags, diagText } from "@/lib/diagnostics";
+import { coachSystem, coachUser, habitLine } from "@/lib/coach";
 import { CONSENT_VERSION } from "@/lib/consent";
 import { queueMail, appUrl } from "@/lib/mail";
 
@@ -41,24 +42,12 @@ export async function sendChat(f: FormData) {
     db.chatMessage.findMany({ where: { leaderId: u.id }, orderBy: { createdAt: "desc" }, take: 8 }),
     db.habit.findFirst({ where: { leaderId: u.id, active: true }, include: { logs: true } }),
   ]);
-  const system = `너는 리더 본인이 쓰는 앱 안의 AI 대화 상대다. 정해진 코칭 틀이나 방법론 없이, 리더가 묻는 것에 챗봇처럼 자유롭게 답한다.
-규칙
-- 존댓말로, ${u.name}님에게 직접 말하듯 쓴다. 질문의 길이와 성격에 맞춰 짧게 또는 길게 답한다. 정해진 구성이나 소제목을 쓰지 않는다.
-- 어떤 질문이든 답한다. 아래 "받은 진단"과 JD가 질문과 관련 있으면 그 내용을 근거로 이 사람에게 맞춰 답하고, 관련 없으면 억지로 끌어오지 않는다.
-- 이 리더가 받지 않은 진단에 대해서는 추측하지 않는다. 다른 진단을 더 받으라고 권하지 않는다.
-- 진단 회사의 해석 매뉴얼이나 일반적인 유형 설명을 끌어오지 않고, 요약에 적힌 내용 안에서만 해석한다.
-- 마크다운 기호(#, **, 표)는 쓰지 않는다.
-- 맨 끝 줄에 "근거: " 뒤로 실제로 근거로 쓴 진단 이름을 위 목록에 적힌 그대로 쉼표로 적는다. JD를 썼으면 "JD"도 적는다. 아무것도 안 썼으면 "근거: 없음".
-- 진단 결과는 육성 목적이다. 인사 평가, 의학·법률 판단은 하지 않는다. 자해·위기 신호가 보이면 대화를 멈추고 전문 상담을 안내한다.
-
-리더: ${u.name} / ${u.title}
-${u.org.useJd && u.jd ? `직무기술서(JD): ${u.jd}` : ""}
-${u.org.leaderPrinciples ? `회사가 리더에게 바라는 점: ${u.org.leaderPrinciples}` : ""}
-${diagText(ds)}
-${cmt}
-${habit ? `지금 90일 행동 과제: "${habit.oldB}" → "${habit.newB}", 기록 ${habit.logs.length}일, 성공 ${habit.logs.filter((l) => l.status === "s").length}일` : ""}`;
+  const system = coachSystem({
+    name: u.name, title: u.title, jd: u.jd, useJd: u.org.useJd, principles: u.org.leaderPrinciples,
+    diagText: diagText(ds), commentText: cmt, habitLine: habitLine(habit),
+  });
   const convo = hist.reverse().map((m) => `${m.role === "me" ? "리더" : "코치"}: ${m.text}`).join("\n\n");
-  const a = await aiText(system, `지금까지의 대화\n${convo}\n\n리더의 마지막 질문에 답하세요.`, 1400);
+  const a = await aiText(system, coachUser(convo), 1400);
   await db.chatMessage.create({ data: { leaderId: u.id, role: "bot", logged: u.org.chatLogging, text: a ?? "지금은 AI 코치에 연결할 수 없습니다. 잠시 뒤 다시 물어봐 주세요. 계속 안 되면 HR 담당자에게 알려 주세요." } });
   revalidatePath("/me/coach");
 }
