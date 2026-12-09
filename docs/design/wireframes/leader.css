@@ -1,0 +1,40 @@
+/* 리더 앱 와이어프레임 레이아웃 (390px) */
+.app { max-width: var(--leader-w); margin: 0 auto; min-height: 100vh; padding-bottom: calc(var(--tabbar-h) + var(--s-24)); background: var(--n-0); }
+main { padding: 0 var(--leader-pad); }
+.top { display: flex; justify-content: space-between; align-items: center; height: 56px; padding: 0 var(--leader-pad); }
+.top .title { font-size: var(--t-22); line-height: var(--lh-22); font-weight: var(--w-strong); letter-spacing: var(--track-title); }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--n-100); display: inline-flex; align-items: center; justify-content: center; font-size: var(--t-14); font-weight: var(--w-strong); }
+.link { color: var(--b-700); text-decoration: underline; text-underline-offset: 3px; }
+.row-between { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-12); }
+
+/* 오늘 기록 (화면당 하나뿐인 12 모서리 덩어리) */
+.today { border: 1.5px solid var(--n-800); border-radius: var(--r-12); padding: var(--s-24) var(--s-16) var(--s-16); display: grid; gap: var(--s-8); margin-top: var(--s-8); }
+.today-meta { display: flex; justify-content: space-between; }
+.today .ask { margin-top: var(--s-24); }
+.rec3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--s-8); margin-top: var(--s-4); }
+.rec { height: 52px; border-radius: var(--r-8); border: 1px solid var(--n-300); background: var(--n-0); font: inherit; font-size: var(--t-14); font-weight: var(--w-strong); color: var(--n-900); }
+
+.block { margin-top: var(--s-48); display: grid; gap: var(--s-16); }
+.week { display: grid; gap: var(--s-16); }
+.week-cells { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--s-4); text-align: center; }
+.week-cells > div { display: grid; gap: var(--s-4); justify-items: center; }
+.week-cells .cell { width: 32px; height: 32px; }
+.week-figs { display: flex; gap: var(--s-32); align-items: flex-end; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--s-12); }
+.legend span { display: inline-flex; align-items: center; gap: var(--s-4); }
+.legend .cell { width: 12px; height: 12px; }
+
+.list { gap: 0; border-top: var(--line); }
+.list-row { display: grid; gap: var(--s-4); padding: var(--s-16) 0; border-bottom: var(--line); color: inherit; text-decoration: none; }
+
+/* 하단 탭 */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; max-width: var(--leader-w); margin: 0 auto; height: var(--tabbar-h); display: grid; grid-template-columns: repeat(4, 1fr);
+  background: var(--n-0); border-top: var(--line); z-index: 10; }
+.tabbar a { display: flex; align-items: center; justify-content: center; font-size: var(--t-14); color: var(--n-600); text-decoration: none; border-top: 2px solid transparent; margin-top: -1px; }
+.tabbar a.on { color: var(--n-900); font-weight: var(--w-strong); border-top-color: var(--b-700); }
+
+/* 구역 이동 칩 */
+.jump { position: sticky; top: 0; z-index: 5; background: var(--n-0); display: flex; gap: var(--s-8); padding: var(--s-8) var(--leader-pad); border-bottom: var(--line); overflow-x: auto; }
+.jump a { flex: none; height: 32px; padding: 0 var(--s-12); border-radius: var(--r-8); border: 1px solid var(--n-300); display: inline-flex; align-items: center; font-size: var(--t-14); color: var(--n-800); text-decoration: none; }
+.jump a.on { background: var(--n-900); color: var(--n-0); border-color: var(--n-900); }
+.legend .cell { display: inline-block; }
