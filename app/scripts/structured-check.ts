@@ -192,7 +192,7 @@ async function main() {
     ok(finishCoachReply("답입니다.\n근거: 사내 360 피드백, JD", { truncated: false, diagNames: ["2026 사내 360 피드백"] }).endsWith("근거: 2026 사내 360 피드백, JD"), "코칭 근거 줄: 연도 뗀 이름을 전체 이름으로");
     ok(checkCitations("MBTI 결과는 받은 진단에 없어 유형을 짐작하지 않습니다.", facts).ok, "인용 검사기: 받지 않은 진단을 '없다'고 밝히는 문장은 남김");
     ok(!checkCitations("MBTI 결과는 없지만 ENTJ 성향으로 보이며 Bold 97점입니다.", facts).ok, "인용 검사기: 없다고 말해도 없는 숫자를 쓰면 지움");
-    ok(structuredDiagText(L).includes("근거에 쓸 진단 이름(글자 그대로)"), "AI 문맥 글: 근거에 쓸 진단 이름 목록");
+    ok(structuredDiagText(L).includes("근거에 쓸 진단 이름(한 줄에 하나, 글자 그대로)"), "AI 문맥 글: 근거에 쓸 진단 이름 목록");
     ok(structuredDiagText(L).includes("Bold: 92") && !structuredDiagText(L).includes("예전 호건"), "AI 문맥 글: 확정 점수 표, 대신된 이전 진단 제외");
 
     /* 5. 원본 결과지 임시 보관 */

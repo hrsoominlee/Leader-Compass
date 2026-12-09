@@ -10,7 +10,7 @@ const v = (s: LeaderDiag["scores"][number]) => (s.value != null ? String(Math.ro
 export function structuredDiagText(ds: LeaderDiag[]) {
   if (!ds.length) return "받은 진단: 없음";
   // 근거 괄호·근거 줄에 쓸 이름을 맨 위에 그대로 준다(모델이 "2026 사내 360 피드백"을 "사내 360 피드백"으로 줄이지 않게).
-  const names = `근거에 쓸 진단 이름(글자 그대로): ${ds.map((d) => `「${d.name}」`).join(", ")}`;
+  const names = `근거에 쓸 진단 이름(한 줄에 하나, 글자 그대로)\n${ds.map((d) => `- ${d.name}`).join("\n")}`;
   return "받은 진단(HR 확인 완료)\n" + names + "\n\n" + ds.map((d) => {
     const head = `[${d.name}${d.takenOn ? ` · ${d.takenOn}` : ""}]`;
     if (d.legacy && d.legacySummary) {
