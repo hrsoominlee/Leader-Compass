@@ -15,7 +15,7 @@ export default async function SurveyPage({ params, searchParams }: { params: Pro
   const hr = await requireHR(); const { id } = await params; const sp = await searchParams;
   const sv = await db.survey.findFirst({
     where: { id, orgId: hr.orgId },
-    include: { questions: { orderBy: { order: "asc" } }, targets: { include: { leader: true, raters: true } } },
+    include: { questions: { orderBy: { order: "asc" } }, targets: { include: { leader: true, raters: true }, orderBy: [{ leader: { name: "asc" } }, { id: "asc" }] } },
   });
   if (!sv) notFound();
   const leaders = await db.user.findMany({ where: { orgId: hr.orgId, role: "LEADER" }, orderBy: { name: "asc" } });

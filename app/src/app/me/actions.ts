@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireLeader } from "@/lib/auth";
+import { requireConsentedLeader, requireLeader } from "@/lib/auth";
 import { readAnswers } from "@/components/QuestionForm";
 import { aiText } from "@/lib/ai";
 import { commentText, confirmedDiags, diagText } from "@/lib/diagnostics";
@@ -18,7 +18,7 @@ export async function consent() {
 }
 
 export async function submitSelf(f: FormData) {
-  const u = await requireLeader();
+  const u = await requireConsentedLeader();
   const t = await db.surveyTarget.findFirst({ where: { id: s(f, "id"), leaderId: u.id }, include: { survey: { include: { questions: true } } } });
   if (!t || t.selfDoneAt || t.survey.status !== "LIVE") redirect("/me");
   const ans = readAnswers(f, t!.survey.questions);
@@ -31,7 +31,7 @@ export async function submitSelf(f: FormData) {
 }
 
 export async function sendChat(f: FormData) {
-  const u = await requireLeader();
+  const u = await requireConsentedLeader();
   const q = s(f, "q").slice(0, 2000);
   if (!q) return;
   await db.chatMessage.create({ data: { leaderId: u.id, role: "me", text: q, logged: u.org.chatLogging } });
@@ -64,7 +64,7 @@ ${habit ? `지금 90일 행동 과제: "${habit.oldB}" → "${habit.newB}", 기�
 }
 
 export async function startHabit(f: FormData) {
-  const u = await requireLeader();
+  const u = await requireConsentedLeader();
   await db.habit.updateMany({ where: { leaderId: u.id, active: true }, data: { active: false } });
   await db.habit.create({ data: { leaderId: u.id, oldB: s(f, "old"), newB: s(f, "nw"), metric: s(f, "metric") } });
   redirect("/me/grow");
@@ -77,7 +77,7 @@ export async function logHabitAs(status: string, f: FormData) {
 }
 
 export async function logHabit(f: FormData) {
-  const u = await requireLeader();
+  const u = await requireConsentedLeader();
   const h = await db.habit.findFirst({ where: { id: s(f, "id"), leaderId: u.id } });
   if (!h) return;
   const day = Math.floor((Date.now() - h.startedAt.getTime()) / 864e5) + 1;
@@ -88,13 +88,13 @@ export async function logHabit(f: FormData) {
 }
 
 export async function stopHabit(f: FormData) {
-  const u = await requireLeader();
+  const u = await requireConsentedLeader();
   await db.habit.updateMany({ where: { id: s(f, "id"), leaderId: u.id }, data: { active: false } });
   redirect("/me/grow");
 }
 
 export async function askHR(f: FormData) {
-  const u = await requireLeader();
+  const u = await requireConsentedLeader();
   const text = s(f, "text").slice(0, 1000);
   if (!text) redirect("/me");
   await db.inquiry.create({ data: { orgId: u.orgId, leaderId: u.id, text } });

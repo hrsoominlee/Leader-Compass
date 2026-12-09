@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { db } from "./db";
+import { needsConsent } from "./consent";
 
 const COOKIE = "lc_s";
 const DAYS = 14;
@@ -46,5 +47,14 @@ export async function requireLeader() {
   const u = await currentUser();
   if (!u) redirect("/login");
   if (u.role !== "LEADER") redirect("/hr");
+  return u;
+}
+
+// 리더 서버 액션 공통: 현재 버전 동의가 없으면 아무것도 저장하지 않고 /me(동의 화면)로 보낸다.
+// 동의 화면은 me/layout.tsx가 막지만, 정책이 바뀌기 전에 열어 둔 화면에서 보낸 요청은 레이아웃을 거치지 않는다.
+// consent 액션 자체만 requireLeader를 쓴다.
+export async function requireConsentedLeader() {
+  const u = await requireLeader();
+  if (needsConsent(u)) redirect("/me");
   return u;
 }

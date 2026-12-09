@@ -50,8 +50,10 @@ await p.goto(`${BASE}/hr/surveys/new?source=AI`);
 for (const bx of await p.$$("input[name=leader]")) await bx.check();
 await p.click("text=AI로 문항 만들기"); await p.waitForURL(/\/hr\/surveys\/(?!new).+/);
 ok((await p.$$("input[name^='q:']")).length >= 5, "AI 문항 설문 생성(문항 5개 이상)");
-const raterBoxes = await p.$$("textarea[name^='raters:']");
-for (const [i, tb] of raterBoxes.entries()) await tb.fill([1, 2, 3, 4].map((k) => `m${i}${k}-${id}@example.com`).join(", "));
+// 칸 순서에 기대지 않고 리더 이름으로 찾는다: 김도윤 m0x, 박서연 m1x
+const raterIds = Object.fromEntries(await p.$$eval("textarea[name^='raters:']", (tas) => tas.map((ta) => [ta.parentElement.querySelector("b").firstChild.textContent.trim(), ta.id])));
+ok(raterIds["김도윤"] && raterIds["박서연"], "설문 대상 리더 2명 팀원 이메일 칸");
+for (const [i, n] of ["김도윤", "박서연"].entries()) await p.fill(`[id="${raterIds[n]}"]`, [1, 2, 3, 4].map((k) => `m${i}${k}-${id}@example.com`).join(", "));
 await p.click("form:has(textarea[name^='raters:']) button:has-text('저장')"); await p.waitForSelector(".okbox");
 // 저장 뒤 화면이 다시 그려지면서 체크가 풀릴 수 있어, 화면이 멈춘 뒤 체크하고 남아 있는지 확인한다.
 await p.waitForLoadState("networkidle");
@@ -259,11 +261,18 @@ await p.goto(`${BASE}/hr/leaders`); await p.click("text=김도윤");
 ok(!(await p.isVisible("text=코칭 대화 보기")), "대화 기록 정책 꺼짐: HR에 대화 보기 없음");
 
 // 동의 문구 버전: 대화 기록 정책이 바뀌면 리더에게 다시 동의를 받음
+// 리더가 코칭 화면을 열어 둔 채 HR이 기록을 켜고, 리더가 그 화면에서 보내도 재동의 전에는 저장되지 않아야 함
+await lp.goto(`${BASE}/me/coach`); await lp.waitForSelector("input[name=q]");
 await p.goto(`${BASE}/hr/settings`); await p.check("input[name=chatLogging]"); await p.click("button:has-text('저장')"); await p.waitForSelector("text=다시 동의합니다");
-await lp.goto(`${BASE}/me`);
-ok((await lp.isVisible("text=동의하고 시작하기")) && (await lp.textContent("body")).includes("HR이 볼 수 있게 기록"), "대화 기록 정책 변경 → 리더 재동의 화면");
+const staleQ = `재동의전질문-${id}`;
+await lp.fill("input[type=text][name=q]", staleQ); await lp.click("button:has-text('보내기')");
+await lp.waitForSelector("text=동의하고 시작하기");
+ok((await lp.textContent("body")).includes("HR이 볼 수 있게 기록"), "대화 기록 정책 변경 → 열어 둔 화면에서 보내도 리더 재동의 화면");
 await lp.click("text=동의하고 시작하기"); await lp.waitForSelector("#pulse");
 ok((await lp.textContent("#policy summary")).includes("코칭 대화가 HR에 기록됩니다"), "기록 정책 켜짐: 상단 정책 줄에 표시");
+await lp.goto(`${BASE}/me/coach`); ok(!(await lp.textContent("body")).includes(staleQ), "재동의 전에 보낸 질문은 저장되지 않음(리더 화면)");
+await p.goto(`${BASE}/hr/leaders`); await p.click("text=김도윤"); await p.click("text=코칭 대화 보기"); await p.waitForURL(/\/chat$/);
+ok(!(await p.textContent("body")).includes(staleQ), "재동의 전에 보낸 질문은 HR 대화 보기에 없음");
 await p.goto(`${BASE}/hr/settings`); await p.uncheck("input[name=chatLogging]"); await p.click("button:has-text('저장')"); await p.waitForSelector("text=다시 동의합니다");
 
 // 로그인 잠금: 5번 틀리면 잠김
