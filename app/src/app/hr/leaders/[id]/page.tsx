@@ -26,6 +26,7 @@ export default async function Leader({ params, searchParams }: { params: Promise
               <div><span className="mute">강점</span><div className="chips">{p.strong.map((x) => <span key={x.dim} className="chip ok">{x.label}</span>)}</div></div>
               <div><span className="mute">개발 영역</span><div className="chips">{p.dev.map((x) => <span key={x.dim} className="chip warn">{x.label}</span>)}</div></div>
               <p className="mute">점수와 팀원 코멘트는 리더 본인 앱에서만 자세히 보입니다. 결과는 육성에만 씁니다.</p>
+              {hr.org.chatLogging && <a className="btn gh sm" href={`/hr/leaders/${l.id}/chat`}>코칭 대화 보기 (기록 정책 켜짐)</a>}
             </div>
           )}
           {!l.passwordHash && (

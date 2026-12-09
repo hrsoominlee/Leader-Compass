@@ -32,7 +32,7 @@ export async function sendChat(f: FormData) {
   const u = await requireLeader();
   const q = s(f, "q").slice(0, 2000);
   if (!q) return;
-  await db.chatMessage.create({ data: { leaderId: u.id, role: "me", text: q } });
+  await db.chatMessage.create({ data: { leaderId: u.id, role: "me", text: q, logged: u.org.chatLogging } });
   const [p, hist, habit] = await Promise.all([
     leaderProfile(u.id),
     db.chatMessage.findMany({ where: { leaderId: u.id }, orderBy: { createdAt: "desc" }, take: 8 }),
@@ -53,7 +53,7 @@ ${profileText(p)}
 ${habit ? `지금 90일 행동 과제: "${habit.oldB}" → "${habit.newB}", 기록 ${habit.logs.length}일, 성공 ${habit.logs.filter((l) => l.status === "s").length}일` : ""}`;
   const convo = hist.reverse().map((m) => `${m.role === "me" ? "리더" : "코치"}: ${m.text}`).join("\n\n");
   const a = await aiText(system, `지금까지의 대화\n${convo}\n\n리더의 마지막 질문에 답하세요.`, 1400);
-  await db.chatMessage.create({ data: { leaderId: u.id, role: "bot", text: a ?? "지금은 AI 코치에 연결할 수 없습니다. 잠시 뒤 다시 물어봐 주세요. 계속 안 되면 HR 담당자에게 알려 주세요." } });
+  await db.chatMessage.create({ data: { leaderId: u.id, role: "bot", logged: u.org.chatLogging, text: a ?? "지금은 AI 코치에 연결할 수 없습니다. 잠시 뒤 다시 물어봐 주세요. 계속 안 되면 HR 담당자에게 알려 주세요." } });
   revalidatePath("/me/coach");
 }
 

@@ -193,6 +193,7 @@ model ChatMessage {
   leader    User     @relation(fields: [leaderId], references: [id], onDelete: Cascade)
   role      String   // me, bot
   text      String
+  logged    Boolean  @default(false) // 쓸 당시 회사 정책이 "기록"이었는지. true인 것만 HR이 볼 수 있다.
   createdAt DateTime @default(now())
 }
 
