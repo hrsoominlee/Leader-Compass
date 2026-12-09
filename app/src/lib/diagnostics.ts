@@ -51,7 +51,7 @@ export async function synthesis(leader: { id: string; orgId: string; name: strin
   const key = "v2|" + sd.map((d) => `${d.id}:${d.confirmedAt?.getTime() ?? 0}`).sort().join(",");
   if (leader.synthKey === key && leader.synth) return leader.synth;
   const user = synthUser(leader.name, structuredDiagText(sd));
-  const r = await citedAnswer((note) => aiText(SYNTH_SYSTEM, user + note, 3000), factsOf(sd));
+  const r = await citedAnswer((note) => aiText(SYNTH_SYSTEM, user + note, 8000), factsOf(sd));
   if (!r.text) return null;
   await db.user.update({ where: { id: leader.id }, data: { synth: r.text, synthKey: key } });
   return r.text;

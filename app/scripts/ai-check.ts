@@ -281,9 +281,9 @@ async function main() {
   {
     // 앱(synthesis)과 같은 길: 구조화 전 진단은 "이전 방식 요약" 문맥, 답은 인용 검사기로 거르고 걸리면 한 번 다시 만든다.
     const legacy = sums.map(legacyDiag);
-    let r = await aiCall(SYNTH_SYSTEM, synthUser(LEADER.name, structuredDiagText(legacy)), 3000);
+    let r = await aiCall(SYNTH_SYSTEM, synthUser(LEADER.name, structuredDiagText(legacy)), 8000);
     const raw1 = r.text;
-    const g = await citedAnswer(async (note) => { if (!note) return raw1; r = await aiCall(SYNTH_SYSTEM, synthUser(LEADER.name, structuredDiagText(legacy)) + note, 3000); return r.text; }, factsOf(legacy));
+    const g = await citedAnswer(async (note) => { if (!note) return raw1; r = await aiCall(SYNTH_SYSTEM, synthUser(LEADER.name, structuredDiagText(legacy)) + note, 8000); return r.text; }, factsOf(legacy));
     const t = g.text;
     const out = t ?? "";
     const checks: Check[] = [{ name: "답을 받음", ok: !!t, note: r.error }, { name: "max_tokens에서 잘리지 않음", ok: !r.truncated }];
@@ -376,9 +376,9 @@ async function main() {
   const sText = structuredDiagText(sds);
   const sNames = sds.map((d) => d.name);
   {
-    let r = await aiCall(SYNTH_SYSTEM, synthUser(S_LEADER.name, sText), 3000);
+    let r = await aiCall(SYNTH_SYSTEM, synthUser(S_LEADER.name, sText), 8000);
     const raw1 = r.text;
-    const g = await citedAnswer(async (note) => { if (!note) return raw1; r = await aiCall(SYNTH_SYSTEM, synthUser(S_LEADER.name, sText) + note, 3000); return r.text; }, sFacts);
+    const g = await citedAnswer(async (note) => { if (!note) return raw1; r = await aiCall(SYNTH_SYSTEM, synthUser(S_LEADER.name, sText) + note, 8000); return r.text; }, sFacts);
     const out = g.text ?? "";
     const checks: Check[] = [{ name: "답을 받음", ok: !!g.text, note: r.error }, { name: "max_tokens에서 잘리지 않음", ok: !r.truncated }];
     if (g.text) {
