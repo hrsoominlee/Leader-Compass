@@ -16,7 +16,7 @@ export default async function LeaderChat({ params }: { params: Promise<{ id: str
       <p className="sub" style={{ marginBottom: 14 }}>&quot;기록&quot; 정책이 켜져 있을 때 나눈 대화만 보입니다. 육성 목적 외에 쓰지 않습니다. <Link href={`/hr/leaders/${l.id}`}>리더로 돌아가기</Link></p>
       <div className="card msgs" style={{ background: "#F7F8FA" }}>
         {msgs.length === 0 && <p className="mute">아직 대화가 없습니다.</p>}
-        {msgs.map((m) => <div key={m.id} className={`m ${m.role === "me" ? "me" : "bot"}`}>{m.text}</div>)}
+        {msgs.map((m) => <div key={m.id} className={`m ${m.role === "me" ? "mine" : "bot"}`}>{m.text}</div>)}
       </div>
     </>
   );
