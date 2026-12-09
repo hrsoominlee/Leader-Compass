@@ -1,5 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["icn1"],
-  "buildCommand": "npm run vercel-build"
+  "regions": [
+    "icn1"
+  ],
+  "buildCommand": "npm run vercel-build",
+  "crons": [
+    {
+      "path": "/api/cron/purge-diag-files",
+      "schedule": "0 18 * * *"
+    }
+  ]
 }

@@ -9,6 +9,9 @@ import { aiMapping, guessMapping, parseFile, scaleOf, type Mapping, type Row } f
 import { BANK, closeAndAggregate, generateQuestions } from "@/lib/survey";
 import { DIMS, isDim } from "@/lib/dims";
 import { summarizeFile, summaryFromScores } from "@/lib/diagnostics";
+import { addScore, confirmStructured, createEmptyStructured, deleteScore, resolveScore, updateScore, writeInhouse360FromLeaderScores, type ScoreInput } from "@/lib/diag-scores";
+import { purgeDiagnosticFiles } from "@/lib/diag-files";
+import { MVP_INSTRUMENTS } from "@/lib/instruments";
 import { notifyLeaderPulseStart, pulseMin, sendDuePulses, sendPulseRound } from "@/lib/pulse";
 
 const s = (f: FormData, k: string, max = 5000) => String(f.get(k) ?? "").trim().slice(0, max);
@@ -125,7 +128,8 @@ export async function applyImport(f: FormData) {
     for (const text of cm) await db.leaderComment.create({ data: { orgId: hr.orgId, leaderId: L.id, source: "OWN", refId: b.id, text } });
     const sm = summaryFromScores(Object.entries(byDim).map(([dim, x]) => ({ label: DIMS[dim as keyof typeof DIMS], self: mean(x.self), others: mean(x.others) })));
     await db.diagnostic.deleteMany({ where: { leaderId: L.id, refId: b.id } });
-    await db.diagnostic.create({ data: { orgId: hr.orgId, leaderId: L.id, name: b.title, takenOn: b.createdAt.toISOString().slice(0, 7), kind: "BULK", refId: b.id, fileName: b.fileName, ...sm, status: "CONFIRMED", confirmedAt: new Date() } });
+    const dg = await db.diagnostic.create({ data: { orgId: hr.orgId, leaderId: L.id, name: b.title, takenOn: b.createdAt.toISOString().slice(0, 7), kind: "BULK", refId: b.id, fileName: b.fileName, ...sm, status: "CONFIRMED", confirmedAt: new Date() } });
+    await writeInhouse360FromLeaderScores(hr.orgId, dg.id); // 구조화 점수 줄(사내 360)
   }
   await db.importBatch.update({ where: { id: b.id }, data: { mapping: cols.map((c) => [c, mapping[c]]), status: "APPLIED" } });
   revalidatePath("/hr");
@@ -149,7 +153,8 @@ export async function uploadDiagnostic(f: FormData) {
   let sm = null;
   if (hasFile) { try { sm = await summarizeFile(file!.name, await file!.arrayBuffer(), name); } catch { sm = null; } }
   const d = await db.diagnostic.create({ data: {
-    orgId: hr.orgId, leaderId: L!.id, kind: "FILE", fileName: hasFile ? file!.name : "",
+    // 지금 업로드는 줄글 요약 흐름(구조화 추출은 lib/extract.ts 구현 뒤 바꾼다)이라 "구조화 전 진단"으로 둔다.
+    orgId: hr.orgId, leaderId: L!.id, kind: "FILE", legacy: true, fileName: hasFile ? file!.name : "",
     name: name || sm?.name || file!.name.replace(/\.\w+$/, ""), takenOn: s(f, "takenOn", 20) || sm?.takenOn || "",
     strengths: sm?.strengths ?? [], devAreas: sm?.devAreas ?? [], risks: sm?.risks ?? [], detail: sm?.detail ?? "",
   } });
@@ -162,6 +167,12 @@ async function writeDiagnostic(f: FormData, confirm: boolean) {
   const hr = await requireHR();
   const d = await db.diagnostic.findFirst({ where: { id: s(f, "id"), orgId: hr.orgId } });
   if (!d) return;
+  // 구조화 진단은 줄글 칸이 없다. 확정은 점수 줄 규칙(confirmStructuredDiagnostic)으로만 한다.
+  if (d.instrument && !d.legacy) {
+    await db.diagnostic.update({ where: { id: d.id }, data: { name: s(f, "name", 80) || d.name, takenOn: s(f, "takenOn", 20) } });
+    if (confirm) return confirmStructuredDiagnostic(f);
+    go(`/hr/diagnostics/${d.id}`, "저장했습니다.");
+  }
   const data = { name: s(f, "name", 80) || d.name, takenOn: s(f, "takenOn", 20), strengths: lines(s(f, "strengths")), devAreas: lines(s(f, "devAreas")), risks: lines(s(f, "risks")), detail: s(f, "detail", 1500) };
   if (confirm && !data.strengths.length && !data.devAreas.length) go(`/hr/diagnostics/${d.id}`, "강점이나 개발 영역을 하나 이상 적어 주세요.", true);
   await db.diagnostic.update({ where: { id: d.id }, data: { ...data, ...(confirm ? { status: "CONFIRMED", confirmedAt: new Date() } : {}) } });
@@ -174,7 +185,74 @@ export async function deleteDiagnostic(f: FormData) {
   const d = await db.diagnostic.findFirst({ where: { id: s(f, "id"), orgId: hr.orgId } });
   if (!d) return;
   await db.diagnostic.delete({ where: { id: d.id } });
+  if (d.fileId) await purgeDiagnosticFiles({ orgId: hr.orgId, fileId: d.fileId }); // 원본 결과지도 지운다
   go(`/hr/leaders/${d.leaderId}`, "진단을 지웠습니다.");
+}
+
+/* ---------- 1-2. 구조화 진단(척도별 점수 줄) HR 확인 ----------
+   폼 필드: id(진단), score(점수 줄), scaleLabel, scaleKey, parentScaleKey, scoreType, value, valueText, min, max,
+   raterGroup, raterCount, bandPrinted, page, locator, note, acceptMissing("1"), hide(주목 항목 키, 여러 개), instrument */
+const optNum = (f: FormData, k: string) => { const v = s(f, k, 30); if (!v) return null; const n = Number(v.replace(",", ".")); return Number.isFinite(n) ? n : NaN; };
+function scoreFromForm(f: FormData): Partial<ScoreInput> {
+  const x: Partial<ScoreInput> = {};
+  for (const k of ["scaleLabel", "scaleKey", "parentScaleKey", "scoreType", "valueText", "raterGroup", "bandPrinted", "note", "dim"] as const) if (f.has(k)) (x as Record<string, unknown>)[k] = s(f, k, 80) || null;
+  for (const k of ["value", "min", "max", "raterCount"] as const) if (f.has(k)) x[k] = optNum(f, k);
+  if (f.has("page") || f.has("locator")) x.evidence = { page: optNum(f, "page"), locator: s(f, "locator", 60) || null, readFrom: "printed_number" };
+  return x;
+}
+const diagPath = (f: FormData) => `/hr/diagnostics/${encodeURIComponent(s(f, "id", 40))}`;
+const badNum = (x: Partial<ScoreInput>) => [x.value, x.min, x.max, x.raterCount].some((v) => typeof v === "number" && Number.isNaN(v));
+
+export async function saveScoreRow(f: FormData) {
+  const hr = await requireHR();
+  const x = scoreFromForm(f);
+  if (badNum(x)) go(diagPath(f), "숫자를 확인해 주세요.", true);
+  const r = await updateScore(hr.orgId, s(f, "score", 40), x);
+  revalidatePath("/hr");
+  go(diagPath(f), r.ok ? "고쳤습니다." : r.error, !r.ok);
+}
+
+export async function addScoreRow(f: FormData) {
+  const hr = await requireHR();
+  const x = scoreFromForm(f);
+  if (badNum(x)) go(diagPath(f), "숫자를 확인해 주세요.", true);
+  const r = await addScore(hr.orgId, s(f, "id", 40), { scaleLabel: "", scoreType: "", ...x } as ScoreInput);
+  revalidatePath("/hr");
+  go(diagPath(f), r.ok ? "줄을 추가했습니다." : r.error, !r.ok);
+}
+
+export async function deleteScoreRow(f: FormData) {
+  const hr = await requireHR();
+  const r = await deleteScore(hr.orgId, s(f, "score", 40));
+  revalidatePath("/hr");
+  go(diagPath(f), r.ok ? "줄을 지웠습니다." : r.error, !r.ok);
+}
+
+export async function resolveScoreRow(f: FormData) {
+  const hr = await requireHR();
+  const r = await resolveScore(hr.orgId, s(f, "score", 40), s(f, "resolved") !== "0");
+  revalidatePath("/hr");
+  go(diagPath(f), r.ok ? "확인함으로 표시했습니다." : r.error, !r.ok);
+}
+
+// 확정: 신뢰도 낮음 미해결·범위 밖·빠진 척도(한 번 확인 전)가 있으면 서버에서 막는다.
+export async function confirmStructuredDiagnostic(f: FormData) {
+  const hr = await requireHR();
+  const r = await confirmStructured(hr.orgId, s(f, "id", 40), { acceptMissing: s(f, "acceptMissing") === "1", hiddenSignals: f.getAll("hide").map(String) });
+  revalidatePath("/hr");
+  go(diagPath(f), r.ok ? "확인했습니다. 이제 리더 앱에 보입니다." : r.error, !r.ok);
+}
+
+// AI 없이 진단 종류만 골라 빈 표로 시작(E5). replaces: 다시 올려 대신할 이전 방식 진단 id.
+export async function startStructuredDiagnostic(f: FormData) {
+  const hr = await requireHR();
+  const back = s(f, "back") || "/hr/import";
+  const key = s(f, "instrument", 40);
+  if (!MVP_INSTRUMENTS.includes(key)) go(back, "진단 종류를 골라 주세요.", true);
+  const L = await db.user.findFirst({ where: { id: s(f, "leader", 40), orgId: hr.orgId, role: "LEADER" }, select: { id: true } });
+  if (!L) go(back, "리더를 골라 주세요.", true);
+  const id = await createEmptyStructured(hr.orgId, L!.id, key, { name: s(f, "name", 80), takenOn: s(f, "takenOn", 20), replacesId: s(f, "replaces", 40) || null });
+  go(`/hr/diagnostics/${id}`, "결과지를 보고 척도 값을 넣어 주세요.");
 }
 
 export async function answerInquiry(f: FormData) {

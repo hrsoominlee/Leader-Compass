@@ -18,8 +18,8 @@ enum Role {
 
 enum Source {
   OWN // 회사 자체 진단 결과 불러오기
-  AI  // AI 맞춤 문항
-  HR  // HR이 직접 만든 문항
+  AI // AI 맞춤 문항
+  HR // HR이 직접 만든 문항
 }
 
 enum SurveyStatus {
@@ -37,47 +37,49 @@ model Organization {
   minRaters        Int      @default(3)
   createdAt        DateTime @default(now())
 
-  users    User[]
-  surveys  Survey[]
-  imports  ImportBatch[]
-  scores   LeaderScore[]
-  comments LeaderComment[]
-  outbox   OutboxMail[]
+  users       User[]
+  surveys     Survey[]
+  imports     ImportBatch[]
+  scores      LeaderScore[]
+  comments    LeaderComment[]
+  outbox      OutboxMail[]
   diagnostics Diagnostic[]
+  diagScores  DiagnosticScore[]
+  diagFiles   DiagnosticFile[]
   inquiries   Inquiry[]
   pulseRounds PulseRound[]
 }
 
 model User {
-  id           String    @id @default(cuid())
-  orgId        String
-  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  email        String    @unique
-  name         String
-  title        String    @default("")
-  role         Role
-  passwordHash String?
-  inviteToken  String?   @unique
-  inviteExpires DateTime?
-  consentAt    DateTime?
-  consentVersion Int     @default(0) // 동의한 문구 버전(lib/consent.ts CONSENT_VERSION). 다르면 다시 동의를 받는다.
-  jd           String    @default("")
-  employeeNo   String?
-  resetToken   String?   @unique
-  resetExpires DateTime?
-  createdAt    DateTime  @default(now())
+  id             String       @id @default(cuid())
+  orgId          String
+  org            Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  email          String       @unique
+  name           String
+  title          String       @default("")
+  role           Role
+  passwordHash   String?
+  inviteToken    String?      @unique
+  inviteExpires  DateTime?
+  consentAt      DateTime?
+  consentVersion Int          @default(0) // 동의한 문구 버전(lib/consent.ts CONSENT_VERSION). 다르면 다시 동의를 받는다.
+  jd             String       @default("")
+  employeeNo     String?
+  resetToken     String?      @unique
+  resetExpires   DateTime?
+  createdAt      DateTime     @default(now())
 
-  sessions Session[]
-  targets  SurveyTarget[]
-  scores   LeaderScore[]
-  comments LeaderComment[]
-  chats    ChatMessage[]
-  habits   Habit[]
+  sessions    Session[]
+  targets     SurveyTarget[]
+  scores      LeaderScore[]
+  comments    LeaderComment[]
+  chats       ChatMessage[]
+  habits      Habit[]
   diagnostics Diagnostic[]
   inquiries   Inquiry[]
-  synth       String @default("") // 진단이 둘 이상일 때 AI가 만든 종합 해석
-  synthKey    String @default("") // 종합 해석을 만든 진단 목록(바뀌면 다시 만든다)
-  pulseOn     Boolean  @default(false) // 팀 펄스 진행 중(HR이 시작/중지)
+  synth       String          @default("") // 진단이 둘 이상일 때 AI가 만든 종합 해석
+  synthKey    String          @default("") // 종합 해석을 만든 진단 목록(바뀌면 다시 만든다)
+  pulseOn     Boolean         @default(false) // 팀 펄스 진행 중(HR이 시작/중지)
   pulseEmails String[] // 팀 펄스를 받는 팀원 이메일(발송에만 쓴다)
   pulseRounds PulseRound[]
 
@@ -121,11 +123,11 @@ model Question {
 }
 
 model SurveyTarget {
-  id       String    @id @default(cuid())
-  surveyId String
-  survey   Survey    @relation(fields: [surveyId], references: [id], onDelete: Cascade)
-  leaderId String
-  leader   User      @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  id         String    @id @default(cuid())
+  surveyId   String
+  survey     Survey    @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  leaderId   String
+  leader     User      @relation(fields: [leaderId], references: [id], onDelete: Cascade)
   selfDoneAt DateTime?
 
   raters    Rater[]
@@ -150,7 +152,7 @@ model Response {
   id         String       @id @default(cuid())
   targetId   String
   target     SurveyTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
-  raterId    String?      // null이면 리더 본인 응답
+  raterId    String? // null이면 리더 본인 응답
   rater      Rater?       @relation(fields: [raterId], references: [id], onDelete: Cascade)
   questionId String
   question   Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
@@ -167,26 +169,26 @@ model ImportBatch {
   org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   fileName  String
   title     String
-  mapping   Json         // { 열이름: 영역 }
-  rows      Json         // 원본 행(확인 전 보관)
+  mapping   Json // { 열이름: 영역 }
+  rows      Json // 원본 행(확인 전 보관)
   status    String       @default("REVIEW") // REVIEW, APPLIED
   createdAt DateTime     @default(now())
 }
 
 model LeaderScore {
-  id       String       @id @default(cuid())
-  orgId    String
-  org      Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  leaderId String
-  leader   User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
-  source   Source
-  refId    String       // ImportBatch.id 또는 Survey.id
-  label    String
-  dim      String
-  self     Float?
-  others   Float?
-  raters   Int          @default(0)
-  createdAt DateTime    @default(now())
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId  String
+  leader    User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  source    Source
+  refId     String // ImportBatch.id 또는 Survey.id
+  label     String
+  dim       String
+  self      Float?
+  others    Float?
+  raters    Int          @default(0)
+  createdAt DateTime     @default(now())
 
   @@index([leaderId])
 }
@@ -206,7 +208,7 @@ model ChatMessage {
   id        String   @id @default(cuid())
   leaderId  String
   leader    User     @relation(fields: [leaderId], references: [id], onDelete: Cascade)
-  role      String   // me, bot
+  role      String // me, bot
   text      String
   logged    Boolean  @default(false) // 쓸 당시 회사 정책이 "기록"이었는지. true인 것만 HR이 볼 수 있다.
   createdAt DateTime @default(now())
@@ -226,12 +228,12 @@ model Habit {
 }
 
 model HabitLog {
-  id      String   @id @default(cuid())
+  id      String @id @default(cuid())
   habitId String
-  habit   Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  habit   Habit  @relation(fields: [habitId], references: [id], onDelete: Cascade)
   day     Int
-  status  String   // s 성공, f 못함, n 상황 없음
-  note    String   @default("")
+  status  String // s 성공, f 못함, n 상황 없음
+  note    String @default("")
 
   @@unique([habitId, day])
 }
@@ -244,7 +246,7 @@ model OutboxMail {
   to        String
   subject   String
   body      String
-  link      String       // 팀원 응답 링크(/r/, /p/)는 메일 서비스가 연결되어 있으면 저장하지 않는다(빈 문자열)
+  link      String // 팀원 응답 링크(/r/, /p/)는 메일 서비스가 연결되어 있으면 저장하지 않는다(빈 문자열)
   sentAt    DateTime?
   error     String?
   createdAt DateTime     @default(now())
@@ -268,10 +270,10 @@ model Diagnostic {
   org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   leaderId    String
   leader      User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
-  name        String       // 진단 이름(예: Hogan HPI, MBTI, 2026 사내 360)
+  name        String // 진단 이름(예: Hogan HPI, MBTI, 2026 사내 360)
   takenOn     String       @default("") // 받은 시기(예: 2026-03)
-  kind        String       // FILE 결과지 / BULK 여러 리더 엑셀 / SURVEY 앱 설문
-  refId       String?      // ImportBatch.id 또는 Survey.id
+  kind        String // FILE 결과지 / BULK 여러 리더 엑셀 / SURVEY 앱 설문
+  refId       String? // ImportBatch.id 또는 Survey.id
   fileName    String       @default("")
   strengths   String[]
   devAreas    String[]
@@ -281,8 +283,86 @@ model Diagnostic {
   createdAt   DateTime     @default(now())
   confirmedAt DateTime?
 
+  // 구조화 진단(척도별 점수 줄). docs/specs/2026-12-09-structured-diagnostics.md
+  // instrument: 스키마 키(lib/diagnostic-schemas.json, 예 hogan_hds, inhouse_360, generic). 빈 문자열이면 구조화 전 진단.
+  // legacy: 구조화 전(줄글 요약) 진단. strengths·devAreas·risks·detail은 이것만 쓴다(새 결과지에는 쓰지 않음).
+  instrument    String            @default("")
+  legacy        Boolean           @default(false)
+  detectedBy    String            @default("") // auto | hr (진단 종류를 누가 정했나)
+  norm          String            @default("") // 결과지에 적힌 규준(예: Global)
+  reportEdition String            @default("") // 보고서 판
+  pageCount     Int?
+  hiddenSignals String[] // HR이 확정 때 뺀 주목 항목 키(lib/diag-signals.ts signalKey)
+  replacesId    String? // 다시 올려 대신하는 이전 방식(legacy) 진단 id. 이 진단이 확정되면 이전 진단은 리더에게 숨긴다.
+  fileId        String? // 원본 결과지 임시 보관(DiagnosticFile). 확정·기한 지나면 파일은 지워지고 null이 된다.
+  file          DiagnosticFile?   @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  scores        DiagnosticScore[]
+
   @@index([orgId])
   @@index([leaderId])
+}
+
+// 진단 점수 한 줄 = 척도 하나 × 평정자 집단 하나. 필드 뜻은 diagnostic-schemas.json scoreRecord.
+// 척도 설명·해석 문장은 저장하지 않는다(척도 이름, 숫자, 결과지가 인쇄한 구간 이름만).
+model DiagnosticScore {
+  id                String       @id @default(cuid())
+  orgId             String
+  org               Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  diagnosticId      String
+  diagnostic        Diagnostic   @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  order             Int          @default(0)
+  scaleKey          String? // 스키마 척도 키. 스키마에 없는 척도(열린 척도)는 null
+  scaleLabel        String // 결과지에 적힌 척도 이름 그대로
+  parentScaleKey    String? // 하위척도면 상위 척도 키(열린 척도는 상위 척도 이름)
+  dim               String? // 사내 360: 공통 6영역 연결(dir, exec, grow, collab, comm, change)
+  scoreType         String // percentile, raw_count, raw_score, standard, rating, rank, type_letter, category, percent, position
+  subtype           String? // standard일 때 T, sten 등
+  value             Float?
+  valueText         String?
+  min               Float?
+  max               Float?
+  raterGroup        String       @default("self") // self, manager, direct_reports, peers, all_others ...
+  raterCount        Int?
+  bandPrinted       String? // 결과지에 인쇄된 구간
+  bandComputed      String? // 인쇄 구간이 없을 때 스키마 공개 기준으로 계산한 구간
+  bandConfirmed     Boolean      @default(false) // 계산 구간을 HR이 확인함(확인 전에는 주목 항목·리더 화면에 쓰지 않음)
+  norm              String?
+  evidencePage      Int?
+  evidenceLocator   String       @default("") // 표·그래프 제목, 행 이름(우리 말 30자 안)
+  evidenceReadFrom  String? // printed_number | chart_reading | text
+  confidence        String       @default("high") // high | medium | low
+  confidenceReasons String[] // lowConfidenceRules 코드
+  resolved          Boolean      @default(false) // 신뢰도 낮음 줄을 HR이 "확인함"
+  origin            String       @default("ai") // ai | hr_edited | hr_added | system(앱 설문·엑셀 집계)
+  aiValue           Float? // HR이 고치기 전 AI 값
+  aiValueText       String?
+  note              String       @default("") // 일반 구조 메모(우리 말 40자 안)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@index([diagnosticId])
+  @@index([orgId])
+}
+
+// 원본 결과지 임시 보관(AES-256-GCM 암호문). HR 확정 또는 30일 지나면 지운다(lib/diag-files.ts purgeDiagnosticFiles).
+model DiagnosticFile {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  fileName  String
+  mime      String
+  size      Int
+  keyId     String // 암호화 키 버전(DIAG_FILE_KEY_ID)
+  iv        Bytes
+  tag       Bytes
+  data      Bytes
+  createdAt DateTime     @default(now())
+  expiresAt DateTime
+
+  diagnostics Diagnostic[]
+
+  @@index([orgId])
+  @@index([expiresAt])
 }
 
 // 리더가 진단에 대해 HR에 묻는 글
@@ -308,7 +388,7 @@ model PulseRound {
   org      Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   leaderId String
   leader   User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
-  no       Int          // 리더별 회차 번호(1부터)
+  no       Int // 리더별 회차 번호(1부터)
   sentAt   DateTime     @default(now())
 
   invites PulseInvite[]
@@ -331,8 +411,8 @@ model PulseAnswer {
   id      String     @id @default(cuid())
   roundId String
   round   PulseRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
-  q       Int        // 문항 번호 1~3
-  value   Int        // 1~5
+  q       Int // 문항 번호 1~3
+  value   Int // 1~5
 
   @@index([roundId])
 }

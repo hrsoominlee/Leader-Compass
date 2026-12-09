@@ -1,4 +1,5 @@
 import { summaryFromScores } from "./diagnostics";
+import { writeInhouse360FromLeaderScores } from "./diag-scores";
 import { db } from "./db";
 import { aiJson } from "./ai";
 import { DIMS, isDim } from "./dims";
@@ -81,7 +82,8 @@ export async function closeAndAggregate(surveyId: string) {
     const sc = await db.leaderScore.findMany({ where: { leaderId: t.leaderId, refId: sv.id } });
     const sm = summaryFromScores(sc.map((x) => ({ label: DIMS[x.dim as keyof typeof DIMS] ?? x.dim, self: x.self, others: x.others })));
     await db.diagnostic.deleteMany({ where: { leaderId: t.leaderId, refId: sv.id } });
-    await db.diagnostic.create({ data: { orgId: sv.orgId, leaderId: t.leaderId, name: sv.title, takenOn: new Date().toISOString().slice(0, 7), kind: "SURVEY", refId: sv.id, ...sm, status: "CONFIRMED", confirmedAt: new Date() } });
+    const dg = await db.diagnostic.create({ data: { orgId: sv.orgId, leaderId: t.leaderId, name: sv.title, takenOn: new Date().toISOString().slice(0, 7), kind: "SURVEY", refId: sv.id, ...sm, status: "CONFIRMED", confirmedAt: new Date() } });
+    await writeInhouse360FromLeaderScores(sv.orgId, dg.id); // 구조화 점수 줄(사내 360)
   }
   await db.survey.update({ where: { id: sv.id }, data: { status: "CLOSED", closedAt: new Date() } });
   return result;
