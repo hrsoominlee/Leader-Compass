@@ -17,7 +17,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <button className="btn full" style={{ marginTop: 16 }}>로그인</button>
         </form>
       </div>
-      <p className="mute">회사 HR 담당자이신가요? <Link href="/signup">회사 가입하기</Link></p>
+      <p className="mute"><Link href="/forgot">비밀번호를 잊으셨나요?</Link></p>
+      <p className="mute" style={{ marginTop: 6 }}>회사 HR 담당자이신가요? <Link href="/signup">회사 가입하기</Link></p>
     </div>
   );
 }

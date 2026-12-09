@@ -36,6 +36,8 @@ export async function resendInvite(f: FormData) {
   const hr = await requireHR();
   const u = await db.user.findFirst({ where: { id: s(f, "id"), orgId: hr.orgId } });
   if (!u) return;
+  // 이미 비밀번호를 정한 사람에게 초대 링크를 다시 만들면 HR이 계정을 가로챌 수 있으므로 막는다.
+  if (u.passwordHash) go(`/hr/leaders/${u.id}`, "이미 사용 중인 계정입니다. 비밀번호를 잊었다면 본인이 로그인 화면에서 재설정할 수 있습니다.", true);
   const t = token();
   await db.user.update({ where: { id: u.id }, data: { inviteToken: t } });
   await queueMail(hr.orgId, u.email, `[${hr.org.name}] 리더 코칭 서비스 초대`, `${u.name}님, 아래 링크에서 비밀번호를 정하고 시작해 주세요.`, `${appUrl()}/invite/${t}`);

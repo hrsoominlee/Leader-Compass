@@ -41,7 +41,7 @@ claude.ai 아티팩트로 공개되어 있다.
 
 - Next.js 15 + PostgreSQL(Prisma) + Anthropic API + Resend. 설명과 실행 방법: `app/README.md`.
 - 고친 뒤 `cd app && npx tsc --noEmit && npm run build`, 앱을 띄우고 `npm run e2e`(처음부터 끝까지 자동 확인)를 통과시킨다.
-- 데이터 구조를 바꾸면 `npx prisma migrate dev --name <이름>`으로 마이그레이션을 만든다.
+- 데이터 구조를 바꾸면 마이그레이션을 만든다. 이 환경은 대화형이 아니라 `migrate dev`가 안 되므로 `npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url <빈 DB> --script > prisma/migrations/<시각>_<이름>/migration.sql` 후 `npx prisma migrate deploy`.
 - 모든 조회·수정은 로그인한 사용자의 회사(`orgId`)로 거른다. 팀원 개별 응답은 어느 화면에도 보여 주지 않는다.
 - 작업 기록과 다음 할 일: `docs/work/2026-12-09-real-app.md`.
 

@@ -121,5 +121,12 @@ await op.click("text=가입하고 시작하기"); await op.waitForURL("**/hr");
 await op.goto(`${BASE}/hr/leaders`);
 ok(!(await op.isVisible(`text=${l1}`)), "다른 회사 HR은 이 회사 리더를 볼 수 없음");
 
+// 로그인 잠금: 5번 틀리면 잠김
+const xp = await (await b.newContext()).newPage();
+for (let i = 0; i < 6; i++) { await xp.goto(`${BASE}/login`); await xp.fill("#email", hrMail); await xp.fill("#password", "wrong-pass"); await xp.click("button:has-text('로그인')"); await xp.waitForSelector(".err"); }
+ok((await xp.textContent(".err")).includes("잠갔습니다"), "로그인 5번 실패 시 잠금");
+await xp.goto(`${BASE}/forgot`); await xp.fill("#email", hrMail); await xp.click("text=재설정 링크 받기");
+await xp.waitForSelector("text=재설정 링크를 보냈습니다"); ok(true, "비밀번호 재설정 요청 화면");
+
 ok(errs.length === 0, `브라우저 오류 0건 ${errs.join(" | ")}`);
 await b.close();

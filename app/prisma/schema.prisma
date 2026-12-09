@@ -55,6 +55,8 @@ model User {
   consentAt    DateTime?
   jd           String    @default("")
   employeeNo   String?
+  resetToken   String?   @unique
+  resetExpires DateTime?
   createdAt    DateTime  @default(now())
 
   sessions Session[]
@@ -230,4 +232,14 @@ model OutboxMail {
   sentAt    DateTime?
   error     String?
   createdAt DateTime     @default(now())
+}
+
+// 로그인 시도 기록(잠금 판단용)
+model LoginAttempt {
+  id    String   @id @default(cuid())
+  email String
+  ok    Boolean
+  at    DateTime @default(now())
+
+  @@index([email, at])
 }
