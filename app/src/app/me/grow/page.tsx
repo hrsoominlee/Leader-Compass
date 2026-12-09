@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { leaderProfile } from "@/lib/profile";
 import { HABITS } from "@/lib/habits";
 import { DIM_KEYS } from "@/lib/dims";
-import { logHabit, startHabit, stopHabit } from "../actions";
+import { logHabit, logHabitAs, startHabit, stopHabit } from "../actions";
 
 export default async function Grow() {
   const u = await requireLeader();
@@ -48,9 +48,9 @@ export default async function Grow() {
           <input type="hidden" name="id" value={h.id} />
           <textarea name="note" rows={2} placeholder="어떤 장면이었는지 한 줄 (선택)" defaultValue={today?.note} />
           <div className="row" style={{ justifyContent: "flex-start" }}>
-            <button className="btn" name="status" value="s">했어요</button>
-            <button className="btn gh" name="status" value="f">못 했어요</button>
-            <button className="btn gh" name="status" value="n">상황 없었어요</button>
+            <button className="btn" formAction={logHabitAs.bind(null, "s")}>했어요</button>
+            <button className="btn gh" formAction={logHabitAs.bind(null, "f")}>못 했어요</button>
+            <button className="btn gh" formAction={logHabitAs.bind(null, "n")}>상황 없었어요</button>
           </div>
         </form>
       </div>

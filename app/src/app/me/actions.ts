@@ -69,6 +69,12 @@ export async function startHabit(f: FormData) {
   redirect("/me/grow");
 }
 
+// 버튼별 상태는 bind로 넘긴다(폼 제출 버튼의 name/value가 서버 액션에 실리지 않는 경우가 있어서).
+export async function logHabitAs(status: string, f: FormData) {
+  f.set("status", status);
+  return logHabit(f);
+}
+
 export async function logHabit(f: FormData) {
   const u = await requireLeader();
   const h = await db.habit.findFirst({ where: { id: s(f, "id"), leaderId: u.id } });

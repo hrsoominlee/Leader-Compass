@@ -132,6 +132,16 @@ await lp.waitForSelector(".m.bot >> nth=1", { timeout: 90000 });
 ok(true, "AI 코칭 답변 저장");
 await shot(lp, "10-leader-coach");
 
+// HR 성과 리포트: 참여율, 설문 응답률, 리더 3명 미만이라 성공률 가림, 기록 메모 비노출
+await lp.goto(`${BASE}/me/grow`); await lp.fill("textarea[name=note]", `비공개메모-${id}`); await lp.click("button:has-text('했어요') >> nth=0"); await lp.waitForSelector("text=오늘 기록: 했어요");
+await p.goto(`${BASE}/hr/report`);
+const rep = await p.textContent("main");
+ok(rep.includes("초대 수락") && rep.includes("50%") && rep.includes("1 / 2명"), "성과 리포트 참여율(초대 수락 1/2명)");
+ok(rep.includes("63%") && rep.includes("(5 / 8명)"), "성과 리포트 설문 응답률(팀원 5/8명)");
+ok(rep.includes("성공률을 가렸습니다") && !(await p.$("svg[aria-label='주간 성공률 추이']")), "리더 3명 미만: 주간 성공률 가림");
+ok(rep.includes("팀 펄스가 쌓이면 열립니다") && rep.includes("기록함") && !rep.includes(`비공개메모-${id}`), "팀 펄스 자리, 리더별 기록 여부만, 기록 메모 비노출");
+await shot(p, "12-hr-report");
+
 // 다른 회사는 이 데이터를 못 봄
 const op = await (await b.newContext()).newPage();
 await op.goto(`${BASE}/signup`); await op.fill("#org", "다른 회사"); await op.fill("#name", "최HR"); await op.fill("#email", `other-${id}@example.com`); await op.fill("#password", "password123");
