@@ -74,7 +74,7 @@ export async function uploadImport(f: FormData) {
   if (!rows.length) go("/hr/import", "파일에 데이터가 없습니다.", true);
   const cols = Object.keys(rows[0]);
   const mapping = (await aiMapping(cols, rows)) ?? guessMapping(cols, rows);
-  const b = await db.importBatch.create({ data: { orgId: hr.orgId, fileName: file!.name, title: s(f, "title") || file!.name.replace(/\.\w+$/, ""), mapping, rows } });
+  const b = await db.importBatch.create({ data: { orgId: hr.orgId, fileName: file!.name, title: s(f, "title") || file!.name.replace(/\.\w+$/, ""), mapping: cols.map((c) => [c, mapping[c]]), rows } });
   go(`/hr/import/${b.id}`);
 }
 
@@ -83,7 +83,8 @@ export async function applyImport(f: FormData) {
   const b = await db.importBatch.findFirst({ where: { id: s(f, "id"), orgId: hr.orgId } });
   if (!b) return;
   const rows = b.rows as Row[];
-  const mapping: Mapping = Object.fromEntries(Object.keys(b.mapping as Mapping).map((c) => [c, s(f, `col:${c}`) || "skip"]));
+  const cols = (b.mapping as [string, string][]).map(([c]) => c);
+  const mapping: Mapping = Object.fromEntries(cols.map((c) => [c, s(f, `col:${c}`) || "skip"]));
   const key = Object.entries(mapping).find(([, v]) => v === "email") ?? Object.entries(mapping).find(([, v]) => v === "empno");
   if (!key) go(`/hr/import/${b.id}`, "리더를 찾을 열(이메일 또는 사번)을 하나 정해 주세요.", true);
   const scoreCols = Object.entries(mapping).filter(([, v]) => v.includes(":"));
@@ -111,7 +112,7 @@ export async function applyImport(f: FormData) {
     }
     for (const [c, role] of Object.entries(mapping)) if (role === "cmt" && r[c]) await db.leaderComment.create({ data: { orgId: hr.orgId, leaderId: L.id, source: "OWN", refId: b.id, text: r[c] } });
   }
-  await db.importBatch.update({ where: { id: b.id }, data: { mapping, status: "APPLIED" } });
+  await db.importBatch.update({ where: { id: b.id }, data: { mapping: cols.map((c) => [c, mapping[c]]), status: "APPLIED" } });
   revalidatePath("/hr");
   go(`/hr/import/${b.id}`, `${matched}명에게 반영했습니다.${missed.length ? ` 찾지 못한 리더 ${missed.length}명: ${missed.slice(0, 5).join(", ")}${missed.length > 5 ? " 외" : ""}` : ""}`);
 }

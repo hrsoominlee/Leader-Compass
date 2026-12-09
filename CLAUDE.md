@@ -35,6 +35,16 @@ claude.ai 아티팩트로 공개되어 있다.
 - 다시 올릴 때: `publish_files`로 `leadership-coach-demo.html`을 `index.html`로 올린다. `shared_live: "public"`, `artifact_title`을 함께 넘기고, `base_version`은 `get_artifact`로 확인한다.
 - 아티팩트 도구가 없는 환경이면 빌드와 커밋까지만 하고, 배포는 아티팩트 도구가 있는 세션에서 한다.
 
+## 실제 서비스 (`app/`) — 지금의 주 작업
+
+수민님 목표는 데모가 아니라 실제 기업이 쓰는 서비스다. HTML 데모(A·B)는 화면 설계 참고용이다.
+
+- Next.js 15 + PostgreSQL(Prisma) + Anthropic API + Resend. 설명과 실행 방법: `app/README.md`.
+- 고친 뒤 `cd app && npx tsc --noEmit && npm run build`, 앱을 띄우고 `npm run e2e`(처음부터 끝까지 자동 확인)를 통과시킨다.
+- 데이터 구조를 바꾸면 `npx prisma migrate dev --name <이름>`으로 마이그레이션을 만든다.
+- 모든 조회·수정은 로그인한 사용자의 회사(`orgId`)로 거른다. 팀원 개별 응답은 어느 화면에도 보여 주지 않는다.
+- 작업 기록과 다음 할 일: `docs/work/2026-12-09-real-app.md`.
+
 ## 시나리오 B (독자 사업) 데모
 
 Korn Ferry 진단 대신 세 가지 입력을 함께 쓰는 버전. 리더 앱과 HR 관리자 웹이 같은 화면에 있다.

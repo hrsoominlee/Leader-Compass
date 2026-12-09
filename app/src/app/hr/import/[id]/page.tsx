@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { requireHR } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { DIMS } from "@/lib/dims";
-import type { Mapping, Row } from "@/lib/importer";
+import type { Row } from "@/lib/importer";
 import { Flash, type SP } from "@/components/Flash";
 import { applyImport } from "../../actions";
 
@@ -15,7 +15,7 @@ export default async function ImportReview({ params, searchParams }: { params: P
   const hr = await requireHR(); const { id } = await params; const sp = await searchParams;
   const b = await db.importBatch.findFirst({ where: { id, orgId: hr.orgId } });
   if (!b) notFound();
-  const mapping = b.mapping as Mapping, rows = b.rows as Row[];
+  const pairs = b.mapping as [string, string][], rows = b.rows as Row[];
   return (
     <>
       <h1>{b.title}</h1>
@@ -27,11 +27,11 @@ export default async function ImportReview({ params, searchParams }: { params: P
           <table>
             <thead><tr><th>파일의 열</th><th>예시 값</th><th>앱에서 쓰는 방식</th></tr></thead>
             <tbody>
-              {Object.keys(mapping).map((c) => (
+              {pairs.map(([c, role]) => (
                 <tr key={c}>
                   <td><b>{c}</b></td>
                   <td className="mute">{rows.slice(0, 2).map((r) => r[c]).filter(Boolean).join(" / ").slice(0, 60)}</td>
-                  <td><select name={`col:${c}`} defaultValue={mapping[c]}>{ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></td>
+                  <td><select name={`col:${c}`} defaultValue={role}>{ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></td>
                 </tr>
               ))}
             </tbody>
