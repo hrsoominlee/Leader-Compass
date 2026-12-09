@@ -45,9 +45,9 @@ claude.ai 아티팩트로 공개되어 있다.
 
 ## 에이전트 작업 흐름
 
-`.claude/agents/`에 밸류체인 단계별 에이전트 5개와 총괄 1개가 있다. 구성과 스킬 검토 기록은 `docs/skills-and-agents.md`.
+`.claude/agents/`에 소프트웨어 서비스 밸류체인 14단계 에이전트와 총괄(`orchestrator`) 1개가 있다. 단계·스킬·모델 배치와 스킬 검토 기록은 `docs/skills-and-agents.md`.
 
-- 요청이 한 단계 안이면 해당 에이전트에 바로 맡긴다(화면 → `demo-builder`, 코칭 → `coaching-prompt-engineer`, 제안 자료 → `proposal-writer`, 보안·법무 초안 → `compliance-drafter`, 효과 측정 → `impact-analyst`).
+- 요청이 한 단계 안이면 해당 에이전트에 바로 맡긴다. 담당 표는 `.claude/agents/orchestrator.md` 1절.
 - 두 단계 이상에 걸치거나 "알아서 진행해" 같은 요청이면 `orchestrator`에 맡긴다. 총괄을 기본 진입점으로 쓰려면 `claude --agent orchestrator`로 연다.
 - 작업 기록은 `docs/work/YYYY-MM-DD-주제.md`에 남기고, 이어서 할 때 먼저 읽는다.
-- 배포, 병합, 외부 발송은 에이전트가 하지 않고 수민님 확인을 받는다.
+- 실제 배포, 병합, 유료 서비스 가입, 외부 발송은 에이전트가 하지 않고 수민님 확인을 받는다.
