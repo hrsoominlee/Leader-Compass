@@ -1,0 +1,391 @@
+<script>
+/* ============ COACHING CHAT ============ */
+const QA = [
+  {q:'다음 주에 성과가 낮은 팀장과 면담이 있어요. 어떻게 시작하죠?', kw:['면담','저성과','성과가 낮','피드백'], ids:['ils','ocs','f360'],
+   a:`먼저 짚을 점이 있어요. 구성원은 상무님을 솔선수범형·지시형으로 가장 강하게 인식합니다(ILS). 면담에서도 원인과 해법을 상무님이 먼저 내놓기 쉬운 구조예요.
+
+이번 면담은 이렇게 해 보세요.
+
+1. 시작에서 자리의 성격을 정하기
+"오늘은 숫자 점검보다, 하반기에 뭘 바꾸면 될지 같이 찾는 자리예요."
+
+2. 질문이 먼저, 해법은 마지막
+"지금 가장 막혀 있는 지점이 어디라고 봐요?"
+팀장이 두 가지 이상 말한 뒤에 의견을 더하세요.
+
+3. 기준은 분명하게
+기준 풍토(78)는 상무님의 강점이에요. 목표는 낮추지 말고, 방법은 팀장이 고르게 하세요.
+
+4. 다음 약속은 팀장이 정하게
+"2주 뒤에 무엇을 보면 잘 되고 있다고 할 수 있을까요?"
+
+피할 것: 면담 끝에 "그 고객사는 내가 직접 챙길게." KF360에서 "구성원 육성"(2.9)이 가장 낮게 나온 이유가 바로 이 장면일 수 있어요.`,
+   esci:`ESCI에서 "공감"(2.8)이 낮게 나왔어요. 면담 중에 팀장의 말을 한 번 요약해서 돌려주는 것("그러니까 ○○ 때문에 진행이 멈췄다는 거죠?")만으로도 체감이 크게 달라집니다.`},
+  {q:'팀원들이 회의에서 의견을 안 내요.', kw:['회의','의견','말을 안','침묵','참여'], ids:['ils','ocs','f360'],
+   a:`KF360 코멘트에 "회의에서 이미 결론이 정해져 있는 느낌"이라는 말이 있었고, 구성원이 보는 참여형 스타일은 30으로 낮습니다. 팀이 할 말이 없다기보다, 말해도 결론이 바뀌지 않는다고 느낄 가능성이 커요.
+
+다음 주간회의부터 세 가지만 바꿔 보세요.
+
+1. 상무님은 마지막에 말하기
+안건마다 팀장 2명 이상이 먼저 말하게 합니다.
+
+2. 질문 바꾸기
+"의견 있어요?" 대신 "이 안에서 가장 위험한 가정은 뭘까요?"
+
+3. 채택한 의견에 이름 붙이기
+"지난주 ○○ 팀장 제안대로 해 봤더니…"
+
+이렇게 하면 낮게 나온 책임감(38)과 유연성(32) 풍토가 올라갈 길이 생깁니다. 4주 뒤 회의에서 상무님 발언 비율이 줄었는지 확인해 보세요.`,
+   esci:`ESCI의 "갈등 관리"(3.0)도 낮은 편이에요. 반대 의견이 나왔을 때 바로 반박하지 말고 "그렇게 본 이유를 더 듣고 싶어요"로 한 번 받아 주세요.`},
+  {q:'R&D 본부장과 출시 일정 때문에 계속 부딪혀요.', kw:['R&D','연구','일정','협업','갈등','부딪','유관'], ids:['ils','f360','jd'],
+   a:`R&D·마케팅과의 협업 체계 구축은 상무님 역할(JD)의 핵심 책임이에요. 그런데 상무님은 압박 상황에서 지시형으로 가는 경향이 있고, 동료 본부장에게는 지시가 통하지 않죠. KF360의 "협업·영향력"도 3.6으로 본인 인식(3.9)보다 낮습니다.
+
+이렇게 접근해 보세요.
+
+1. 일정 얘기 전에 상대의 제약부터 듣기
+"이번 출시에서 R&D가 제일 걱정하는 리스크가 뭐예요?"
+
+2. 공동의 목표로 다시 묶기
+고객 납기를 "우리 둘의 문제"로 놓습니다.
+
+3. 선택지를 같이 만들기
+일정, 범위, 인력 중 무엇을 조정할지 2~3개 안을 함께 만드세요.
+
+쓸 말: "일정을 당겨 달라는 게 아니라, 고객 약속을 지킬 방법을 같이 찾고 싶어요."
+
+피할 것: 첫 대화부터 상위 임원에게 에스컬레이션하기. 당장은 풀려도 다음 협업 비용이 커집니다.`,
+   esci:`ESCI의 "조직 인식"(3.5)을 활용하면 좋아요. R&D 본부장이 위에서 어떤 압박을 받고 있는지 먼저 파악하면 협상 지점이 보입니다.`},
+  {q:'실적 압박이 심한데, 코칭할 여유가 있을까요?', kw:['실적','압박','여유','시간','바빠','숫자','매출'], ids:['ils','ocs','jd'],
+   a:`솔직히 말씀드리면, 실적 압박기에 솔선수범형이 강해지는 건 자연스럽고 단기 성과에는 실제로 효과가 있어요. 문제는 기간입니다. 팀 몰입(42)과 책임감(38) 풍토가 이미 낮아서, 지금 방식이 6개월 넘게 이어지면 핵심 인력 이탈 위험이 커집니다.
+
+코칭할 시간을 따로 만들기보다 이미 하는 일에 끼워 넣으세요.
+
+· 딜 리뷰 10분 중 2분은 질문만 하기
+"다음 단계를 어떻게 보고 있어요?"
+
+· 직접 뛰는 큰 딜 1건에 팀장 1명을 꼭 동행시키고, 끝나고 5분 복기
+
+· 금요일마다 "이번 주 내가 대신 해준 일"을 하나 적고, 다음 주엔 넘기기
+
+차세대 팀장 육성은 JD에 있는 상무님의 책임이기도 해요. 실적과 함께 평가받는 과제라고 보시면 됩니다.`,
+   esci:`ESCI에서 "정서적 자기통제"(4.2)가 높아서 압박을 잘 견디시지만, 팀도 같은 수준으로 견딜 거라 가정하기 쉬워요. 이번 달 1:1에서 "요즘 페이스 어때요?"를 한 번 물어봐 주세요.`}];
+
+const QA_KFLS = [
+  'KFLS 위험요인에서 Micro-managing 경향이 보였어요. 면담 뒤 팀장이 세운 실행 계획을 상무님이 세세하게 다시 고치고 싶어질 때가 고비입니다. "2주 동안은 결과만 확인하겠다"고 미리 말해 두세요.',
+  'KFLS 성향에서 주장성은 높고 겸손은 낮게 나왔어요. 상무님의 확신 있는 말투가 팀에게는 "이미 정해졌다"는 신호로 읽히기 쉽습니다. 의견을 물을 때는 상무님 생각을 "가설"이라고 표현해 보세요.',
+  'KFLS 동기에서 독립성과 권한은 높고 협력은 낮게 나왔어요. 혼자 결론을 낸 뒤 상대를 설득하는 방식이 편하실 텐데, 이번에는 결론을 정하기 전에 상대를 먼저 부르는 순서로 바꿔 보세요.',
+  'KFLS 위험요인(Micro-managing)은 압박이 클수록 강해집니다. 실적이 급할수록 "이건 내가 안 봐도 되는 일" 목록부터 만들어 두세요.'];
+QA.forEach((q,i)=>q.kfls=QA_KFLS[i]);
+
+function lChat(el){
+  const on = S.logging==='on';
+  el.innerHTML = `
+  <div class="privacy ${on?'on':'off'}">${on?'⚠':'🔒'} <span>${on?'회사 정책에 따라 이 대화는 HR에 기록됩니다.':'이 대화는 회사(HR)에 기록되지 않습니다. 나만 볼 수 있어요.'}</span><b style="margin-left:auto;white-space:nowrap;font-size:11px">${SAMPLE?'● AI 실시간':'준비된 답 모드'}</b></div>
+  <div class="msgs" id="msgs"></div>
+  <div class="sugs">${QA.map((x,i)=>`<button onclick="ask(${i})">${x.q}</button>`).join('')}</div>
+  <form class="inp" onsubmit="event.preventDefault();askFree()"><input id="cin" placeholder="고민되는 상황을 적어 주세요" autocomplete="off"><button type="submit">➤</button></form>`;
+  drawMsgs();
+}
+function greet(){
+  const names = doneList().map(d=>d.name).join(' · ');
+  return `${LEADER.name} 상무님, 안녕하세요. ${names} 결과${S.jdOn?'와 현재 역할(JD)':''}를 바탕으로 코칭해 드려요.\n\n요즘 어떤 상황이 고민이세요?`;
+}
+function drawMsgs(typing){
+  const m = document.getElementById('msgs'); if(!m) return;
+  const list = [{r:'bot', t:greet()}, ...S.chat];
+  m.innerHTML = list.map(x=>`<div class="m ${x.r}">${esc(x.t)}${x.ids?srcTags(x.ids).replace('class="src"','class="src" title="이 답변의 근거"'):''}</div>`).join('')
+    + (typing?'<div class="m bot"><span class="typing"><i></i><i></i><i></i></span></div>':'');
+  m.scrollTop = m.scrollHeight;
+}
+function cannedReply(qText, idx){
+  drawMsgs(true);
+  setTimeout(()=>{
+    let t, ids;
+    if(idx>=0){
+      const x = QA[idx]; t = x.a; ids = x.ids.filter(i=> i!=='jd' || S.jdOn);
+      if(S.done.kfls){ t += '\n\n+ ' + x.kfls; ids = [...ids, 'kfls']; }
+      if(S.done.esci){ t += '\n\n+ ' + x.esci; ids = [...ids, 'esci']; }
+    } else {
+      t = '지금은 AI 연결이 되지 않아 준비된 상황에만 답할 수 있어요. AI가 연결된 화면에서는 상무님의 진단 결과와 역할을 바탕으로 어떤 상황이든 답변합니다.\n\n아래 예시 질문으로 코칭 흐름을 확인해 보세요.';
+    }
+    S.chat.push({r:'bot', t, ids}); save(); drawMsgs();
+  }, 1300);
+}
+
+/* ---------- live AI (claude.use('sample')) ---------- */
+let SAMPLE = null, BUSY = false;
+let AIERR = '';
+async function getSample(){
+  if(SAMPLE) return SAMPLE;
+  const has = () => window.claude && typeof window.claude.use === 'function';
+  for(let i=0; i<48 && !has(); i++) await new Promise(r=>setTimeout(r,250));
+  if(!has()){ AIERR = 'AI 기능 없음 (claude.ai 링크에서 열어야 합니다)'; return null; }
+  try{ SAMPLE = await window.claude.use('sample'); }catch(e){ SAMPLE = null; }
+  if(!SAMPLE) AIERR = 'AI 기능을 불러오지 못함';
+  return SAMPLE;
+}
+getSample().then(()=>{ if(S.view==='leader' && S.ltab==='chat') renderLeader(); });
+const SRCMAP = {KFLS:'kfls', ILS:'ils', OCS:'ocs', ESCI:'esci', KF360:'f360', KFLP:'kflp', JD:'jd'};
+function stripSrc(t){ return String(t||'').replace(/\n*\[근거[^\]]*\]?\s*$/,'').trim(); }
+function parseSrc(t){
+  const m = String(t||'').match(/\[근거:?\s*([^\]]+)\]/);
+  let ids = m ? m[1].split(/[,·\s]+/).map(x=>SRCMAP[x.trim().toUpperCase()]).filter(Boolean) : [];
+  ids = [...new Set(ids)].filter(id=> id==='jd' ? S.jdOn : S.done[id]);
+  return ids.length ? ids : doneList().map(d=>d.id);
+}
+function profileText(){
+  const L = [];
+  L.push(`리더: ${LEADER.name} 상무 / ${LEADER.title} / ${LEADER.meta}`);
+  if(S.done.kfls){
+    L.push(`\n[KFLS · 역량·성향·동기 자가진단, 비교 기준: ${KFLS.sp}]`);
+    L.push(`Success Profile 대비 강점 역량: ${KFLS.strong.join(', ')}`);
+    L.push(`Success Profile 대비 개발 역량: ${KFLS.dev.join(', ')}`);
+    L.push(`성향(Traits): ${KFLS.traits.map(t=>t.k+' '+t.l).join(', ')}`);
+    L.push(`동기(Drivers): ${KFLS.drivers.map(t=>t.k+' '+t.l).join(', ')}`);
+    L.push(`위험요인: ${KFLS.risk.k} (${KFLS.risk.t})`);
+  }
+  if(S.done.ils){
+    L.push(`\n[ILS · 리더십 스타일, 0~100, 구성원 인식 / 본인 인식]`);
+    L.push(ILS.map(x=>`${x.k} ${x.o} / ${x.s}`).join(', '));
+  }
+  if(S.done.ocs){
+    L.push(`\n[OCS · 조직 풍토, 0~100, 현재 / 구성원 기대 수준]`);
+    L.push(OCS.map(x=>`${x.k} ${x.c} / ${x.w}`).join(', '));
+  }
+  if(S.done.f360){
+    L.push(`\n[KF360 · 360도 다면진단, 5점, 본인 / 타인]`);
+    L.push(F360.map(x=>`${x.k} ${x.s} / ${x.o}`).join(', '));
+    L.push(`주요 코멘트: ${F360C.map(c=>'"'+c+'"').join(' ')}`);
+  }
+  if(S.done.esci){
+    L.push(`\n[ESCI · 감성·사회 역량, 타인 평가 5점]`);
+    L.push(ESCI.map(x=>`${x.k} ${x.o}`).join(', '));
+  }
+  if(S.done.kflp) L.push(`\n[KFLP · 리더십 잠재력] 결과는 반영되었으나 세부 점수는 제공되지 않음`);
+  if(S.jdOn){
+    L.push(`\n[JD · ${JD.title}] 핵심 책임: ${JD.items.join(' / ')}`);
+    L.push(`책임별 필요한 스타일과 현재(ILS 구성원 인식): ${GAP.map(g=>`${g.r} → ${g.need}, 현재 ${g.cur} (${g.v})`).join(' / ')}`);
+  }
+  if(S.habit && HMAP[S.habit]){
+    const h = HMAP[S.habit]; TODAY = S.trialView ? 5 : 33; ensureHabitState();
+    L.push(`\n[현재 90일 습관 과제 · ${TODAY}일째 / 90일, 단계: ${ladder(h)[stageIdx()].t}${S.stageAdj?' (한 단계 낮춤)':''}] 바꿀 행동: "${h.old}" → "${h.title}"`);
+    L.push(`측정 기준: ${h.metric} / 주간 성공률: ${weekRates()} / 현재 목표 ${STAGE_GOAL[stageIdx()]}% / 오늘 기록: ${({s:'성공',f:'못 함',n:'상황 없음'})[S.days[TODAY-1]]||'아직 없음'} / 기록 없는 최근 날: ${[1,2,3].filter(k=>S.days[TODAY-1-k]==='m').length}일 / 연속 미달: ${badRun()}일`);
+    L.push(S.trialView ? `지금은 Trial 기간(1~14일, 현재 ${TODAY}일째)이라 행동을 바꾸지 않고, 예전 행동이 나온 장면을 ABC로 관찰·기록하는 중이다. 패턴 정리는 14일 뒤. Trial 기록 ${trialList().length}건.` : `Trial 기간 동안 리더가 직접 기록한 패턴: ${patternText()}`);
+    if(S.sm){ const sm=S.sm; L.push(`자기 행동 수정 계획(Watson & Tharp 방식): 목표 상황 ${sm.sit} / 목표 행동 ${sm.act} / 행동 사슬 ${sm.chain.join(' → ')} 중 "${sm.chain[sm.cut]}"에서 끊기로 함, 그때 할 행동: ${sm.sub} / 자기 지시문 ${sm.talk} / 선행사건 바꾸기: ${sm.ante.join('; ')} / 자기 보상: 성공 1번=1점, 현재 ${points()}점, ${sm.rewards.map(r=>r.p+'점='+r.r).join(', ')} / 지지자 ${sm.supporter} / 위험 상황: ${sm.risks.map(r=>r.s+'→'+r.p).join('; ')} / 놓친 다음 날 할 일: ${sm.lapse} / 자기 계약 ${sm.signed?sm.signed+' 서명':'미서명'}. 실패를 의지 탓으로 돌리지 말고 선행사건·결과·계획 수정으로 다룬다.`); }
+    if(S.abc && S.abc.length) L.push(`리더가 직접 쓴 최근 ABC 기록: ${S.abc.slice(0,3).map(e=>`${e.d}일째 A: ${e.a} / B: ${e.b} / C: ${e.c} / 다음: ${e.next||'-'}`).join(' || ')}`);
+    L.push(`ABC: 선행사건 ${h.A.join(', ')} / 지금 행동 ${h.B.join(', ')} / 즉시 보상 ${h.Cnow.join(', ')} / 나중 비용 ${h.Clater.join(', ')}`);
+    L.push(`새 행동: ${h.newB} / 실행 의도: ${h.ifthen}`);
+    L.push(`(습관 과제와 관련된 질문이면 행동주의 습관 변화 관점(ABC 분석, 선행사건·결과 조정, 점진적 단계, 자기 기록)으로 답한다.)`);
+  }
+  const missing = DIAG.filter(d=>!S.done[d.id]).map(d=>d.name);
+  if(missing.length) L.push(`\n아직 받지 않은 진단: ${missing.join(', ')}`);
+  return L.join('\n');
+}
+function buildPrompt(q){
+  const names = [...doneList().map(d=>d.name), ...(S.jdOn?['JD']:[])].join(', ');
+  const hist = S.chat.slice(0,-1).slice(-6).map(m=>(m.r==='me'?'상무님: ':'코치: ')+m.t).join('\n\n');
+  return `너는 리더 본인이 쓰는 모바일 리더십 코칭 앱의 AI 코치다. 아래 리더의 진단 결과와 역할 정보만을 근거로, 지금 고민에 대해 이 사람에게 맞춘 코칭을 한다.
+
+규칙
+- ${LEADER.name} 상무에게 직접 말하듯 존댓말로 쓰고 "상무님"이라고 부른다.
+- 아래 데이터의 구체적인 결과나 수치를 1~3개 근거로 들어, 이 사람에게만 해당하는 답을 한다. 누구에게나 할 수 있는 일반론은 쓰지 않는다.
+- 받지 않은 진단의 내용은 추측하지 않는다. 진단을 더 받으라고 권하지 않는다.
+- 구성: 상황을 이 사람의 패턴과 연결해 짚는 1~2문장 → 바로 할 수 있는 행동 2~4개(번호) → "이렇게 말해 보세요:" 실제로 쓸 문장 1~2개 → "피할 것:" 1개. 질문이 짧은 인사나 리더십과 무관하면 짧게 답하고 지금의 고민을 묻는다.
+- 마크다운 기호(#, **, 표, 글머리 기호 -)를 쓰지 않는다. 줄바꿈과 숫자 번호만 쓴다.
+- 전체 450~750자 안팎. 모바일 화면에서 읽기 좋게 짧은 문단으로 나눈다.
+- 진단은 육성 목적이다. 인사 평가, 의학·법률 판단은 하지 않는다.
+- 맨 마지막 줄에 근거로 쓴 것을 [근거: ILS, OCS] 형식으로 적는다. 쓸 수 있는 이름: ${names}
+
+리더 데이터
+${profileText()}
+${hist ? `\n지금까지의 대화\n${hist}\n` : ''}
+상무님의 새 질문: ${q}`;
+}
+async function reply(qText, idx){
+  if(BUSY) return;
+  S.chat.push({r:'me', t:qText}); save();
+  BUSY = true; drawMsgs(true);
+  if(!SAMPLE) await getSample();
+  if(!SAMPLE){ BUSY = false; toast('AI 연결 실패: ' + (AIERR || '알 수 없음') + ' · 준비된 답으로 대신합니다'); cannedReply(qText, idx); return; }
+  const badge = document.querySelector('.privacy b'); if(badge) badge.textContent = '● AI 실시간';
+  const msg = {r:'bot', t:'', ids:null}; let started = false;
+  try{
+    const res = await SAMPLE(buildPrompt(qText), {cache:false, onText:({text})=>{
+      if(!text || /^Thinking/.test(text)) return;
+      if(!started){ started = true; S.chat.push(msg); }
+      msg.t = stripSrc(text); drawMsgs();
+    }});
+    const full = (res && res.text) || '';
+    if(!full.trim()) throw {code:'empty'};
+    if(!started){ S.chat.push(msg); }
+    msg.t = stripSrc(full); msg.ids = parseSrc(full); save(); drawMsgs();
+  }catch(e){
+    if(started) S.chat.pop();
+    const code = (e && (e.code || e.message)) || String(e);
+    const why = code==='not_granted' ? 'Claude 사용 동의가 필요합니다(동의 창에서 허용)' : code==='rate_limited' ? '요청이 많아 잠시 제한됨' : code;
+    toast('AI 응답 실패: ' + why + ' · 준비된 답으로 대신합니다');
+    cannedReply(qText, idx);
+  }finally{ BUSY = false; }
+}
+function ask(i){ if(BUSY) return; reply(QA[i].q, i); }
+function askFree(){
+  if(BUSY) return;
+  const v = document.getElementById('cin').value.trim(); if(!v) return;
+  document.getElementById('cin').value = '';
+  const i = QA.findIndex(x=>x.kw.some(k=>v.includes(k)));
+  reply(v, i);
+}
+
+/* ============ HR APP ============ */
+const HTABS = [{id:'dash',l:'대시보드'},{id:'lead',l:'리더 관리'},{id:'up',l:'진단 결과 업로드'},{id:'inq',l:'진단 문의'},{id:'alert',l:'습관 과제 알림'},{id:'set',l:'정책 설정'}];
+function renderHR(){
+  const waiting = S.inq.filter(q=>q.st==='wait').length;
+  document.getElementById('hrnav').innerHTML = `<div class="hr-org"><b>A사 HR</b><span>리더십 코칭 관리자</span></div>`
+    + HTABS.map(t=>`<button class="nav ${S.htab===t.id?'on':''}" onclick="S.htab='${t.id}';save();renderHR()">${t.l}${t.id==='inq'&&waiting?`<span class="badge">${waiting}</span>`:''}${t.id==='alert'&&alertsNew()?`<span class="badge">${alertsNew()}</span>`:''}</button>`).join('');
+  ({dash:hDash, lead:hLead, up:hUp, inq:hInq, alert:hAlert, set:hSet})[S.htab](document.getElementById('hrc'));
+}
+function leadersNow(){ return HR_LEADERS.map(l=> l.me ? {...l, d: DIAG.filter(d=>S.done[d.id]).map(d=>d.id)} : (S.esciUp && !l.d.includes('esci') && l.n!=='오세영' ? {...l, d:[...l.d,'esci']} : l)); }
+function dots(ds){ return `<div class="dots">${DIAG.map(d=>`<i class="${ds.includes(d.id)?'':'no'}" style="background:${d.color}" title="${d.name}">${d.s}</i>`).join('')}</div>`; }
+
+function hDash(el){
+  const waiting = S.inq.filter(q=>q.st==='wait').length;
+  const cnt = {kfls:9, ils:24, ocs:24, esci: S.esciUp?13:1, f360:20, kflp:3};
+  el.innerHTML = `<h2>대시보드</h2><p class="desc">2026년 리더십 코칭 프로그램 · 대상 리더 24명</p>
+  <div class="kpis">
+    <div class="kpi"><div class="l">참여 리더</div><div class="v">24명</div><div class="s">임원 16 · 팀장 8</div></div>
+    <div class="kpi"><div class="l">이번 달 코칭 이용</div><div class="v">18명</div><div class="s">이용률 75%</div></div>
+    <div class="kpi"><div class="l">반영된 진단 결과</div><div class="v">${Object.values(cnt).reduce((a,b)=>a+b,0)}건</div><div class="s">6개 진단</div></div>
+    <div class="kpi"><div class="l">진단 문의 대기</div><div class="v" style="color:${waiting?'#E5484D':'inherit'}">${waiting}건</div><div class="s">리더 앱에서 접수</div></div></div>
+  <div class="grid2">
+    <div class="panel"><h3>진단별 완료 현황 <small>24명 기준</small></h3>
+      ${DIAG.map(d=>`<div class="tb"><span><b style="color:${d.color}">${d.name}</b> <span style="color:var(--mute)">${d.ko}</span></span><div class="track"><div class="fill" style="width:${cnt[d.id]/24*100}%;background:${d.color}"></div></div><b>${cnt[d.id]}명</b></div>`).join('')}</div>
+    <div class="panel"><h3>많이 다룬 코칭 주제 <small>이번 달</small></h3>
+      ${TOPICS.map(t=>`<div class="tb" style="grid-template-columns:130px 1fr 40px"><span>${t.k}</span><div class="track"><div class="fill" style="width:${t.v*2.5}%"></div></div><b>${t.v}%</b></div>`).join('')}
+      <p style="font-size:12px;color:var(--mute);margin-top:10px">${S.logging==='on'?'대화 기록 정책: 기록됨 · 리더 관리에서 개별 대화를 열람할 수 있습니다.':'대화 기록 정책: 기록 안 됨 · 대화 내용은 저장되지 않고, 익명 주제 통계만 집계됩니다.'}</p></div></div>`;
+}
+function hLead(el){
+  const on = S.logging==='on';
+  el.innerHTML = `<h2>리더 관리</h2><p class="desc">리더별 진단 현황과 직무기술서(JD) 연결 상태입니다.</p>
+  <div class="panel" style="padding:0;overflow:hidden"><table class="htbl"><tr><th>리더</th><th>진단 현황</th><th>JD 연결</th><th>최근 코칭</th><th>코칭 대화</th></tr>
+  ${leadersNow().map(l=>`<tr><td><b>${l.n}</b><br><span style="color:var(--mute);font-size:12px">${l.t}</span></td><td>${dots(l.d)}</td>
+    <td>${S.jdOn ? (l.jd?'<span class="chip ok">연결됨</span>':'<span class="chip gray">미연결</span>') : '<span class="chip gray">사용 안 함</span>'}</td><td>${l.last}</td>
+    <td>${on ? (l.me?`<button class="sbtn gh" onclick="openLog()">대화 보기</button>`:'<span style="color:var(--mute)">기록 없음</span>') : '<span style="color:var(--mute)">기록 안 됨</span>'}</td></tr>`).join('')}
+  </table><p style="padding:12px 14px;font-size:12px;color:var(--mute)">외 16명</p></div>`;
+}
+function openLog(){
+  const body = S.chat.length ? S.chat.map(m=>`<div class="logm ${m.r==='me'?'me':''}"><b>${m.r==='me'?'김도윤':'AI 코치'}</b><br>${esc(m.t).slice(0,240)}${m.t.length>240?'…':''}</div>`).join('') : '<p style="color:var(--mute)">아직 대화가 없습니다.</p>';
+  modal(`<h3>김도윤 상무 · 코칭 대화 기록</h3><p style="color:var(--sub);font-size:13px;margin-bottom:12px">정책 "기록됨"일 때만 열람할 수 있으며, 리더 앱에도 기록 중임이 표시됩니다.</p>${body}<button class="btn" onclick="closeModal()">닫기</button>`);
+}
+function hUp(el){
+  el.innerHTML = `<h2>진단 결과 업로드</h2><p class="desc">Korn Ferry에서 받은 진단 결과 엑셀을 원하는 시기에 올리면, 사번 기준으로 각 리더의 앱에 반영됩니다.</p>
+  <div class="panel">
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px"><b>진단 종류</b>
+      <select id="upKind" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px">${DIAG.map(d=>`<option value="${d.id}" ${d.id==='esci'?'selected':''}>${d.name} · ${d.ko}</option>`).join('')}</select></div>
+    <label class="drop" id="drop"><input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="doUpload(this.files[0]&&this.files[0].name)">
+      <b>결과 파일(.xlsx)을 끌어다 놓거나 클릭해서 선택하세요</b><span>사번 · 이름 · 진단 점수 열이 포함된 Korn Ferry 결과 양식</span></label>
+    <div style="text-align:center;margin-top:12px"><button class="sbtn gh" onclick="doUpload('ESCI_결과_2026Q4.xlsx')">샘플 파일로 시연하기</button></div>
+    <div id="upProg"></div></div>
+  <div class="panel"><h3>업로드 이력</h3><table class="htbl"><tr><th>일자</th><th>진단</th><th>반영 인원</th><th>업로드</th></tr>
+    ${S.uploads.map(u=>`<tr><td>${u.when}</td><td>${u.diag}</td><td>${u.n}</td><td>${u.by}</td></tr>`).join('')}</table></div>`;
+}
+function doUpload(fname){
+  if(!fname) return;
+  const kind = document.getElementById('upKind').value, d = DMAP[kind];
+  const box = document.getElementById('upProg');
+  box.innerHTML = `<div class="prog"><i id="pb"></i></div><div class="steps" id="st"></div>`;
+  const steps = [`파일 확인: ${esc(fname)}`, '양식 검증 (사번 · 이름 · 점수 열)', '사번 매칭: 12명 일치 · 미매칭 0명', `리더 앱에 ${d.name} 결과 반영`];
+  steps.forEach((s,i)=>setTimeout(()=>{
+    document.getElementById('pb').style.width = ((i+1)/steps.length*100)+'%';
+    document.getElementById('st').insertAdjacentHTML('beforeend', `<div class="dn">✓ ${s}</div>`);
+    if(i===steps.length-1){
+      S.done[kind] = true; if(kind==='esci'){ S.newEsci = true; S.esciUp = true; }
+      S.uploads.unshift({when:'2026.12.03', diag:d.name, n:'12명', by:'HR 관리자'}); save();
+      setTimeout(()=>{ renderHR(); toast(`${d.name} 결과가 반영되었습니다. 김도윤 상무 앱에서 확인해 보세요.`); }, 900);
+    }
+  }, 600*(i+1)));
+}
+function alertsNew(){ return (S.alerts||[]).filter(a=>a.st==='new').length; }
+function hAlert(el){
+  const pol = {off:'알림 끔', coach:'담당 코치에게만', hr:'담당 코치와 HR 담당자'}[S.notify];
+  el.innerHTML = `<h2>습관 과제 알림</h2><p class="desc">90일 습관 과제에서 3일 연속 미달(못 함 또는 기록 없음)이 생기면 도착합니다. 현재 정책: <b>${pol}</b></p>
+  <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+    <div class="kpi"><div class="l">과제 진행 중</div><div class="v">17명</div><div class="s">참여 리더 24명 중</div></div>
+    <div class="kpi"><div class="l">이번 주 평균 성공률</div><div class="v">54%</div><div class="s">단계별 목표 대비 +4%p</div></div>
+    <div class="kpi"><div class="l">확인 필요</div><div class="v" style="color:${alertsNew()?'#E5484D':'inherit'}">${alertsNew()}건</div><div class="s">새 알림</div></div></div>
+  <div class="panel" style="padding:0;overflow:hidden"><table class="htbl"><tr><th>일자</th><th>리더</th><th>과제</th><th>상태</th><th></th></tr>
+  ${S.notify==='off' ? `<tr><td colspan="5" style="color:var(--mute);padding:18px">현재 정책이 "알림 없음"이라 받은 알림이 없습니다.</td></tr>` : (S.alerts||[]).map((a,i)=>`<tr><td>${a.when}</td><td><b>${S.notify==='hr'?a.who:'리더 '+String.fromCharCode(65+i)}</b>${a.fresh?' <span class="chip new">NEW</span>':''}</td><td>${esc(a.task)}</td>
+    <td><span class="chip ${a.st==='new'?'warn':'ok'}">${esc(a.kind)}</span>${a.st==='done'?' <span style="color:var(--mute);font-size:12px">조치 완료</span>':''}</td>
+    <td style="white-space:nowrap">${a.st==='new'&&S.notify==='hr'?`<button class="sbtn" onclick="openCheer(${i})">응원 메시지</button> <button class="sbtn gh" onclick="S.alerts[${i}].st='done';S.alerts[${i}].fresh=false;save();renderHR();toast('담당 코치에게 15분 체크인을 요청했습니다')">코치 체크인 요청</button>`:''}</td></tr>`).join('')}
+  </table></div>
+  ${S.notify==='coach'?'<p style="font-size:12.5px;color:var(--warn)">현재 정책이 "담당 코치에게만"이라 HR 화면에서는 리더 이름이 가려지고, 응원 메시지는 담당 코치가 보냅니다.</p>':''}
+  <p style="font-size:12.5px;color:var(--mute)">공유되는 정보는 리더 이름, 과제 이름, 기록 상태(연속 미달 일수)뿐입니다. ABC 기록과 코칭 대화 내용은 이 화면에 나오지 않습니다.</p>`;
+}
+function openCheer(i){
+  const a = S.alerts[i];
+  modal(`<h3>${a.who} ${a.who===LEADER.name?'상무':''}님께 응원 메시지</h3><p style="color:var(--sub);font-size:13px">리더 앱의 홈과 성장 계획 화면에 표시됩니다. 평가나 독촉이 아닌, 다시 시작을 돕는 메시지를 권합니다.</p>
+  <textarea id="cheerT" rows="5">${a.who===LEADER.name?'김 상무님, 이번 주 고객 이슈로 정신없으셨죠. 3일 미달은 실패가 아니라 목표를 조정할 신호예요. 한 단계 낮춰서 1:1 면담에서만 다시 해 보시면 어떨까요? 목요일에 15분 같이 이야기 나눠요.':'이번 주 바쁘셨죠. 목표를 한 단계 낮춰서 다시 시작해 보시면 어떨까요? 이번 주 안에 15분 이야기 나눠요.'}</textarea>
+  <button class="btn" onclick="sendCheer(${i})">보내기</button><button class="btn ghost" onclick="closeModal()">취소</button>`);
+}
+function sendCheer(i){
+  const t = document.getElementById('cheerT').value.trim(); if(!t) return;
+  const a = S.alerts[i]; a.st = 'done'; a.fresh = false;
+  if(a.who===LEADER.name) S.hrMsg = {from:'HR 담당자', t};
+  save(); closeModal(); renderHR(); toast(`${a.who} 리더에게 메시지를 보냈습니다`);
+}
+function hInq(el){
+  el.innerHTML = `<h2>진단 문의</h2><p class="desc">리더가 앱에서 아직 받지 않은 진단을 눌러 보낸 문의입니다.</p>
+  <div class="panel" style="padding:0;overflow:hidden"><table class="htbl"><tr><th>접수일</th><th>리더</th><th>진단</th><th>상태</th><th></th></tr>
+  ${S.inq.map((q,i)=>`<tr><td>${q.when}</td><td><b>${q.who}</b>${q.fresh?' <span class="chip new">NEW</span>':''}</td><td>${q.diag}</td>
+    <td>${q.st==='wait'?'<span class="chip warn">대기</span>':'<span class="chip ok">안내 완료</span>'}</td>
+    <td>${q.st==='wait'?`<button class="sbtn" onclick="S.inq[${i}].st='done';S.inq[${i}].fresh=false;save();renderHR();toast('${q.who} 리더에게 진단 일정 안내를 보냈습니다')">진단 일정 안내</button>`:''}</td></tr>`).join('')}
+  </table></div>`;
+}
+function hSet(el){
+  const lg = S.logging;
+  el.innerHTML = `<h2>정책 설정</h2><p class="desc">회사별로 코칭 대화 기록과 JD 활용 여부를 정합니다. 변경 내용은 리더 앱에 바로 표시됩니다.</p>
+  <div class="panel"><h3>코칭 대화 기록</h3>
+    <div class="opt ${lg==='off'?'on':''}" onclick="S.logging='off';save();renderHR()"><span class="radio"></span><div><b>기록 안 됨 (권장)</b><span>대화 내용은 저장되지 않고 리더 본인만 봅니다. HR은 익명 주제 통계만 확인합니다. 리더가 솔직한 고민을 꺼내기 쉽습니다.</span></div></div>
+    <div class="opt ${lg==='on'?'on':''}" onclick="S.logging='on';save();renderHR()"><span class="radio"></span><div><b>기록됨</b><span>대화 내용이 저장되고 HR 관리자가 열람할 수 있습니다. 리더 앱 상단에 "HR에 기록됩니다"가 항상 표시됩니다.</span></div></div></div>
+  <div class="panel"><h3>습관 과제 미달 알림</h3>
+    <p style="font-size:13px;color:var(--sub);margin:-4px 0 12px">90일 습관 과제에서 3일 연속 미달(못 함 또는 기록 없음)이면 누구에게 알릴지 정합니다. 리더 앱에도 이 정책이 항상 표시됩니다.</p>
+    ${[['off','알림 없음','리더 본인의 앱 안에서만 단계 조정과 리마인드를 합니다.'],['coach','담당 코치에게만 (권장)','코치가 먼저 체크인합니다. HR에는 익명 통계만 보입니다.'],['hr','담당 코치와 HR 담당자','HR 관리자 앱 "습관 과제 알림"에서 확인하고 응원 메시지를 보낼 수 있습니다.']].map(o=>`<div class="opt ${S.notify===o[0]?'on':''}" onclick="S.notify='${o[0]}';save();renderHR()"><span class="radio"></span><div><b>${o[1]}</b><span>${o[2]}</span></div></div>`).join('')}
+    <p style="font-size:12px;color:var(--mute);margin-top:4px">어떤 정책이든 공유되는 건 과제 이름과 기록 상태뿐입니다. ABC 기록과 코칭 대화는 공유되지 않습니다.</p></div>
+  <div class="panel"><h3>기타</h3>
+    <div class="setrow"><div><b>코칭에 직무기술서(JD) 반영</b><span>켜면 리더별로 등록한 JD를 바탕으로 역할 갭 분석과 상황별 가이드를 제공합니다.</span></div><button class="tg ${S.jdOn?'on':''}" onclick="S.jdOn=!S.jdOn;save();renderHR()"></button></div>
+    <div class="setrow"><div><b>리더 앱에서 진단 문의 받기</b><span>리더가 아직 받지 않은 진단을 눌러 HR에 문의할 수 있습니다.</span></div><button class="tg ${S.inqOn?'on':''}" onclick="S.inqOn=!S.inqOn;save();renderHR()"></button></div>
+    <div class="setrow"><div><b>데이터 사용 목적</b><span>진단 결과와 코칭 데이터는 리더 육성 목적으로만 씁니다. 평가·보상·승진 판단의 근거로 쓰지 않습니다.</span></div><span class="chip ok">육성 전용</span></div>
+    <div class="setrow"><div><b>진단 결과 데이터</b><span>진단 결과는 HR이 업로드·관리하며, 리더는 본인 결과만 봅니다.</span></div><span class="chip gray">HR 관리</span></div></div>`;
+}
+
+/* ============ SHELL ============ */
+function modal(html){ document.getElementById('modalWrap').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; }
+function closeModal(){ document.getElementById('modalWrap').innerHTML=''; }
+function setView(v){
+  S.view=v; save();
+  document.getElementById('leaderView').classList.toggle('hidden', v!=='leader');
+  document.getElementById('hrView').classList.toggle('hidden', v!=='hr');
+  document.getElementById('segL').classList.toggle('on', v==='leader');
+  document.getElementById('segH').classList.toggle('on', v==='hr');
+  v==='leader' ? renderLeader() : renderHR();
+  window.scrollTo(0,0);
+}
+function resetDemo(){ S = SEED(); save(); closeModal(); setView('leader'); toast('데모를 처음 상태로 되돌렸습니다'); }
+function openGuide(){
+  modal(`<h3>시연 순서 (약 5분)</h3><p style="color:var(--sub);font-size:13px">시작 전에 "초기화"를 한 번 눌러 주세요.</p><ol>
+  <li><b>리더 앱 · 홈</b> 6개 진단 중 받은 4개만 색이 있습니다. "받은 진단을 중심으로 코칭합니다."</li>
+  <li><b>회색 ESCI 탭</b> 진단 설명 확인 → "HR 담당자에게 진단 문의하기"</li>
+  <li><b>내 프로필</b> 진단 4개를 겹쳐 읽은 종합 인사이트. 점수만 주는 리포트와의 차이를 강조합니다.</li>
+  <li><b>역할·상황</b> JD 대비 갭과 상황별 플레이북("이렇게 말해 보세요")</li>
+  <li><b>성장 계획 (자기 행동 수정 8단계)</b> 진단을 종합한 행동 후보 3개 중 하나 선택 → ② 관찰하기(Trial 14일): "그 장면 기록하기"로 ABC 기록 → 맨 아래 "Trial 끝난 뒤 화면 보기" → 위쪽 단계 막대로 이동: ① 목표 정하기(얻는 것·잃는 것) → ③ 패턴 찾기(내 ABC 패턴, 행동 사슬에서 끊을 고리 고르기) → ④ 계획 세우기(선행사건·자기 지시·대체 행동·리허설·자기 보상) → ⑤ 자기 계약서 → ⑥ 실행·기록: "성공했어요"로 포인트 적립, "못 했어요"면 직접 ABC 분석, 3일 연속 미달이면 "한 단계 낮추기" → ⑦ 재발 대비 → ⑧ 유지·종료 미리보기</li>
+  <li><b>코칭</b> 예시 질문 하나 클릭 → 진단 근거가 붙은 답변. 상단 "HR에 기록되지 않습니다" 안내.</li>
+  <li><b>HR 관리자 앱 → 진단 문의</b> 방금 보낸 문의가 도착해 있습니다.</li>
+  <li><b>진단 결과 업로드</b> "샘플 파일로 시연하기"(ESCI) 클릭</li>
+  <li><b>다시 리더 앱</b> ESCI 타일에 색이 들어오고(5/6), 프로필에 "NEW" 인사이트가 생깁니다. 같은 질문을 다시 하면 ESCI 근거가 추가된 답이 나옵니다.</li>
+  <li><b>습관 과제 알림</b> 리더 앱에서 "못 했어요"로 3일 연속 미달이 되면 HR 앱 "습관 과제 알림"에 도착 → "응원 메시지" 보내기 → 리더 앱 홈과 성장 계획에 메시지 표시</li>
+  <li><b>정책 설정</b> 대화 기록을 "기록됨"으로 바꾸면 리더 앱 코칭 화면의 안내가 바뀝니다.</li></ol>
+  <button class="btn" onclick="closeModal()">확인</button>`);
+}
+setView(S.view || 'leader');
+</script>
+</body>
+</html>

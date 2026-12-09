@@ -1,0 +1,152 @@
+<script>
+/* ============ GROWTH: 90-day behavioral habit change ============ */
+const HABITS = [
+  {id:'ask', rec:true, title:'답을 주기 전에 질문 먼저 하기', old:'팀원이 문제를 가져오면 바로 해결책을 준다',
+   why:'네 가지 진단에서 같은 패턴이 반복되고, JD의 "팀장 육성", "역할 전환"과 바로 이어집니다. 이 행동 하나가 바뀌면 코칭형 스타일, 책임감 풍토, 육성 평가가 함께 움직일 가능성이 가장 큽니다.',
+   ev:[['ils','솔선수범형 85 · 코칭형 22'],['ocs','책임감 풍토 38 (기대 80)'],['f360','구성원 육성 2.9, 6개 역량 중 최저'],['kfls','위험요인 Micro-managing']],
+   esci:'공감 2.8 · 코칭·멘토링 2.7',
+   metric:'팀원이 문제를 가져왔을 때, 내 첫 반응이 질문이었던 비율',
+   A:['마감이 임박했을 때','고객 이슈 보고를 받을 때','팀장이 보고하며 머뭇거릴 때'],
+   B:['끝까지 듣기 전에 해법을 말한다','"그건 내가 처리할게"라고 일을 가져온다'],
+   Cnow:['문제가 그 자리에서 풀린다','상황을 통제하고 있다는 안도감'],
+   Clater:['팀이 판단을 미루고 나를 기다린다','책임감 풍토가 낮아지고 내 업무가 늘어난다'],
+   insight:'지금 행동은 곧바로 보상(빠른 해결, 통제감)을 받고, 비용은 몇 달 뒤에 나타납니다. 그래서 의지만으로는 잘 바뀌지 않습니다. KFLS에서 높게 나온 성취 욕구와 권한 동기가 이 즉각 보상을 더 크게 느끼게 만듭니다.',
+   newB:'첫마디는 질문으로: "어떻게 보고 있어요?"',
+   ante:['1:1·회의 노트 맨 위에 "질문 먼저" 한 줄 적어 두기','보고 양식에 "내가 제안하는 해법" 칸 추가하기','고객 클레임처럼 바로 지시할 예외 상황을 미리 정해 두기'],
+   cons:['팀장의 해법을 채택하면 그 자리에서 이름을 불러 인정하기','성공할 때마다 앱에 기록하고 주간 비율 확인하기','금요일마다 잘된 장면 1개 적어 두기'],
+   ifthen:'마감이 급해서 답부터 주고 싶어지면, 그래도 질문 하나는 먼저 한다.',
+   ctx:['1:1 면담','주간 영업회의','고객 이슈 보고처럼 급한 상황']},
+  {id:'why', title:'지시할 때 "왜"를 한 문장 붙이기', old:'이유와 맥락 없이 할 일만 전달한다',
+   why:'본인은 방향을 충분히 말한다고 생각하지만 구성원은 그렇게 느끼지 않습니다. JD의 "신사업 비전 전파"를 맡은 자리에서 가장 먼저 드러나는 간격입니다.',
+   ev:[['ils','비전제시형 본인 70 · 구성원 48'],['ocs','명확성 풍토 50 (기대 85)'],['f360','전략적 방향 제시, 본인-타인 차이 0.8점'],['kfls','개발 역량: 비전·목적 제시']],
+   esci:'영감을 주는 리더십 3.1',
+   metric:'업무를 지시할 때 이유나 맥락을 함께 말한 비율',
+   A:['바쁜 날 메신저로 업무를 넘길 때','상위 보고 직후 급하게 지시할 때','이미 다 설명했다고 느낄 때'],
+   B:['할 일과 마감만 짧게 전달한다','"일단 해 보세요"로 마무리한다'],
+   Cnow:['몇 분이 절약된다','실행이 빨리 시작된다'],
+   Clater:['팀이 우선순위를 스스로 판단하지 못한다','같은 질문이 반복되고 명확성 풍토가 낮아진다'],
+   insight:'설명을 생략하면 시간을 아끼는 보상이 바로 옵니다. 반면 "팀이 방향을 이해했다"는 결과는 눈에 잘 보이지 않아서 새 행동을 강화해 주지 못합니다. 그래서 결과를 눈에 보이게 만드는 장치가 필요합니다.',
+   newB:'지시 끝에 한 문장: "이게 중요한 이유는 ○○ 때문이에요."',
+   ante:['메신저 지시 템플릿에 "왜:" 한 줄을 미리 넣어 두기','주간회의 첫 5분을 "이번 주 이 일을 하는 이유"로 고정하기','상위 보고 뒤 팀 공유 시간을 바로 잡아 두기'],
+   cons:['팀원이 이유를 바탕으로 스스로 판단한 장면을 찾아 인정하기','성공할 때마다 앱에 기록하고 주간 비율 확인하기','월 1회 "방향이 명확한가" 1문항 펄스 체크'],
+   ifthen:'메신저로 급히 지시하게 되면, 보내기 전에 "왜" 한 줄을 붙인다.',
+   ctx:['메신저·이메일로 하는 지시','주간 영업회의','상위 보고 직후의 급한 지시']},
+  {id:'last', title:'회의에서 내 의견은 마지막에 말하기', old:'회의에서 내가 먼저, 가장 많이 말한다',
+   why:'회의는 일주일에 여러 번 돌아오는 장면이라 연습 기회가 많고, 변화가 팀에 바로 보입니다. JD의 "R&D·마케팅 협업 체계"에도 그대로 옮겨 쓸 수 있습니다.',
+   ev:[['ils','참여형 본인 60 · 구성원 30'],['f360','코멘트 "결론이 정해져 있는 느낌"'],['kfls','성향: 주장성 높음 · 겸손 낮음'],['ocs','유연성 풍토 32 (기대 75)']],
+   esci:'갈등 관리 3.0',
+   metric:'회의 안건 중 팀원 2명 이상이 먼저 말한 뒤 내가 의견을 낸 비율',
+   A:['답을 이미 알고 있다고 느낄 때','회의 시간이 부족할 때','침묵이 길어질 때'],
+   B:['안건을 꺼내자마자 내 결론을 말한다','반대 의견에 바로 반박한다'],
+   Cnow:['회의가 빨리 끝난다','내 생각대로 결정된다'],
+   Clater:['팀원들이 의견을 내지 않는다','유연성 풍토와 참여형 인식이 낮아진다'],
+   insight:'먼저 말하면 회의가 빨리 끝나고 원하는 결론이 나는 보상이 곧바로 옵니다. 침묵을 견디는 불편은 당장 크게 느껴지고, 의견이 사라지는 비용은 늦게 옵니다.',
+   newB:'안건마다 "○○ 팀장은 어떻게 봐요?"로 시작하고, 내 의견은 마지막에',
+   ante:['안건지에 안건별로 "먼저 말할 사람"을 미리 적어 두기','내 의견은 메모해 두고 마지막까지 접어 두기','침묵은 10초까지 기다린다고 스스로 정해 두기'],
+   cons:['팀원 의견을 채택하면 이름을 붙여 다시 언급하기','회의 직후 앱에 성공 여부 기록하기','월 1회 팀원에게 "회의에서 말하기 편했는지" 묻기'],
+   ifthen:'회의 시간이 부족하면 안건 수를 줄이고, 말하는 순서는 그대로 지킨다.',
+   ctx:['팀장 5명과의 소규모 회의','주간 영업회의 전체','R&D·마케팅이 함께하는 협업 회의']}];
+const HMAP = Object.fromEntries(HABITS.map(h=>[h.id,h]));
+const CUR_WEEK = 5;
+const DEMO_LOG = {1:[2,8], 2:[3,9], 3:[4,7], 4:[5,6], 5:[3,3]};
+function weekGoal(w){ return w<=2 ? null : w<=4 ? 40 : w<=7 ? 50 : w<=10 ? 60 : 70; }
+function ladder(h){ return [
+  {w:'1~2주', r:[1,2], t:'기준선 측정', d:'행동은 바꾸지 말고, 해당 상황이 올 때마다 어떻게 반응했는지만 기록합니다.'},
+  {w:'3~4주', r:[3,4], t:'가장 쉬운 상황에서 시작', d:`${h.ctx[0]}에서만 새 행동을 하루 1번 시도합니다. 목표 40%.`},
+  {w:'5~7주', r:[5,7], t:'상황 넓히기', d:`${h.ctx[0]}에 더해 ${h.ctx[1]}에서도 적용합니다. 목표 50%.`},
+  {w:'8~10주', r:[8,10], t:'어려운 상황까지', d:`${h.ctx[2]}에서도 시도합니다. 놓쳐도 기록은 계속합니다. 목표 60%.`},
+  {w:'11~12주', r:[11,12], t:'알림 장치 걷어내기', d:'메모, 템플릿 같은 단서를 하나씩 없애도 유지되는지 봅니다. 목표 70%.'},
+  {w:'13주', r:[13,13], t:'유지 점검', d:'팀 펄스 3문항으로 변화를 확인하고 다음 행동을 고릅니다.'}]; }
+function pct(a){ return a && (a[0]+a[1]) ? Math.round(a[0]/(a[0]+a[1])*100) : null; }
+function evRows(h){
+  const rows = h.ev.filter(e=>S.done[e[0]]);
+  if(S.done.esci) rows.push(['esci', h.esci]);
+  return rows.map(e=>`<div class="ev"><b style="background:${DMAP[e[0]].color}">${DMAP[e[0]].name}</b><span>${e[1]}</span></div>`).join('');
+}
+
+function lGrow(el){ S.habit && HMAP[S.habit] ? growPlan(el) : growPick(el); }
+
+function growPick(el){
+  const pick = S.pick || 'ask';
+  el.innerHTML = `
+  <div class="card"><span class="chip">90일 습관 바꾸기</span>
+    <h4 style="margin-top:8px">이번 90일 동안 바꿀 행동 하나를 고르세요</h4>
+    <p style="font-size:13px;color:#344054;margin-top:4px">${doneList().map(d=>d.name).join(' · ')} 결과를 종합해서, 바꾸면 효과가 가장 클 행동 3가지를 골랐어요. 습관은 한 번에 하나씩 바꿀 때 가장 잘 바뀝니다.</p></div>
+  ${HABITS.map(h=>`<button class="cand ${pick===h.id?'sel':''}" onclick="S.pick='${h.id}';save();renderLeader()">
+    <div class="row"><span class="old">${h.old}</span>${h.rec?'<span class="chip">추천</span>':''}</div>
+    <div class="nw">→ ${h.title}</div>
+    ${evRows(h)}
+    ${pick===h.id?`<p style="font-size:12.5px;color:#344054;margin-top:8px">${h.why}</p>`:''}
+  </button>`).join('')}
+  <button class="btn" style="margin-top:4px" onclick="startHabit()">이 행동으로 90일 시작하기</button>
+  <p class="cap" style="text-align:center;margin-top:8px">시작 후에는 ABC 분석, 단계별 목표, 주간 기록이 열립니다.</p>`;
+}
+function startHabit(){
+  S.habit = S.pick || 'ask'; S.hlog = JSON.parse(JSON.stringify(DEMO_LOG)); save();
+  renderLeader(); document.getElementById('lc').scrollTop = 0;
+  toast('90일 과제를 시작했습니다 · 데모는 5주 차 화면을 보여 줍니다');
+}
+function logToday(ok){
+  const a = S.hlog[CUR_WEEK] || (S.hlog[CUR_WEEK]=[0,0]); a[ok?0:1]++; save(); renderLeader();
+  toast(ok ? `잘하셨어요. 이번 주 ${a[0]}/${a[0]+a[1]} (${pct(a)}%)` : `기록했어요. 놓친 날도 바꾸는 데 필요한 데이터예요.`);
+}
+function abcAsk(){
+  const h = HMAP[S.habit]; goTab('chat');
+  setTimeout(()=>reply(`제가 고른 90일 과제는 "${h.title}"예요. 이번 주에 잘 안 됐던 상황 하나를 같이 ABC로 분석해서, 다음 주에 바꿀 선행사건이나 결과를 정하고 싶어요. 어떤 장면부터 떠올려 보면 될까요?`, -1), 50);
+}
+
+function growPlan(el){
+  const h = HMAP[S.habit], log = S.hlog || DEMO_LOG, cur = log[CUR_WEEK] || [0,0], g = weekGoal(CUR_WEEK);
+  const cols = Array.from({length:13},(_,i)=>i+1).map(w=>{
+    const p = pct(log[w]), gl = weekGoal(w);
+    return `<div class="slot ${w===CUR_WEEK?'now':''}"><div class="bar ${p!==null?'f':''}" style="height:${p!==null?Math.max(p,3):3}%"></div>${gl?`<i class="gm" style="bottom:${gl}%"></i>`:''}</div>`;
+  });
+  el.innerHTML = `
+  <div class="card">
+    <div class="row"><span class="chip">90일 습관 과제 · ${CUR_WEEK}주 차</span><button class="cap" style="color:var(--g);font-weight:700" onclick="S.habit=null;save();renderLeader()">행동 다시 고르기</button></div>
+    <div class="old" style="margin-top:10px">${h.old}</div>
+    <div class="nw" style="font-size:17px">→ ${h.title}</div>
+    <div class="meter" style="margin:10px 0 6px"><i style="width:${CUR_WEEK/13*100}%"></i></div>
+    <p class="cap">측정 기준: ${h.metric}</p>
+  </div>
+
+  <div class="card">
+    <div class="row"><h4>이번 주 기록</h4><span class="cap">목표 ${g}%</span></div>
+    <div style="display:flex;align-items:baseline;gap:8px;margin-top:4px"><span style="font-size:30px;font-weight:800;letter-spacing:-1px;color:${pct(cur)>=g?'var(--ok)':'var(--ink)'}">${pct(cur)??0}%</span><span class="cap">${cur[0]}번 성공 / ${cur[0]+cur[1]}번 상황</span></div>
+    <div class="logbtns"><button class="lb-y" onclick="logToday(true)">새 행동을 했어요</button><button class="lb-n" onclick="logToday(false)">예전처럼 했어요</button></div>
+    <div class="wk">${cols.join('')}</div>
+    <div class="wkl">${Array.from({length:13},(_,i)=>`<span>${i+1}</span>`).join('')}</div>
+    <div class="legend" style="margin:8px 0 0"><span><i class="lg-bar"></i>주간 성공 비율</span><span><i style="width:14px;border-top:2px dashed #F59E0B;display:inline-block"></i>단계별 목표</span></div>
+    <p class="cap" style="margin-top:6px">기준선(1~2주): ${pct(log[1])}% → ${pct(log[2])}%</p>
+  </div>
+
+  <div class="sec-t">ABC 분석 <span class="cap">지금 행동이 반복되는 이유</span></div>
+  <div class="card">
+    <div class="abc">
+      <div class="bx a"><div class="h">A · 선행사건 (언제 나오나)</div><ul>${h.A.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+      <div class="bx b"><div class="h">B · 지금의 행동</div><ul>${h.B.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+      <div class="bx c"><div class="h">C · 결과</div>
+        <div style="font-weight:700;font-size:11.5px;margin-top:2px">곧바로 얻는 것 → 행동이 강화됨</div><ul>${h.Cnow.map(x=>`<li>${x}</li>`).join('')}</ul>
+        <div style="font-weight:700;font-size:11.5px;margin-top:6px">나중에 치르는 비용</div><ul>${h.Clater.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+    </div>
+    <div class="hint" style="margin-top:10px">${h.insight}</div>
+    <div style="margin-top:10px">${evRows(h)}</div>
+  </div>
+
+  <div class="sec-t">바꾸는 설계</div>
+  <div class="card">
+    <div class="k2" style="margin-top:0">새 행동 (B 바꾸기)</div><div class="say">${h.newB}</div>
+    <div class="k2">선행사건 바꾸기 (A) · 새 행동이 떠오르게</div>${h.ante.map(x=>`<div class="chk on" style="cursor:default"><span class="box"></span><span>${x}</span></div>`).join('')}
+    <div class="k2">결과 바꾸기 (C) · 새 행동이 보상받게</div>${h.cons.map(x=>`<div class="chk on" style="cursor:default"><span class="box"></span><span>${x}</span></div>`).join('')}
+    <div class="k2">흔들릴 때 (만약 ~하면, ~한다)</div><div class="avoid" style="background:#FFF7ED;color:#7C2D12">${h.ifthen}</div>
+  </div>
+
+  <div class="sec-t">90일 단계 <span class="cap">쉬운 상황에서 어려운 상황으로</span></div>
+  <div class="card ladder">${ladder(h).map(s=>{const st = CUR_WEEK>s.r[1]?'done':(CUR_WEEK>=s.r[0]?'now':''); return `<div class="st ${st}"><span class="w">${st==='done'?'✓ ':''}${s.w}</span><span><b>${s.t}</b>${st==='now'?' <span class="chip">지금</span>':''}<br><span style="color:var(--sub)">${s.d}</span></span></div>`;}).join('')}</div>
+
+  <button class="card" style="width:100%;text-align:left;display:flex;gap:10px;align-items:center;border:1.5px solid #CFE5DD" onclick="abcAsk()">
+    <span class="avatar" style="background:var(--gl);color:var(--g)">${ICON.chat.replace('<svg','<svg width="18" height="18"')}</span>
+    <span><b style="font-size:14px">이번 주 상황으로 ABC 분석하기</b><br><span class="cap">잘 안 된 장면을 AI 코치와 함께 짚어 봅니다</span></span>
+  </button>`;
+}
+</script>

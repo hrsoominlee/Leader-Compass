@@ -1,0 +1,131 @@
+<script>
+/* ============ GROWTH v2: daily check-in, self ABC, miss handling ============ */
+let TODAY = 33; // demo: day 33 of 90 (week 5)
+function seedDays(){ const p = 'ffsffnnfsfffnn' + 'sfssfnn' + 'ssfsmnn' + 'ssmm'; return Array.from({length:91},(_,i)=> i<p.length ? p[i] : null); }
+function seedAbc(h){ return [
+  {d:26, a:h.A[1], b:h.B[1], c:`${h.Cnow[0]} / ${h.Clater[0]}`, next:'A 바꾸기 · ' + h.ante[1]},
+  {d:17, a:h.A[0], b:h.B[0], c:`${h.Cnow[1]} / ${h.Clater[1]}`, next:'C 바꾸기 · ' + h.cons[0]}]; }
+const weekOf = d => Math.ceil(d/7);
+function weekRate(w){ const ds = S.days.slice((w-1)*7, w*7); const s = ds.filter(x=>x==='s').length, f = ds.filter(x=>x==='f'||x==='m').length; return (s+f) ? Math.round(s/(s+f)*100) : null; }
+function weekRates(){ return Array.from({length:weekOf(TODAY)},(_,i)=>`${i+1}주 ${weekRate(i+1)??'-'}%`).join(', '); }
+function stageIdx(){ const w = weekOf(TODAY); const b = w<=2?0 : w<=4?1 : w<=7?2 : w<=10?3 : w<=12?4 : 5; return Math.max(1, b + (S.stageAdj||0)); }
+const STAGE_GOAL = [null,40,50,60,70,70];
+const DAYNAME = d => d===TODAY-1 ? '어제' : d===TODAY-2 ? '그제' : `${TODAY-d}일 전`;
+function where(h){ const i = stageIdx(); return i<=1 ? h.ctx[0] : i===2 ? `${h.ctx[0]} 또는 ${h.ctx[1]}` : `${h.ctx[0]}, ${h.ctx[1]}, ${h.ctx[2]}`; }
+function recStreak(){ let n=0, d = S.days[TODAY-1] ? TODAY : TODAY-1; for(; d>=1; d--){ const v=S.days[d-1]; if(v && v!=='m') n++; else break; } return n; }
+function badRun(){ let n=0; for(let d=TODAY; d>=1; d--){ const v=S.days[d-1]; if(v===null || v==='n') continue; if(v==='f'||v==='m') n++; else break; } return n; }
+function ensureHabitState(){ const h = HMAP[S.habit]; if(!S.days) S.days = seedDays(); if(!S.abc) S.abc = seedAbc(h); }
+
+function lGrow(el){ if(S.habit && HMAP[S.habit]){ ensureHabitState(); growPlan(el); } else growPick(el); }
+function startHabit(){
+  const h = HMAP[S.pick || 'ask'];
+  S.habit = h.id; S.days = seedDays(); S.abc = seedAbc(h); S.stageAdj = 0; S.stepDecided = false; S.abcOpen = false; save();
+  renderLeader(); document.getElementById('lc').scrollTop = 0;
+  toast('90일 과제를 시작했습니다 · 데모는 33일째 화면을 보여 줍니다');
+}
+const NOTIFY_TO = {off:'', coach:'담당 코치', hr:'담당 코치와 HR 담당자'};
+function checkAlert(){
+  const run = badRun();
+  if(S.notify==='off' || S.alertSent || run < 3) return;
+  S.alertSent = true;
+  S.alerts.unshift({who:LEADER.name, task:HMAP[S.habit].title, kind:`연속 미달 ${run}일`, when:'2026.12.03', st:'new', fresh:true});
+  setTimeout(()=>toast(`${NOTIFY_TO[S.notify]}에게 "연속 미달 ${run}일" 알림이 전달됐어요`), 1200);
+}
+function markDay(d, v){
+  S.days[d-1] = v; checkAlert();
+  if(d===TODAY && v==='f'){ S.abcOpen = true; }
+  save(); renderLeader();
+  if(d===TODAY && v==='s') toast(S.sm ? '잘하셨어요 · ' + pointsToast() : '잘하셨어요. 작은 성공이 쌓이는 게 습관이 됩니다');
+  if(d===TODAY && v==='f') setTimeout(()=>{ const f=document.getElementById('abcForm'); if(f) f.scrollIntoView({behavior:'smooth', block:'start'}); }, 50);
+  if(d!==TODAY) toast(`${DAYNAME(d)} 기록을 채웠어요`);
+}
+function abcPool(k){ const h = HMAP[S.habit]; return {A:h.A, B:h.B, C:[...h.Cnow, ...h.Clater], N:[h.ante[0], h.cons[0]]}[k]; }
+function qBtns(id, k){ return abcPool(k).map((x,i)=>`<button onclick="fillIdx('${id}','${k}',${i})">${x}</button>`).join(''); }
+function fillIdx(id, k, i){ fillAbc(id, abcPool(k)[i]); }
+function fillAbc(id, txt){ const el = document.getElementById(id); el.value = el.value ? el.value + ', ' + txt : txt; }
+function saveAbc(){
+  const g = id => document.getElementById(id).value.trim();
+  const e = {d:TODAY, a:g('abcA'), b:g('abcB'), c:g('abcC'), next:g('abcN')};
+  if(!e.a || !e.b || !e.c){ toast('A, B, C를 모두 적어 주세요'); return; }
+  S.abc.unshift(e); S.abcOpen = false; save(); renderLeader(); toast('ABC 분석을 저장했어요');
+}
+function abcToCoach(){
+  const g = id => document.getElementById(id).value.trim();
+  const t = `오늘 제가 직접 ABC 분석을 해 봤어요.\nA(계기): ${g('abcA')||'(아직 못 적음)'}\nB(한 행동): ${g('abcB')||'(아직 못 적음)'}\nC(결과): ${g('abcC')||'(아직 못 적음)'}\n다음에 바꿀 것: ${g('abcN')||'(아직 못 정함)'}\n이 분석을 보고, 다음에 같은 상황이 오면 무엇을 바꾸면 좋을지 조언해 주세요.`;
+  goTab('chat'); setTimeout(()=>reply(t, -1), 50);
+}
+
+function growPlan(el){
+  const h = HMAP[S.habit], si = stageIdx(), goal = STAGE_GOAL[si], tv = S.days[TODAY-1];
+  const st = ladder(h)[si];
+  const missed = [TODAY-1, TODAY-2, TODAY-3].filter(d=>d>=1 && S.days[d-1]==='m').sort((a,b)=>a-b);
+  const run = badRun(), wr = weekRate(weekOf(TODAY));
+  const allS = S.days.filter(x=>x==='s').length;
+  const cell = d => { const v = S.days[d-1]; const cls = d>TODAY ? 'fu' : d===TODAY && !v ? 'td' : (v||'fu'); return `<i class="c ${cls} ${d===TODAY?'now':''} ${d<=14?'bl':''}" title="${d}일째">${d===TODAY?'오늘':''}</i>`; };
+  const opt = (d, v, label) => `<button class="${v}" onclick="markDay(${d},'${v}')">${label}</button>`;
+
+  el.innerHTML = `
+  <div class="card">
+    <div class="row"><span class="chip">${TODAY}일째 / 90일</span><button class="cap" style="color:var(--g);font-weight:700" onclick="S.habit=null;save();renderLeader()">행동 다시 고르기</button></div>
+    <div class="old" style="margin-top:10px">${h.old}</div>
+    <div class="nw" style="font-size:17px">→ ${h.title}</div>
+    <div class="meter" style="margin:10px 0 6px"><i style="width:${TODAY/90*100}%"></i></div>
+    <p class="cap">지금 단계: <b style="color:var(--ink)">${st.t}</b> · 목표 성공률 ${goal}%${S.stageAdj?' · <span class="chip warn">한 단계 낮춤</span>':''}</p>
+  </div>
+
+  ${missed.length?`<div class="card nudge">
+    <h4>${missed.map(DAYNAME).join(', ')} 기록이 비어 있어요</h4>
+    <p>기록이 끊기면 변화가 보이지 않아서 습관도 같이 끊기기 쉬워요. 기억나는 대로 채워 주세요.</p>
+    ${missed.map(d=>`<div class="bf"><span>${DAYNAME(d)}</span><div class="tri">${opt(d,'s','했어요')}${opt(d,'f','못 했어요')}${opt(d,'n','상황 없음')}</div></div>`).join('')}
+  </div>`:''}
+
+  ${S.hrMsg?`<div class="card msgc"><span class="from">${S.hrMsg.from}의 메시지 · 오늘</span><p>${esc(S.hrMsg.t)}</p></div>`:''}
+  ${S.alertSent && S.notify!=='off'?`<div class="card alertc"><h4>${NOTIFY_TO[S.notify]}에게 알림이 갔어요</h4><p>회사 정책에 따라 3일 연속 미달이면 알림이 전달됩니다. 공유되는 건 과제 이름과 기록 상태뿐이고, ABC 기록과 코칭 대화는 공유되지 않아요.</p></div>`:''}
+  <div class="card today" id="todayCard">
+    <div class="row"><h4>오늘의 과제</h4><span class="cap">12월 3일</span></div>
+    <p style="font-size:13px;color:#344054;margin:6px 0 8px">${where(h)}에서 새 행동을 1번 이상 해 보세요.</p>
+    <div class="say">${h.newB}</div>
+    ${S.sm?`<p class="talk">그 순간 나에게 할 말 · ${esc(S.sm.talk)}</p>`:''}
+    ${tv ? `<div class="done-${tv}">${tv==='s'?'✓ 오늘 성공했어요':tv==='f'?'오늘은 예전처럼 했어요 · 아래에서 ABC로 짚어 봐요':'오늘은 해당 상황이 없었어요'}<button onclick="S.days[${TODAY-1}]=null;S.abcOpen=false;save();renderLeader()">기록 취소</button></div>`
+         : `<div class="tri big">${opt(TODAY,'s','성공했어요')}${opt(TODAY,'f','못 했어요')}${opt(TODAY,'n','상황 없었음')}</div>`}
+  </div>
+
+  ${S.sm?rewardCard():''}
+
+  ${run>=3 && !S.stepDecided ? `<div class="card nudge warn">
+    <h4>${run}일 연속 새 행동이 이어지지 않았어요</h4>
+    <p>실패가 이어질 때는 의지를 탓하기보다 목표를 낮춰 성공 경험부터 다시 쌓는 게 효과적이에요. 한 단계 낮추면 당분간 ${h.ctx[0]}에서만 시도합니다.</p>
+    <div class="tri">${`<button class="s" onclick="S.stageAdj=-1;S.stepDecided=true;save();renderLeader();toast('목표를 한 단계 낮췄어요. 다시 쌓아 가요')">한 단계 낮추기</button><button class="n" onclick="S.stepDecided=true;save();renderLeader()">이대로 계속</button>`}</div>
+  </div>`:''}
+
+  ${S.abcOpen ? `<div class="card abcf" id="abcForm">
+    <div class="row"><h4>오늘의 ABC 분석</h4><button class="cap" onclick="S.abcOpen=false;save();renderLeader()">닫기</button></div>
+    <p class="cap" style="margin:2px 0 8px">예전 행동이 나온 장면 하나를 떠올려 보세요. 버튼을 누르면 자주 나오는 답이 채워져요.</p>
+    <label class="lab a">A · 무엇이 계기였나요?</label><textarea id="abcA" rows="2" placeholder="예: 오후 4시, 고객 이슈 보고를 받았을 때"></textarea>
+    <div class="qc">${qBtns('abcA','A')}</div>
+    <label class="lab b">B · 실제로 무엇을 했나요?</label><textarea id="abcB" rows="2" placeholder="예: 끝까지 듣기 전에 해법을 말했다"></textarea>
+    <div class="qc">${qBtns('abcB','B')}</div>
+    <label class="lab c">C · 그 결과 무엇을 얻었고, 무엇을 잃었나요?</label><textarea id="abcC" rows="2" placeholder="예: 바로 해결됐다 / 팀장은 다시 나를 기다린다"></textarea>
+    <div class="qc">${qBtns('abcC','C')}</div>
+    <label class="lab">다음에 바꿀 것 · A(계기)나 C(결과) 중 하나</label><textarea id="abcN" rows="2" placeholder="예: 보고 양식에 '제안 해법' 칸을 먼저 채워 오게 하기"></textarea>
+    <div class="qc">${qBtns('abcN','N')}</div>
+    <div class="tri" style="margin-top:12px"><button class="s" onclick="saveAbc()">저장</button><button class="n" onclick="abcToCoach()">AI 코치와 같이 보기</button></div>
+  </div>` : ''}
+
+  <div class="sec-t">90일 기록 <span class="cap">연속 기록 ${recStreak()}일</span></div>
+  <div class="card">
+    <div class="stats"><div><b>${wr??'-'}%</b>이번 주 성공률<br><span>목표 ${goal}%</span></div><div><b>${allS}일</b>성공한 날</div><div><b>${badRun()===0?'✓':badRun()+'일'}</b>${badRun()===0?'흐름 유지 중':'연속 미달'}</div></div>
+    <div class="cal">${Array.from({length:13},(_,w)=>`<span class="wl">${w+1}주</span>${Array.from({length:7},(_,k)=>w*7+k+1).map(d=> d<=90 ? cell(d) : '<i class="c x"></i>').join('')}`).join('')}</div>
+    <div class="legend" style="flex-wrap:wrap;margin-top:10px"><span><i class="c s"></i>성공</span><span><i class="c f"></i>못 함</span><span><i class="c n"></i>상황 없음</span><span><i class="c m"></i>기록 없음</span><span style="color:var(--mute)">1~2주는 Trial 기간(관찰·기록)</span></div>
+  </div>
+
+  <div class="sec-t">내 ABC 기록 <button class="cap" style="color:var(--g);font-weight:700" onclick="S.abcOpen=true;save();renderLeader();setTimeout(()=>document.getElementById('abcForm').scrollIntoView({behavior:'smooth'}),50)">+ 새로 쓰기</button></div>
+  ${S.abc.map(e=>`<div class="card abcl"><span class="cap">${e.d}일째</span>
+    <div><b class="ta">A</b>${esc(e.a)}</div><div><b class="tb">B</b>${esc(e.b)}</div><div><b class="tc">C</b>${esc(e.c)}</div>
+    ${e.next?`<div class="nx">다음에는 → ${esc(e.next)}</div>`:''}</div>`).join('')}
+
+  <div class="jump"><button onclick="goStep('pat')">내 패턴·행동 사슬 ›</button><button onclick="goStep('plan')">바꾸는 계획 ›</button><button onclick="goStep('risk')">재발 대비 ›</button></div>
+
+  <div class="card setr"><span>매일 18:00 알림 · 이틀 이상 기록이 없으면 AI 코치가 먼저 말을 겁니다<br><span style="color:var(--mute);font-size:11.5px">회사 정책: ${S.notify==='off'?'미달 알림 없음':`3일 연속 미달이면 ${NOTIFY_TO[S.notify]}에게 알림 (기록 상태만 공유)`}</span></span><button class="tg ${S.remind!==false?'on':''}" onclick="S.remind=S.remind===false;save();renderLeader()"></button></div>`;
+}
+</script>

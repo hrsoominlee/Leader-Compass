@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leader Compass (가칭) · 데모</title>
+<style>
+:root{--g:#0B5D4B;--g2:#0E7A62;--gl:#E7F3EF;--ink:#1B2330;--sub:#5B6676;--mute:#8A94A3;--line:#E6E9EE;--bg:#F4F6F8;--card:#fff;--warn:#C2410C;--warnl:#FFF1E7;--bad:#B42318;--badl:#FDECEA;--ok:#067647;--okl:#E8F6EE}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+
+/* demo bar */
+.demobar{position:sticky;top:0;z-index:50;height:54px;background:#111827;color:#fff;display:flex;align-items:center;gap:16px;padding:0 20px}
+.brand{font-weight:700;letter-spacing:-.2px;display:flex;align-items:center;gap:8px}
+.brand .dot{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#16A085,#0B5D4B);display:inline-block}
+.brand small{font-weight:500;color:#9CA3AF;margin-left:4px}
+.seg{display:flex;background:#1F2937;border-radius:10px;padding:3px;margin-left:12px}
+.seg button{padding:7px 16px;border-radius:8px;color:#D1D5DB;font-weight:600;font-size:13px}
+.seg button.on{background:#fff;color:#111827}
+.demobar .sp{flex:1}
+.dbtn{padding:7px 12px;border-radius:8px;border:1px solid #374151;color:#E5E7EB;font-size:13px}
+.dbtn:hover{background:#1F2937}
+.demotag{font-size:12px;color:#9CA3AF}
+
+/* leader stage */
+.stage{display:flex;justify-content:center;align-items:flex-start;gap:40px;padding:28px 20px 40px;min-height:calc(100vh - 54px);background:radial-gradient(1200px 500px at 50% -10%,#DDEFE9,transparent),var(--bg)}
+.phone{width:390px;height:min(800px,max(580px,calc(100vh - 100px)));border-radius:46px;background:#0F172A;padding:11px;box-shadow:0 30px 60px -20px rgba(15,23,42,.35);flex:none}
+.screen{position:relative;width:100%;height:100%;border-radius:36px;background:#F7F8FA;overflow:hidden;display:flex;flex-direction:column}
+.sbar{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:13px;font-weight:600;flex:none}
+.apphead{display:flex;align-items:center;justify-content:space-between;padding:4px 18px 10px;flex:none}
+.apphead .t{font-weight:700;font-size:17px;letter-spacing:-.3px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.content{flex:1;overflow-y:auto;padding:4px 16px 16px}
+.content::-webkit-scrollbar{width:0}
+.tabbar{height:64px;flex:none;display:flex;border-top:1px solid var(--line);background:#fff;padding-bottom:6px}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--mute);font-weight:600}
+.tabbar button svg{width:22px;height:22px}
+.tabbar button.on{color:var(--g)}
+
+.side{width:300px;padding-top:30px;flex:none}
+.side .lbl{font-size:12px;font-weight:700;color:var(--g);letter-spacing:.5px;margin-bottom:8px}
+.side h3{font-size:20px;letter-spacing:-.4px;margin-bottom:10px;line-height:1.35}
+.side p{color:var(--sub);margin-bottom:10px}
+.side ul{padding-left:18px;color:var(--sub)}
+.side li{margin-bottom:6px}
+.side .note{margin-top:18px;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+
+/* common cards */
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.card h4{font-size:15px;letter-spacing:-.2px;margin-bottom:4px}
+.card .cap{font-size:12px;color:var(--mute)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hello{padding:8px 2px 14px}
+.hello .n{font-size:21px;font-weight:700;letter-spacing:-.5px}
+.hello .r{color:var(--sub);font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--gl);color:var(--g)}
+.chip.gray{background:#EEF0F3;color:var(--sub)}
+.chip.warn{background:var(--warnl);color:var(--warn)}
+.chip.bad{background:var(--badl);color:var(--bad)}
+.chip.ok{background:var(--okl);color:var(--ok)}
+.chip.new{background:#EFEAFD;color:#6D4BD8}
+
+/* diagnostic tiles */
+.meter{height:6px;background:#EEF0F3;border-radius:6px;overflow:hidden;margin:10px 0 14px}
+.meter i{display:block;height:100%;background:var(--g);border-radius:6px;transition:width .6s}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{border-radius:12px;padding:10px 8px;text-align:left;min-height:84px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .15s}
+.tile:active{transform:scale(.97)}
+.tile .nm{font-weight:800;font-size:14px;letter-spacing:-.2px}
+.tile .ko{font-size:11px;opacity:.9}
+.tile .st{font-size:10.5px;font-weight:600;opacity:.85}
+.tile.done{color:#fff}
+.tile.off{background:#EEF0F3;color:#9AA3AF}
+.tile.pulse{animation:pulse 1.2s 2}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(124,92,224,.6)}100%{box-shadow:0 0 0 12px rgba(124,92,224,0)}}
+.hint{margin-top:12px;font-size:12.5px;color:var(--sub);background:#F4F6F8;border-radius:10px;padding:9px 11px;display:flex;gap:6px}
+
+/* bars */
+.legend{display:flex;gap:12px;font-size:11px;color:var(--mute);margin:8px 0 10px}
+.legend span{display:flex;align-items:center;gap:4px}
+.lg-bar{width:14px;height:8px;border-radius:3px;background:var(--g2)}
+.lg-dot{width:8px;height:8px;border-radius:50%;background:#111827}
+.lg-line{width:2px;height:12px;background:#111827}
+.br{display:grid;grid-template-columns:78px 1fr 30px;align-items:center;gap:8px;margin:7px 0}
+.br .bl{font-size:12px;color:var(--sub);font-weight:600}
+.track{position:relative;height:12px;background:#EEF0F3;border-radius:6px}
+.fill{height:100%;border-radius:6px;background:var(--g2)}
+.fill.lo{background:#F59E0B}
+.mk{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;background:#111827;border:2px solid #fff;transform:translate(-50%,-50%)}
+.ln{position:absolute;top:-3px;width:2px;height:18px;background:#111827;transform:translateX(-50%)}
+.br .v{font-size:12px;font-weight:700;text-align:right}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{text-align:left;color:var(--mute);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--line)}
+.tbl td{padding:8px 4px;border-bottom:1px solid #F1F3F5;vertical-align:top}
+.k2{font-size:11px;font-weight:700;color:var(--mute);margin:12px 0 5px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.cand{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:13px;margin-bottom:10px}
+.cand.sel{border-color:var(--g);background:#F6FBF9;box-shadow:0 0 0 3px rgba(14,122,98,.08)}
+.old{font-size:12px;color:var(--mute);text-decoration:line-through}
+.nw{font-weight:800;font-size:15px;letter-spacing:-.3px;margin:3px 0 8px;color:var(--ink)}
+.ev{display:flex;gap:6px;align-items:center;font-size:12px;color:#344054;margin:4px 0}
+.ev b{font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;color:#fff;flex:none;min-width:40px;text-align:center}
+.abc{display:grid;gap:8px}
+.bx{border-radius:12px;padding:10px 12px;font-size:12.5px}
+.bx .h{font-size:11.5px;font-weight:800;margin-bottom:4px}
+.bx ul{padding-left:16px}
+.bx.a{background:#EEF4FF;color:#1E3A8A}.bx.b{background:#FFF4E5;color:#7C2D12}.bx.c{background:#F3F0FF;color:#4C1D95}
+.ladder .st{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:9px 8px;border-bottom:1px solid #F1F3F5;font-size:12.5px}
+.ladder .st:last-child{border-bottom:0}
+.ladder .st.now{background:#F6FBF9;border-radius:10px;border-bottom-color:transparent}
+.ladder .w{font-weight:800;color:var(--g);font-size:11.5px}
+.ladder .st.done{opacity:.6}
+.logbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.logbtns button{padding:12px 8px;border-radius:12px;font-weight:700;font-size:13px}
+.lb-y{background:var(--g);color:#fff}.lb-n{background:#F1F3F5;color:var(--sub)}
+.wk{display:flex;gap:4px;height:110px;margin:14px 0 4px;border-bottom:1px solid var(--line)}
+.slot{flex:1;position:relative;height:100%}
+.slot.now{background:rgba(11,93,75,.07);border-radius:4px 4px 0 0}
+.slot .bar{position:absolute;left:0;right:0;bottom:0;background:#E6E9EE;border-radius:4px 4px 0 0}
+.slot .bar.f{background:#7FBFAE}.slot.now .bar.f{background:var(--g)}
+.gm{position:absolute;left:-2px;right:-2px;border-top:2px dashed #F59E0B}
+.wkl{display:flex;gap:4px;font-size:9.5px;color:var(--mute)}.wkl span{flex:1;text-align:center}
+.nudge{border:1.5px solid #FCD9B6;background:#FFFBF5}
+.nudge.warn{border-color:#F5B3AA;background:#FFF7F6}
+.nudge p{font-size:12.5px;color:#344054;margin:4px 0 8px}
+.bf{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;font-size:12.5px;font-weight:700}
+.bf .tri{flex:none;width:215px}
+.tri{display:flex;gap:6px}
+.tri button{flex:1;padding:8px 6px;border-radius:10px;font-weight:700;font-size:12px;border:1px solid var(--line);background:#fff}
+.tri.big{margin-top:12px}.tri.big button{padding:12px 6px;font-size:13px}
+.tri button.s{background:var(--g);color:#fff;border-color:var(--g)}
+.tri button.f{background:#FFF1E7;color:var(--warn);border-color:#FCD9B6}
+.tri button.n{background:#F1F3F5;color:var(--sub)}
+.done-s,.done-f,.done-n{margin-top:12px;border-radius:10px;padding:10px 12px;font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.done-s{background:var(--okl);color:var(--ok)}.done-f{background:var(--warnl);color:var(--warn)}.done-n{background:#F1F3F5;color:var(--sub)}
+.done-s button,.done-f button,.done-n button{font-size:11px;font-weight:600;opacity:.75;text-decoration:underline;flex:none}
+.abcf{border:1.5px solid #CDBEF7}
+.abcf textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;resize:vertical;outline:none;background:#fff}
+.abcf textarea:focus{border-color:var(--g)}
+.lab{display:block;font-size:12px;font-weight:800;margin:12px 0 5px}
+.lab.a{color:#1E3A8A}.lab.b{color:#9A3412}.lab.c{color:#5B21B6}
+.qc{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.qc button{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:4px 9px;background:#fff;color:var(--sub);text-align:left}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.stats div{background:#F4F6F8;border-radius:10px;padding:8px;font-size:11px;color:var(--sub);line-height:1.35}
+.stats b{display:block;font-size:18px;color:var(--ink)}
+.stats span{color:var(--mute)}
+.cal{display:grid;grid-template-columns:30px repeat(7,1fr);gap:4px;align-items:center}
+.wl{font-size:10px;color:var(--mute)}
+.c{height:20px;border-radius:5px;background:#F7F8FA;border:1px solid #EEF0F3;font-style:normal;font-size:8.5px;font-weight:800;color:#fff;display:flex;align-items:center;justify-content:center}
+.legend .c{width:12px;height:12px;display:inline-block}
+.c.s{background:var(--g2);border-color:var(--g2)}
+.c.f{background:#FDBA74;border-color:#FDBA74}
+.c.n{background:#E6E9EE;border-color:#E6E9EE}
+.c.m{background:#fff;border:1.5px dashed #E5484D}
+.c.td{background:#fff;border:2px solid var(--g);color:var(--g)}
+.c.now{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--g)}
+.c.bl{opacity:.55}
+.c.x{visibility:hidden}
+details.ref summary{cursor:pointer;font-weight:700;font-size:13.5px;list-style:none}
+details.ref summary::-webkit-details-marker{display:none}
+details.ref summary::after{content:"  +";color:var(--mute)}
+details.ref[open] summary::after{content:"  −"}
+.abcl{font-size:12.5px}
+.abcl div{display:flex;gap:8px;margin-top:5px}
+.abcl b{flex:none;width:18px;height:18px;border-radius:5px;font-size:10.5px;color:#fff;display:flex;align-items:center;justify-content:center}
+.ta{background:#3B5BDB}.tb{background:#E8590C}.tc{background:#7048E8}
+.abcl .nx{display:block;margin-top:8px;background:var(--gl);color:#0B3D32;border-radius:8px;padding:7px 9px;font-weight:600}
+.setr{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--sub)}
+.alertc{border:1.5px solid #C7D2FE;background:#F5F7FF}
+.alertc p{font-size:12.5px;color:#344054;margin:4px 0 0}
+.msgc{border:1.5px solid #CFE5DD;background:#F6FBF9}
+.msgc .from{font-size:11.5px;font-weight:800;color:var(--g)}
+.msgc p{font-size:13px;color:#1B2330;margin-top:4px;white-space:pre-wrap}
+.modal textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;margin-top:10px;resize:vertical}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) 70px 30px;gap:8px;align-items:center;font-size:12.5px;margin:6px 0}
+.pr .track{height:8px}.pr b{font-size:11.5px;text-align:right}
+.tstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.tstrip i{height:34px;border-radius:8px;background:#F1F3F5;font-style:normal;font-size:12px;font-weight:800;color:var(--mute);display:flex;align-items:center;justify-content:center}
+.tstrip i.has{background:#FFE8D6;color:#9A3412}
+.tstrip i.now{box-shadow:0 0 0 2px var(--g);color:var(--g);font-size:10.5px}
+.tstrip i.fu{background:#F7F8FA;border:1px dashed #E2E6EB}
+.locked-pat{border:1.5px dashed #CDD3DB;background:#FAFBFC}
+.locked-pat p{font-size:12.5px;color:var(--sub);margin-top:4px}
+.stepper{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none}.stepper::-webkit-scrollbar{display:none}
+.sp{flex:none;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px 6px 6px;font-family:inherit;font-size:12px;font-weight:600;color:var(--sub);cursor:pointer;white-space:nowrap}
+.sp b{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;background:#EEF1F4;color:var(--sub)}
+.sp.done b{background:var(--gl);color:var(--g)}.sp.now b{background:var(--g);color:#fff}.sp.lock{opacity:.5}
+.sp.cur{border-color:var(--g);color:var(--ink);box-shadow:0 0 0 1px var(--g) inset}
+.stepd{font-size:12.5px;color:var(--sub);margin:0 2px 10px;line-height:1.5}
+.li{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid #F0F2F5;font-size:13px}
+.li button,.risk button{border:0;background:none;color:var(--mute);font-size:16px;cursor:pointer;line-height:1}
+.addf{display:flex;gap:6px;margin-top:8px}.addf input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;font-size:12.5px}
+.addf button{border:0;background:var(--ink);color:#fff;border-radius:8px;padding:0 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.ted{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:8px 9px;font:inherit;font-size:13px;resize:vertical;margin-top:2px}
+.talk{font-size:12.5px;color:#0B3D32;font-weight:700;margin:6px 0 8px}
+.rwd{border-color:#FDE68A;background:#FFFCF2}
+.chainr{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;cursor:pointer}
+.chainr .cn{width:20px;height:20px;flex:none;border-radius:50%;background:#EEF1F4;display:grid;place-items:center;font-size:11px;font-weight:700}
+.chainr .chip{margin-left:auto}.chainr.cut{border-color:#F59E0B;background:#FFF7ED}.chainr.after{opacity:.55;text-decoration:line-through}
+.arrow{text-align:center;color:var(--mute);font-size:12px;line-height:16px}
+.contract{background:#FFFDF7;border:1px solid #E7DFC6;font-size:13.5px;line-height:1.65}.contract p{margin:2px 0}
+.contract .ct{font-weight:800;font-size:16px;text-align:center;letter-spacing:2px;margin-bottom:10px}.contract hr{border:0;border-top:1px dashed #E1D7BA;margin:10px 0}
+.sig{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;font-size:12px;color:var(--sub)}
+.signame{font-family:'Brush Script MT',cursive;font-size:24px;color:#1E3A8A;border-bottom:1px solid #9CA3AF;padding:0 8px}
+.risk{padding:8px 0;border-bottom:1px solid #F0F2F5;font-size:13px}.risk>span{color:var(--sub)}
+.jump{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}.jump button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;font-weight:600;color:var(--g);cursor:pointer}
+.quote{font-size:12.5px;color:var(--sub);border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:8px 0}
+
+/* insights */
+.ins h4{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ins p{font-size:13px;color:#344054;margin:6px 0 10px}
+.src{display:flex;gap:4px;flex-wrap:wrap}
+.src b{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;color:#fff}
+.sec-t{font-size:13px;font-weight:700;color:var(--sub);margin:18px 2px 8px;display:flex;justify-content:space-between;align-items:center}
+.locked{display:flex;align-items:center;gap:10px;background:#F1F3F5;border:1px dashed #CDD3DB;border-radius:14px;padding:12px 14px;margin-bottom:10px;color:var(--mute);font-size:12.5px}
+.locked .lt{font-weight:700;color:#6B7280}
+
+/* playbook */
+.pb{border:1px solid var(--line);border-radius:14px;margin-bottom:10px;background:#fff;overflow:hidden}
+.pb-h{width:100%;display:flex;justify-content:space-between;align-items:center;padding:13px 14px;text-align:left;gap:10px}
+.pb-h .q{font-weight:700;font-size:13.5px;letter-spacing:-.2px}
+.pb-b{padding:0 14px 14px;font-size:12.8px}
+.pb-b .k{font-size:11px;font-weight:700;color:var(--mute);margin:10px 0 3px}
+.say{background:var(--gl);border-radius:10px;padding:9px 11px;color:#0B3D32}
+.avoid{background:var(--badl);border-radius:10px;padding:9px 11px;color:#7A1C14}
+.headline{background:linear-gradient(135deg,#0B5D4B,#0E7A62);color:#fff;border-radius:16px;padding:16px;margin-bottom:12px}
+.headline .cap{color:#BFE3D8;font-size:11.5px;font-weight:700}
+.headline p{font-size:14.5px;font-weight:600;margin-top:6px;line-height:1.5}
+
+/* growth */
+.chk{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #F1F3F5;cursor:pointer;font-size:13px}
+.chk:last-child{border-bottom:0}
+.box{width:20px;height:20px;border-radius:6px;border:2px solid #CDD3DB;flex:none;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.chk.on .box{background:var(--g);border-color:var(--g)}
+.chk.on .box:after{content:"";width:9px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.chk.on .tx{color:var(--mute);text-decoration:line-through}
+.ph{font-size:11.5px;font-weight:800;color:var(--g);margin-bottom:2px}
+.split{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.split div{background:#F4F6F8;border-radius:10px;padding:8px;font-size:11.5px;color:var(--sub)}
+.split b{display:block;font-size:16px;color:var(--ink)}
+
+/* chat */
+.content.coach{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.privacy{flex:none;margin:0 14px 8px;font-size:12px;border-radius:10px;padding:8px 10px;display:flex;gap:6px;align-items:center}
+.privacy.off{background:var(--gl);color:var(--g)}
+.privacy.on{background:var(--warnl);color:var(--warn)}
+.msgs{flex:1;overflow-y:auto;padding:4px 14px 10px}
+.msgs::-webkit-scrollbar{width:0}
+.m{max-width:88%;margin:8px 0;padding:10px 12px;border-radius:16px;font-size:13px;white-space:pre-wrap;word-break:keep-all}
+.m.bot{background:#fff;border-top-left-radius:4px;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.m.me{background:var(--g);color:#fff;margin-left:auto;border-top-right-radius:4px}
+.m .src{margin-top:8px}
+.typing{display:inline-flex;gap:3px}
+.typing i{width:6px;height:6px;border-radius:50%;background:#AAB2BD;animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{50%{opacity:.25}}
+.sugs{flex:none;display:flex;gap:6px;overflow-x:auto;padding:0 14px 8px}
+.sugs::-webkit-scrollbar{height:0}
+.sugs button{flex:none;font-size:12px;border:1px solid #CFE5DD;background:#fff;color:var(--g);border-radius:999px;padding:6px 11px;font-weight:600}
+.inp{flex:none;display:flex;gap:8px;padding:8px 12px 10px;background:#fff;border-top:1px solid var(--line)}
+.inp input{flex:1;border:1px solid var(--line);border-radius:999px;padding:9px 14px;outline:none;font-size:13px}
+.inp button{width:38px;height:38px;border-radius:50%;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center}
+
+/* sheet (inside phone) */
+.sheet-bg{position:absolute;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;z-index:20;animation:fade .2s}
+.sheet{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 18px 26px;animation:up .25s}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+.sheet .grab{width:40px;height:4px;border-radius:4px;background:#D0D5DD;margin:0 auto 14px}
+.sheet h3{font-size:19px;letter-spacing:-.4px}
+.sheet .k{font-size:11.5px;font-weight:700;color:var(--mute);margin:14px 0 4px}
+.sheet p{font-size:13.5px;color:#344054}
+.btn{display:block;width:100%;padding:13px;border-radius:12px;background:var(--g);color:#fff;font-weight:700;font-size:14px;margin-top:18px}
+.btn.ghost{background:#F1F3F5;color:var(--sub);margin-top:8px}
+.btn:disabled{background:#D0D5DD;cursor:default}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#111827;color:#fff;padding:11px 18px;border-radius:12px;font-size:13px;z-index:100;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:up .25s}
+
+/* HR app */
+.hr{display:grid;grid-template-columns:232px 1fr;min-height:calc(100vh - 54px)}
+.hr-side{background:#fff;border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+.hr-org{padding:4px 10px 16px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.hr-org b{display:block;font-size:15px}
+.hr-org span{font-size:12px;color:var(--mute)}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;font-weight:600;color:var(--sub);text-align:left;width:100%}
+.nav:hover{background:#F4F6F8}
+.nav.on{background:var(--gl);color:var(--g)}
+.badge{background:#E5484D;color:#fff;font-size:11px;border-radius:999px;padding:1px 7px}
+.hr-main{padding:26px 32px 40px;max-width:1180px}
+.hr-main h2{font-size:22px;letter-spacing:-.5px}
+.hr-main .desc{color:var(--sub);margin:4px 0 20px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border-radius:14px;padding:16px;border:1px solid var(--line)}
+.kpi .l{font-size:12.5px;color:var(--sub)}
+.kpi .v{font-size:26px;font-weight:800;letter-spacing:-.6px;margin-top:2px}
+.kpi .s{font-size:12px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.panel{background:#fff;border-radius:14px;border:1px solid var(--line);padding:18px;margin-bottom:16px}
+.panel h3{font-size:15px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.panel h3 small{font-weight:500;color:var(--mute);font-size:12px}
+.htbl{width:100%;border-collapse:collapse;font-size:13px}
+.htbl th{text-align:left;font-weight:600;color:var(--mute);font-size:12px;padding:9px 10px;border-bottom:1px solid var(--line);background:#FAFBFC}
+.htbl td{padding:11px 10px;border-bottom:1px solid #F1F3F5;vertical-align:middle}
+.dots{display:flex;gap:4px}
+.dots i{width:24px;height:20px;border-radius:5px;font-style:normal;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#fff}
+.dots i.no{background:#E6E9EE!important;color:#A0A8B4}
+.sbtn{padding:7px 12px;border-radius:8px;background:var(--g);color:#fff;font-size:12.5px;font-weight:600}
+.sbtn.gh{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.sbtn:disabled{background:#E6E9EE;color:#98A2B3;cursor:default}
+.drop{border:2px dashed #B7D6CC;border-radius:14px;background:#F6FBF9;padding:34px;text-align:center;cursor:pointer}
+.drop:hover{background:#EEF8F4}
+.drop b{display:block;font-size:15px;margin-bottom:4px}
+.drop span{color:var(--sub);font-size:13px}
+.prog{height:8px;background:#EEF0F3;border-radius:8px;overflow:hidden;margin:14px 0 8px}
+.prog i{display:block;height:100%;width:0;background:var(--g);transition:width .5s}
+.steps{font-size:13px;color:var(--sub)}
+.steps div{padding:3px 0}
+.steps .dn{color:var(--ok);font-weight:600}
+.opt{display:flex;gap:12px;border:1.5px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;cursor:pointer;align-items:flex-start}
+.opt.on{border-color:var(--g);background:#F6FBF9}
+.radio{width:18px;height:18px;border-radius:50%;border:2px solid #CDD3DB;flex:none;margin-top:2px}
+.opt.on .radio{border:5px solid var(--g)}
+.opt b{display:block;margin-bottom:2px}
+.opt span{font-size:13px;color:var(--sub)}
+.tg{width:42px;height:24px;border-radius:999px;background:#D0D5DD;position:relative;flex:none;transition:.2s}
+.tg:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.tg.on{background:var(--g)}
+.tg.on:after{left:21px}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:14px 0;border-bottom:1px solid #F1F3F5}
+.setrow:last-child{border-bottom:0}
+.setrow b{display:block}
+.setrow span{font-size:13px;color:var(--sub)}
+.tb{display:grid;grid-template-columns:140px 1fr 46px;gap:10px;align-items:center;margin:9px 0;font-size:13px}
+.tb .track{height:10px}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:80;display:flex;align-items:center;justify-content:center;animation:fade .2s}
+.modal{background:#fff;border-radius:18px;width:min(620px,92vw);max-height:84vh;overflow:auto;padding:24px}
+.modal h3{font-size:19px;margin-bottom:6px}
+.modal ol{padding-left:20px;color:#344054}
+.modal li{margin:9px 0}
+.modal li b{color:var(--ink)}
+.logm{font-size:13px;padding:8px 12px;border-radius:10px;margin:6px 0;background:#F4F6F8}
+.logm.me{background:var(--gl)}
+.seg button,.dbtn,.brand{white-space:nowrap}
+@media (max-width:900px){.side{display:none}.brand small,.demotag{display:none}.demobar{gap:8px;padding:0 10px}.seg{margin-left:0}.seg button{padding:7px 10px}.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.hr{grid-template-columns:1fr}.hr-side{flex-direction:row;overflow-x:auto}.hr-org{display:none}}
+@media (max-width:440px){.stage{padding:0}.phone{width:100%;height:calc(100vh - 54px);border-radius:0;padding:0}.screen{border-radius:0}.demotag{display:none}}
+</style>
+</head>
+<body>
+<div class="demobar">
+  <div class="brand"><span class="dot"></span>Leader Compass<small>(가칭) · 프로토타입</small></div>
+  <div class="seg"><button id="segL" class="on" onclick="setView('leader')">리더 앱</button><button id="segH" onclick="setView('hr')">HR 관리자 앱</button></div>
+  <div class="sp"></div>
+  <span class="demotag">데모 데이터 · 가상 인물</span>
+  <button class="dbtn" onclick="openGuide()">시연 순서</button>
+  <button class="dbtn" onclick="resetDemo()">초기화</button>
+</div>
+
+<section id="leaderView" class="stage">
+  <div class="phone"><div class="screen" id="screen">
+    <div class="sbar"><span>9:41</span><span>●●● 5G ▮</span></div>
+    <div class="apphead"><div class="t" id="appTitle">홈</div><div class="avatar">김</div></div>
+    <div class="content" id="lc"></div>
+    <nav class="tabbar" id="tabbar"></nav>
+  </div></div>
+  <aside class="side" id="sidenote"></aside>
+</section>
+
+<section id="hrView" class="hr hidden">
+  <aside class="hr-side" id="hrnav"></aside>
+  <main class="hr-main" id="hrc"></main>
+</section>
+
+<div id="toastWrap"></div>
+<div id="modalWrap"></div>
+
+<script>
+/* ============ DATA ============ */
+const DIAG = [
+  {id:'kfls', name:'KFLS', s:'KFLS', ko:'역량·성향·동기', color:'#2F6FDE', date:'2026.09',
+   desc:'역량, 성향, 동기, 학습기민성, 위험요인을 하나의 온라인 자가진단으로 측정하고, 직무별 성공 기준(Success Profile)과 비교합니다.',
+   adds:'겉으로 드러나는 행동 아래의 성향과 동기까지 보여서, 왜 그 방식을 택하게 되는지와 스트레스 상황에서 나올 수 있는 위험요인이 코칭에 반영됩니다.', time:'온라인 자가진단 · 본인 응답'},
+  {id:'ils', name:'ILS', s:'ILS', ko:'리더십 스타일', color:'#0E7A62', date:'2026.10',
+   desc:'리더가 쓰는 6가지 리더십 스타일을 본인과 팀원 응답으로 진단합니다.',
+   adds:'상황마다 어떤 스타일을 써야 하는지, 지금 습관적으로 쓰는 스타일이 무엇인지가 코칭에 반영됩니다.', time:'상향 다면진단 · 본인·팀원 응답'},
+  {id:'ocs', name:'OCS', s:'OCS', ko:'조직 풍토', color:'#0891B2', date:'2026.10',
+   desc:'리더의 스타일이 만들어 내는 팀의 조직 풍토 6가지 차원을 본인과 팀원 응답으로 진단하고, 이상과 현재의 차이를 보여 줍니다.',
+   adds:'리더의 행동이 팀에 실제로 어떤 영향을 주고 있는지, 가장 먼저 바꿀 행동이 무엇인지가 코칭에 반영됩니다.', time:'상향 다면진단 · 본인·팀원 응답'},
+  {id:'esci', name:'ESCI', s:'ESCI', ko:'감성·사회 역량', color:'#7C5CE0', date:'',
+   desc:'자기인식, 자기관리, 사회적 인식, 관계관리 영역의 12개 감성·사회 역량이 실제 행동으로 발휘되는 빈도를 주변의 평가로 측정합니다.',
+   adds:'성향이 실제 행동으로 어떻게 관찰되는지, 관계별 인식 차이가 어디서 생기는지가 코칭에 반영됩니다.', time:'360도 다면진단 · 본인·상사·동료·부하'},
+  {id:'f360', name:'KF360', s:'360', ko:'360도 다면진단', color:'#E07A2E', date:'2026.08',
+   desc:'조직에 맞게 고른 리더십 역량을 상사·동료·부하·본인이 평가해, 그룹별 인식 차이와 강점·사각지대를 보여 줍니다.',
+   adds:'내가 보는 나와 남이 보는 나의 차이가 행동 단위로 코칭에 반영됩니다.', time:'360도 다면진단 · 본인·상사·동료·부하'},
+  {id:'kflp', name:'KFLP', s:'KFLP', ko:'리더십 잠재력', color:'#C2417A', date:'',
+   desc:'현재보다 2~3단계 높은 역할을 기준으로 리더십 특성, 학습기민성, 동기, 경력 저해 요인을 측정합니다.',
+   adds:'다음 역할을 준비할 때 무엇을 먼저 키워야 하는지, 성장을 가로막을 수 있는 요인이 무엇인지가 코칭에 반영됩니다.', time:'온라인 자가진단 · 본인 응답'}
+];
+const DMAP = Object.fromEntries(DIAG.map(d=>[d.id,d]));
+
+const LEADER = {name:'김도윤', title:'상무 · 신사업영업본부장', meta:'부임 4개월차 · 구성원 28명'};
+
+const ILS = [ // 구성원 인식(others), 본인 인식(self)
+  {k:'지시형', o:72, s:45}, {k:'비전제시형', o:48, s:70}, {k:'관계중시형', o:35, s:55},
+  {k:'참여형', o:30, s:60}, {k:'솔선수범형', o:85, s:65}, {k:'코칭형', o:22, s:50}];
+const OCS = [ // 현재(cur), 기대(want)
+  {k:'유연성', c:32, w:75}, {k:'책임감', c:38, w:80}, {k:'기준', c:78, w:85},
+  {k:'보상', c:45, w:70}, {k:'명확성', c:50, w:85}, {k:'팀 몰입', c:42, w:80}];
+const F360 = [
+  {k:'전략적 방향 제시', s:4.2, o:3.4}, {k:'실행력·성과 추진', s:4.3, o:4.5}, {k:'구성원 육성', s:3.8, o:2.9},
+  {k:'협업·영향력', s:3.9, o:3.6}, {k:'의사소통', s:4.0, o:3.3}, {k:'변화 관리', s:4.1, o:3.2}];
+const F360C = ['결과 기준이 분명하고, 어려운 건은 직접 나서서 해결해 주신다.',
+  '회의에서 이미 결론이 정해져 있는 느낌이라 의견을 내기 어렵다.',
+  '신사업이 왜 이 방향인지 설명을 더 듣고 싶다.'];
+const ESCI = [
+  {k:'성취지향', o:4.4}, {k:'정서적 자기통제', o:4.2}, {k:'적응력', o:3.6}, {k:'긍정적 시각', o:3.8},
+  {k:'정서적 자기인식', o:3.3}, {k:'공감', o:2.8}, {k:'조직 인식', o:3.5}, {k:'영향력', o:3.4},
+  {k:'코칭·멘토링', o:2.7}, {k:'갈등 관리', o:3.0}, {k:'영감을 주는 리더십', o:3.1}, {k:'팀워크', o:3.4}];
+
+const KFLS = {sp:'신사업영업본부장 Success Profile',
+  strong:['성과 추진','고객 중심','의사결정 품질'],
+  dev:['비전·목적 제시','인재 육성','협업'],
+  traits:[{k:'주장성',l:'높음'},{k:'성취 욕구',l:'높음'},{k:'끈기',l:'높음'},{k:'모호함 수용',l:'중간'},{k:'공감',l:'낮음'},{k:'겸손',l:'낮음'}],
+  drivers:[{k:'권한 (Power)',l:'높음'},{k:'도전 (Challenge)',l:'높음'},{k:'독립성 (Independence)',l:'높음'},{k:'협력 (Collaboration)',l:'낮음'}],
+  risk:{k:'Micro-managing',t:'압박이 커지면 세부 업무까지 직접 통제하려는 경향'}};
+
+const JD = {title:'신사업영업본부장', reg:'HR 등록 · 2026.09',
+  items:['신규 B2B 솔루션 사업의 영업 조직 셋업, 2027년 매출 300억 달성',
+         '기존 제품 영업 인력의 솔루션 영업 전환(리스킬링)',
+         'R&D·마케팅과의 협업 체계 구축',
+         '차세대 팀장 3명 육성']};
+const GAP = [
+  {r:'신사업 비전 수립·전파', need:'비전제시형', cur:'48', v:'갭 큼', c:'bad'},
+  {r:'기존 영업 인력의 역할 전환', need:'코칭형 · 비전제시형', cur:'22 · 48', v:'갭 매우 큼', c:'bad'},
+  {r:'신사업 매출 300억 달성', need:'솔선수범형(적정 수준)', cur:'85', v:'과용 주의', c:'warn'},
+  {r:'R&D·마케팅 협업 체계', need:'참여형 · 관계중시형', cur:'30 · 35', v:'갭 큼', c:'bad'},
+  {r:'차세대 팀장 육성', need:'코칭형', cur:'22', v:'갭 매우 큼', c:'bad'},
+  {r:'주요 고객 이슈 대응', need:'지시형(단기)', cur:'72', v:'적정', c:'ok'}];
+
+const PLAYBOOK = [
+  {q:'주간 영업회의에서 실적이 부진할 때', tag:'코칭형 · 참여형',
+   habit:'부진 건을 하나씩 짚고, 해법을 직접 지시한다.',
+   do:'담당자가 먼저 원인과 다음 행동을 말하게 하고, 상무님 의견은 마지막에 덧붙입니다.',
+   say:'"이 건에서 막힌 지점이 어디라고 봐요? 다음 2주 안에 해볼 수 있는 건 뭐가 있을까요?"',
+   avoid:'회의 중에 "그 고객사는 내가 전화할게"라고 가져오기'},
+  {q:'기존 영업 인력에게 솔루션 영업 전환을 설명할 때', tag:'비전제시형',
+   habit:'목표 숫자와 일정 위주로 통보한다.',
+   do:'왜 바뀌어야 하는지, 그게 각자에게 어떤 기회인지를 먼저 말합니다.',
+   say:'"3년 뒤 고객이 원하는 건 제품이 아니라 문제 해결이에요. 이 전환을 먼저 해내는 사람이 이 조직의 핵심이 됩니다. 각자 필요한 지원은 이번 달 1:1에서 듣겠습니다."',
+   avoid:'전환을 "평가 기준이 바뀐다"로만 전달하기'},
+  {q:'R&D와 출시 일정이 부딪힐 때', tag:'관계중시형 · 참여형',
+   habit:'일정 준수를 강하게 요구하거나 상위에 에스컬레이션한다.',
+   do:'상대의 제약을 먼저 듣고, 일정·범위·인력 중 무엇을 조정할지 선택지를 함께 만듭니다.',
+   say:'"일정을 당겨 달라는 게 아니라, 고객 약속을 지킬 방법을 같이 찾고 싶어요."',
+   avoid:'첫 대화부터 상위 임원 보고로 압박하기'},
+  {q:'팀장이 큰 고객 미팅을 앞두고 있을 때', tag:'코칭형',
+   habit:'직접 동행해서 미팅을 주도한다.',
+   do:'미팅 전에 15분 리허설을 하고, 미팅에서는 관찰자로 앉아 끝난 뒤 5분 복기합니다.',
+   say:'"오늘은 김 팀장이 리드하고 나는 뒤에서 볼게요. 끝나고 잘된 점 하나, 바꿀 점 하나만 얘기해요."',
+   avoid:'미팅 중간에 대화를 가져오기'},
+  {q:'고객 클레임이 터진 긴급 상황', tag:'지시형 · 지금 방식 유지',
+   habit:'역할을 빠르게 나누고 직접 지휘한다.',
+   do:'이때는 지금 방식이 맞습니다. 다만 상황이 정리되면 반드시 참여형으로 돌아가 원인 복기를 팀에 맡기세요.',
+   say:'"오늘은 내가 정리할게요. 다음 주 복기는 박 팀장이 리드해 주세요."',
+   avoid:'긴급 모드를 평상시까지 이어가기'}];
+
+const PLAN = [
+  {ph:'1~30일 · 방향을 말로 꺼내기', items:[
+    {id:'a1', t:'신사업 비전을 1장으로 정리해 전체 타운홀에서 공유'},
+    {id:'a2', t:'팀장 5명과 격주 1:1 시작 (성과 점검 말고 성장 대화)'},
+    {id:'a3', t:'"내가 대신 해준 일" 주간 기록 시작'}]},
+  {ph:'31~60일 · 회의 방식 바꾸기', items:[
+    {id:'b1', t:'주간회의에서 상무님은 마지막에 말하기'},
+    {id:'b2', t:'대형 딜 2건을 팀장에게 위임하고 관찰자로 참여'},
+    {id:'b3', t:'R&D 본부장과 월 1회 공동 고객 리뷰'}]},
+  {ph:'61~90일 · 변화 확인하기', items:[
+    {id:'c1', t:'구성원 펄스 체크 3문항 (명확성·책임감·유연성)'},
+    {id:'c2', t:'KF360 코멘트와 비교해 달라진 점 정리'},
+    {id:'c3', t:'코치와 다음 90일 과제 정하기'}]}];
+
+const HR_LEADERS = [
+  {n:'김도윤', t:'상무 · 신사업영업본부장', d:['ils','ocs','f360'], jd:true, last:'오늘', me:true},
+  {n:'박서연', t:'상무 · 생산본부장', d:['kfls','ils','ocs','f360'], jd:true, last:'어제'},
+  {n:'이준호', t:'전무 · 전략기획실장', d:['kfls','ils','ocs','esci','f360'], jd:true, last:'3일 전'},
+  {n:'최민아', t:'상무 · 인사본부장', d:['ils','ocs','f360'], jd:false, last:'1주 전'},
+  {n:'한지훈', t:'상무 · R&D센터장', d:['kfls','ils','ocs'], jd:true, last:'오늘'},
+  {n:'정해린', t:'상무 · 마케팅본부장', d:['ils','ocs','f360'], jd:true, last:'2일 전'},
+  {n:'오세영', t:'이사 · 구매팀장', d:['kfls','ils','ocs','f360','kflp'], jd:false, last:'-'},
+  {n:'윤가람', t:'이사 · 품질경영팀장', d:['ils','ocs'], jd:true, last:'5일 전'}];
+
+const TOPICS = [{k:'성과 면담·피드백', v:32}, {k:'위임·권한 이양', v:21}, {k:'협업 갈등', v:18}, {k:'변화 커뮤니케이션', v:15}, {k:'기타', v:14}];
+
+/* ============ STATE ============ */
+const SEED = () => ({
+  view:'leader', ltab:'home', htab:'dash',
+  done:{kfls:true, ils:true, ocs:true, esci:false, f360:true, kflp:false},
+  logging:'off', jdOn:true, inqOn:true, newEsci:false,
+  inq:[{who:'윤가람', diag:'KF360', when:'2026.12.01', st:'wait'},
+       {who:'박서연', diag:'ESCI', when:'2026.11.28', st:'done'}],
+  uploads:[{when:'2026.10.15', diag:'ILS · OCS', n:'24명', by:'HR 관리자'},
+           {when:'2026.09.05', diag:'KFLS', n:'9명', by:'HR 관리자'},
+           {when:'2026.08.20', diag:'KF360', n:'20명', by:'HR 관리자'}],
+  plan:{a1:true}, chat:[], openPb:0, habit:null, pick:'ask', hlog:null, days:null, abc:null, stageAdj:0, stepDecided:false, abcOpen:false, remind:true,
+  notify:'hr', alertSent:false, hrMsg:null, trialView:false,
+  alerts:[{who:'정해린', task:'지시할 때 "왜"를 한 문장 붙이기', kind:'기록 공백 4일', when:'2026.12.02', st:'new'},
+          {who:'한지훈', task:'회의에서 내 의견은 마지막에 말하기', kind:'연속 미달 3일 · 단계 낮춤', when:'2026.11.30', st:'done'}]
+});
+let S;
+try { S = JSON.parse(localStorage.getItem('lc_demo_v7')) || SEED(); } catch(e){ S = SEED(); }
+const save = () => { try{ localStorage.setItem('lc_demo_v7', JSON.stringify(S)); }catch(e){} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const doneList = () => DIAG.filter(d => S.done[d.id]);
+function toast(msg){ const w=document.getElementById('toastWrap'); w.innerHTML=`<div class="toast">${msg}</div>`; clearTimeout(toast._t); toast._t=setTimeout(()=>w.innerHTML="",5000); }
+function srcTags(ids){ return `<div class="src">${ids.map(id=> id==='jd' ? `<b style="background:#475467">JD</b>` : `<b style="background:${DMAP[id].color}">${DMAP[id].name}</b>`).join('')}</div>`; }
+</script>
+<script>
+/* ============ LEADER APP ============ */
+const ICON = {
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>',
+  prof:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+  role:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+  grow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20 10 13l4 4 6-9"/><path d="M15 8h5v5"/></svg>',
+  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>'};
+const LTABS = [{id:'home',l:'홈',i:'home',t:'홈'},{id:'prof',l:'내 프로필',i:'prof',t:'내 리더십 프로필'},{id:'role',l:'역할·상황',i:'role',t:'역할과 상황별 가이드'},{id:'grow',l:'성장 계획',i:'grow',t:'90일 성장 계획'},{id:'chat',l:'코칭',i:'chat',t:'AI 코칭'}];
+
+const SIDE = {
+  home:['홈 화면','받은 진단만 색이 들어갑니다',['6개 진단 중 이 리더가 받은 진단만 컬러, 나머지는 회색입니다.','회색 진단을 누르면 어떤 진단인지 설명이 뜨고, 원하면 HR 담당자에게 바로 문의할 수 있습니다.','"더 진단하세요" 같은 권유는 하지 않습니다. 받은 진단을 중심으로 코칭합니다.']],
+  prof:['내 프로필','진단을 따로 보지 않고 겹쳐서 읽습니다',['KFLS(성향·동기) → ILS(행동) → OCS(팀에 미친 영향) → KF360(남들의 인식)을 연결해 하나의 이야기로 풀어 줍니다.','진단이 하나 추가될 때마다 새로운 인사이트 카드가 열립니다.','진단 원 점수도 함께 볼 수 있습니다.']],
+  role:['역할·상황','JD와 진단을 겹치면 "지금 이 자리"에 맞는 코칭이 됩니다',['HR이 등록한 직무기술서(JD)에서 핵심 책임을 뽑아, 필요한 리더십과 현재 모습의 차이를 보여 줍니다.','이 역할에서 자주 생길 상황마다 권장 행동, 실제로 쓸 말, 피할 행동을 제시합니다.','JD 활용 여부는 HR이 설정합니다.']],
+  grow:['성장 계획','행동 하나를 90일 자기 행동 수정 프로젝트로 바꿉니다',['진단을 종합해 바꾸면 효과가 가장 큰 행동 후보 3개를 제시하고, 리더가 하나를 고릅니다.','첫 14일은 바꾸지 않고 관찰합니다. 리더가 직접 쓴 ABC 기록으로 내 패턴과 행동 사슬을 찾습니다.','선행사건 바꾸기, 자기 지시, 대체 행동, 리허설, 자기 보상(포인트)으로 계획을 세우고 자기 계약서에 서명합니다.','매일 성공 여부를 기록하고, 무너지기 쉬운 상황과 놓친 다음 날 할 일을 미리 정합니다. 목표에 닿으면 기록과 보상을 줄여 유지합니다.']],
+  chat:['AI 코칭','언제든 "내일 이런 상황인데…"라고 물어봅니다',['답변은 이 리더의 진단 결과와 역할을 근거로 합니다. 답변 아래에 근거가 된 진단이 표시됩니다.','상단 안내는 HR 정책(대화 기록 여부)에 따라 바뀝니다.','AI가 이 리더의 진단 결과와 JD를 근거로 어떤 질문에든 실시간으로 답합니다. AI 연결이 안 되는 환경에서는 준비된 답으로 자동 전환됩니다.']]};
+
+function renderLeader(){
+  const tb = document.getElementById('tabbar');
+  tb.innerHTML = LTABS.map(t=>`<button class="${S.ltab===t.id?'on':''}" onclick="goTab('${t.id}')">${ICON[t.i]}${t.l}</button>`).join('');
+  document.getElementById('appTitle').textContent = LTABS.find(t=>t.id===S.ltab).t;
+  const lc = document.getElementById('lc');
+  lc.className = 'content' + (S.ltab==='chat' ? ' coach' : '');
+  ({home:lHome, prof:lProf, role:lRole, grow:lGrow, chat:lChat})[S.ltab](lc);
+  const sd = SIDE[S.ltab];
+  document.getElementById('sidenote').innerHTML = `<div class="lbl">${sd[0]}</div><h3>${sd[1]}</h3><ul>${sd[2].map(x=>`<li>${x}</li>`).join('')}</ul><div class="note">리더 본인이 쓰는 모바일 앱 화면입니다. 인물과 점수는 모두 가상 데이터입니다.</div>`;
+}
+function goTab(t){ S.ltab=t; save(); renderLeader(); document.getElementById('lc').scrollTop=0; }
+
+function lHome(el){
+  const n = doneList().length;
+  el.innerHTML = `
+  <div class="hello"><div class="n">${LEADER.name} 상무님, 안녕하세요</div><div class="r">${LEADER.title} · ${LEADER.meta}</div></div>
+  <div class="card">
+    <div class="row"><h4>내 진단</h4><span class="cap">프로필 완성도 <b style="color:var(--g)">${n} / 6</b></span></div>
+    <div class="meter"><i style="width:${n/6*100}%"></i></div>
+    <div class="tiles">${DIAG.map(d=> S.done[d.id]
+      ? `<button class="tile done ${d.id==='esci'&&S.newEsci?'pulse':''}" style="background:${d.color}" onclick="diagSheet('${d.id}')"><span class="nm">${d.name}</span><span class="ko">${d.ko}</span><span class="st">✓ ${d.date||'2026.12'} 완료</span></button>`
+      : `<button class="tile off" onclick="diagSheet('${d.id}')"><span class="nm">${d.name}</span><span class="ko">${d.ko}</span><span class="st">미진단</span></button>`).join('')}</div>
+    <div class="hint">ⓘ <span>진단을 완료한 항목을 중심으로 코칭이 제공됩니다.</span></div>
+  </div>
+  ${S.hrMsg?`<button class="card msgc" style="width:100%;text-align:left" onclick="goTab('grow')"><span class="from">새 메시지 · ${S.hrMsg.from}</span><p>${esc(S.hrMsg.t).slice(0,70)}${S.hrMsg.t.length>70?'…':''}</p></button>`:''}
+  <div class="card" style="border:1.5px solid #CFE5DD">
+    <span class="chip">이번 주 코칭 포인트</span>
+    <h4 style="margin-top:8px">주간회의에서 "마지막에 말하기"</h4>
+    <p style="font-size:13px;color:#344054;margin:4px 0 10px">구성원은 상무님을 솔선수범형(85)으로 가장 강하게 인식하고, 팀의 책임감 풍토(38)는 낮습니다. 이번 주 회의에서는 안건마다 팀장 2명 이상이 먼저 말하게 해 보세요.</p>
+    ${srcTags(['ils','ocs'])}
+  </div>
+  <div class="card">
+    <div class="row"><h4>내 리더십 한눈에</h4><button class="cap" style="color:var(--g);font-weight:700" onclick="goTab('prof')">자세히 ›</button></div>
+    <div style="margin-top:8px;font-size:13px;color:#344054">
+      <div style="padding:6px 0;border-bottom:1px solid #F1F3F5"><span class="chip ok">강점</span>&nbsp; 높은 기준과 실행력</div>
+      <div style="padding:6px 0;border-bottom:1px solid #F1F3F5"><span class="chip warn">주의</span>&nbsp; 직접 해결할수록 팀은 기다림</div>
+      <div style="padding:6px 0"><span class="chip bad">갭</span>&nbsp; 방향이 팀에 충분히 전달되지 않음</div>
+    </div>
+  </div>
+  <button class="card" style="width:100%;text-align:left;display:flex;gap:10px;align-items:center" onclick="goTab('chat')">
+    <span class="avatar" style="background:var(--gl);color:var(--g)">${ICON.chat.replace('<svg','<svg width="18" height="18"')}</span>
+    <span><b style="font-size:14px">지금 고민되는 상황이 있나요?</b><br><span class="cap">진단 결과를 바탕으로 AI 코치가 답해 드려요</span></span>
+  </button>`;
+}
+
+function diagSheet(id){
+  const d = DMAP[id], done = S.done[id];
+  const asked = S.inq.find(q=>q.who===LEADER.name && q.diag===d.name);
+  let foot;
+  if(done) foot = `<button class="btn" onclick="closeSheet();goTab('prof')">내 프로필에서 결과 보기</button>`;
+  else if(asked) foot = `<button class="btn" disabled>${asked.st==='done'?'HR 안내 완료 · 진단 일정이 곧 안내됩니다':'문의 완료 · HR 확인 대기 중'}</button>`;
+  else if(S.inqOn) foot = `<button class="btn" onclick="askDiag('${id}')">HR 담당자에게 진단 문의하기</button>`;
+  else foot = `<button class="btn" disabled>진단 문의는 HR 담당자에게 직접 연락해 주세요</button>`;
+  document.getElementById('screen').insertAdjacentHTML('beforeend', `
+  <div class="sheet-bg" id="sheet" onclick="if(event.target.id==='sheet')closeSheet()"><div class="sheet">
+    <div class="grab"></div>
+    <div class="row"><h3>${d.name} <span style="font-weight:500;color:var(--sub);font-size:15px">${d.ko}</span></h3>
+      ${done?'<span class="chip ok">완료</span>':'<span class="chip gray">미진단</span>'}</div>
+    <div class="k">어떤 진단인가요</div><p>${d.desc}</p>
+    <div class="k">코칭에 더해지는 것</div><p>${d.adds}</p>
+    <div class="k">소요</div><p>${d.time}</p>
+    ${foot}<button class="btn ghost" onclick="closeSheet()">닫기</button>
+  </div></div>`);
+}
+function closeSheet(){ const s=document.getElementById('sheet'); if(s) s.remove(); }
+function askDiag(id){
+  S.inq.unshift({who:LEADER.name, diag:DMAP[id].name, when:'2026.12.03', st:'wait', fresh:true}); save();
+  closeSheet(); toast(`HR 담당자에게 ${DMAP[id].name} 진단 문의가 전달되었습니다`);
+}
+
+function lProf(el){
+  const ins = [
+    {t:'"직접 해결하는 리더", 기다리는 팀', ids:['ils','ocs','f360'],
+     p:'구성원은 상무님을 솔선수범형(85)과 지시형(72)으로 가장 강하게 인식합니다. 그 결과 팀의 책임감(38)과 유연성(32) 풍토가 기대 수준보다 크게 낮고, KF360에서도 "구성원 육성"이 2.9로 가장 낮습니다. 상무님이 빨리 해결할수록 팀은 판단을 미루는 구조예요.'},
+    {t:'방향은 상무님 머릿속에 있다', ids:['ils','ocs','f360'],
+     p:'본인은 비전제시형을 70으로 보지만 구성원은 48로 봅니다. 명확성 풍토(50)와 KF360 "전략적 방향 제시"의 인식 차이(0.8점)도 같은 이야기예요. 방향을 갖고 계신 것과 팀이 그 방향을 이해한 것 사이에 간격이 있습니다.'},
+    {t:'지킬 강점: 높은 기준과 실행력', ids:['ocs','f360'],
+     p:'기준 풍토(78)와 "실행력·성과 추진"(4.5)은 분명한 강점입니다. 기준은 그대로 두고, 그 기준에 도달하는 방법을 팀이 정하게 하는 쪽으로 옮겨 가면 됩니다.'}];
+  if(S.done.kfls) ins.unshift({t:'행동 아래에 있는 성향과 동기', ids:['kfls','ils','f360'],
+     p:'KFLS에서 주장성과 성취 욕구는 높고 공감과 겸손은 낮게 나왔습니다. 동기는 권한과 독립성을 중시하고 협력은 덜 중시하는 쪽이에요. ILS에서 지시형·솔선수범형이 두드러지는 것과 같은 방향입니다. 위험요인으로는 압박이 커질 때 세부 업무까지 직접 통제하려는 경향(Micro-managing)이 보여서, 실적 압박기에는 지금 패턴이 더 강해질 수 있습니다.'});
+  if(S.done.esci) ins.unshift({t:'왜 직접 해결하게 될까', nw:true, ids:['esci','kfls','ils'],
+     p:'ESCI에서 성취지향(4.4)과 정서적 자기통제(4.2)는 높고, 공감(2.8)과 코칭·멘토링(2.7)은 낮습니다. KFLS에서 본 성향(공감 낮음)이 주변 사람들이 관찰한 행동으로도 확인된 셈이에요. 코칭형 스타일을 늘리려면 "공감"부터 키우는 것이 가장 빠른 길입니다.'});
+  const bar = (k,v,m,type) => `<div class="br"><span class="bl">${k}</span><div class="track"><div class="fill ${v<=35?'lo':''}" style="width:${v}%"></div>${type==='dot'?`<i class="mk" style="left:${m}%"></i>`:`<i class="ln" style="left:${m}%"></i>`}</div><span class="v">${v}</span></div>`;
+  const locked = DIAG.filter(d=>!S.done[d.id]).map(d=>`<div class="locked"><span class="chip gray">${d.name}</span><span><span class="lt">${d.ko}</span> · 진단을 받으면 이 자리에 결과와 인사이트가 표시됩니다</span></div>`).join('');
+  el.innerHTML = `
+  <div class="sec-t" style="margin-top:6px">종합 인사이트 <span class="cap">${doneList().map(d=>d.name).join(' · ')} 기반</span></div>
+  ${ins.map(i=>`<div class="card ins" ${i.nw?'style="border:1.5px solid #CDBEF7"':''}><h4>${i.nw?'<span class="chip new">NEW · ESCI 추가로 보이는 것</span>':''}${i.t}</h4><p>${i.p}</p>${srcTags(i.ids)}</div>`).join('')}
+  ${S.done.kfls?`<div class="sec-t">KFLS · 역량·성향·동기 <span class="cap">2026.09</span></div>
+  <div class="card"><p class="cap">비교 기준: ${KFLS.sp}</p>
+    <div class="k2">Success Profile 대비 강점</div><div class="chips">${KFLS.strong.map(x=>`<span class="chip ok">${x}</span>`).join('')}</div>
+    <div class="k2">개발 영역</div><div class="chips">${KFLS.dev.map(x=>`<span class="chip warn">${x}</span>`).join('')}</div>
+    <div class="k2">성향 (Traits)</div><table class="tbl">${KFLS.traits.map(t=>`<tr><td>${t.k}</td><td style="text-align:right"><span class="chip ${t.l==='높음'?'':t.l==='낮음'?'warn':'gray'}">${t.l}</span></td></tr>`).join('')}</table>
+    <div class="k2">동기 (Drivers)</div><table class="tbl">${KFLS.drivers.map(t=>`<tr><td>${t.k}</td><td style="text-align:right"><span class="chip ${t.l==='높음'?'':t.l==='낮음'?'warn':'gray'}">${t.l}</span></td></tr>`).join('')}</table>
+    <div class="k2">위험요인 (스트레스 상황)</div><div class="avoid"><b>${KFLS.risk.k}</b> · ${KFLS.risk.t}</div></div>`:''}
+  <div class="sec-t">ILS · 리더십 스타일 <span class="cap">2026.10</span></div>
+  <div class="card"><div class="legend"><span><i class="lg-bar"></i>구성원 인식</span><span><i class="lg-dot"></i>본인 인식</span></div>
+    ${ILS.map(x=>bar(x.k,x.o,x.s,'dot')).join('')}
+    <div class="hint">주 스타일은 <b>솔선수범형·지시형</b>, 가장 적게 쓰는 스타일은 <b>코칭형·참여형</b>입니다.</div></div>
+  <div class="sec-t">OCS · 조직 풍토 <span class="cap">2026.10</span></div>
+  <div class="card"><div class="legend"><span><i class="lg-bar"></i>현재</span><span><i class="lg-line"></i>구성원 기대 수준</span></div>
+    ${OCS.map(x=>bar(x.k,x.c,x.w,'line')).join('')}
+    <div class="hint">기대 대비 차이가 가장 큰 곳은 <b>유연성(-43)·책임감(-42)·팀 몰입(-38)</b>입니다.</div></div>
+  <div class="sec-t">KF360 <span class="cap">2026.08 · 평가자 9명</span></div>
+  <div class="card"><table class="tbl"><tr><th>역량</th><th>본인</th><th>타인</th><th>차이</th></tr>
+    ${F360.map(x=>{const g=(x.o-x.s).toFixed(1);return `<tr><td>${x.k}</td><td>${x.s}</td><td><b>${x.o}</b></td><td style="color:${g<-0.5?'var(--bad)':g>0?'var(--ok)':'var(--sub)'};font-weight:700">${g>0?'+':''}${g}</td></tr>`}).join('')}</table>
+    <div class="k" style="font-size:11px;font-weight:700;color:var(--mute);margin:12px 0 2px">주요 코멘트</div>
+    ${F360C.map(c=>`<div class="quote">${c}</div>`).join('')}</div>
+  ${S.done.esci?`<div class="sec-t">ESCI · 감성·사회 역량 <span class="chip new">NEW</span></div>
+  <div class="card"><div class="legend"><span><i class="lg-bar" style="background:#7C5CE0"></i>타인 평가 (5점)</span></div>
+    ${ESCI.map(x=>`<div class="br"><span class="bl">${x.k}</span><div class="track"><div class="fill ${x.o<3?'lo':''}" style="width:${x.o/5*100}%;${x.o>=3?'background:#7C5CE0':''}"></div></div><span class="v">${x.o}</span></div>`).join('')}</div>`:''}
+  ${['kflp'].filter(id=>S.done[id]).map(id=>`<div class="sec-t">${DMAP[id].name} · ${DMAP[id].ko}</div><div class="card"><p style="font-size:13px;color:var(--sub)">결과가 반영되었습니다. 상세 화면은 실제 보고서 구조에 맞춰 설계 예정입니다.</p></div>`).join('')}
+  ${locked?`<div class="sec-t">아직 받지 않은 진단</div>${locked}`:''}`;
+  if(S.newEsci){ S.newEsci=false; save(); }
+}
+
+function lRole(el){
+  const pb = PLAYBOOK.map((p,i)=>`<div class="pb"><button class="pb-h" onclick="S.openPb=${S.openPb===i?-1:i};save();renderLeader()"><span><span class="chip ${p.tag.includes('유지')?'ok':''}">${p.tag}</span><div class="q" style="margin-top:5px">${p.q}</div></span><span style="color:var(--mute)">${S.openPb===i?'−':'+'}</span></button>
+    ${S.openPb===i?`<div class="pb-b"><div class="k">상무님이 평소 하는 방식</div><div>${p.habit}</div><div class="k">이렇게 바꿔 보세요</div><div>${p.do}</div><div class="k">이렇게 말해 보세요</div><div class="say">${p.say}</div><div class="k">피할 것</div><div class="avoid">${p.avoid}</div></div>`:''}</div>`).join('');
+  if(!S.jdOn){
+    el.innerHTML = `<div class="locked" style="margin-top:8px"><span>회사에서 직무 정보(JD)를 연결하지 않았습니다. 진단 결과만으로 상황별 가이드를 제공합니다.</span></div><div class="sec-t">상황별 플레이북</div>${pb}`;
+    return;
+  }
+  el.innerHTML = `
+  <div class="headline"><div class="cap">이 역할이 요구하는 리더십 vs 지금</div><p>지금의 리더십은 "이미 돌아가는 사업을 밀어붙이는" 데 맞춰져 있어요. 이 자리는 "새 조직을 세우는" 리더십을 더 요구합니다.</p></div>
+  <div class="card"><div class="row"><h4>내 역할 · ${JD.title}</h4><span class="cap">${JD.reg}</span></div>
+    <ul style="padding-left:18px;margin-top:8px;font-size:13px;color:#344054">${JD.items.map(x=>`<li style="margin:4px 0">${x}</li>`).join('')}</ul></div>
+  ${S.done.kfls?`<div class="card"><h4>KFLS Success Profile 대비</h4><p style="font-size:13px;color:#344054;margin:6px 0 10px">이 역할의 성공 기준에서 중요한 <b>비전·목적 제시, 인재 육성, 협업</b>이 기준보다 낮습니다. 위 책임 중 "역할 전환", "팀장 육성", "협업 체계"와 그대로 겹치는 영역이에요.</p>${srcTags(['kfls','jd'])}</div>`:''}
+  <div class="card"><h4>책임별 필요한 리더십과 현재</h4><p class="cap">현재 값은 ILS 구성원 인식 기준</p>
+    <table class="tbl" style="margin-top:8px"><tr><th>책임</th><th>필요한 스타일</th><th>현재</th><th></th></tr>
+    ${GAP.map(g=>`<tr><td>${g.r}</td><td>${g.need}</td><td><b>${g.cur}</b></td><td><span class="chip ${g.c}">${g.v}</span></td></tr>`).join('')}</table>
+    <div style="margin-top:10px">${srcTags(['jd','ils'])}</div></div>
+  <div class="sec-t">상황별 플레이북 <span class="cap">탭해서 펼치기</span></div>${pb}`;
+}
+
+</script>
+<script>
+/* ============ GROWTH: 90-day behavioral habit change ============ */
+const HABITS = [
+  {id:'ask', rec:true, title:'답을 주기 전에 질문 먼저 하기', old:'팀원이 문제를 가져오면 바로 해결책을 준다',
+   why:'네 가지 진단에서 같은 패턴이 반복되고, JD의 "팀장 육성", "역할 전환"과 바로 이어집니다. 이 행동 하나가 바뀌면 코칭형 스타일, 책임감 풍토, 육성 평가가 함께 움직일 가능성이 가장 큽니다.',
+   ev:[['ils','솔선수범형 85 · 코칭형 22'],['ocs','책임감 풍토 38 (기대 80)'],['f360','구성원 육성 2.9, 6개 역량 중 최저'],['kfls','위험요인 Micro-managing']],
+   esci:'공감 2.8 · 코칭·멘토링 2.7',
+   metric:'팀원이 문제를 가져왔을 때, 내 첫 반응이 질문이었던 비율',
+   A:['마감이 임박했을 때','고객 이슈 보고를 받을 때','팀장이 보고하며 머뭇거릴 때'],
+   B:['끝까지 듣기 전에 해법을 말한다','"그건 내가 처리할게"라고 일을 가져온다'],
+   Cnow:['문제가 그 자리에서 풀린다','상황을 통제하고 있다는 안도감'],
+   Clater:['팀이 판단을 미루고 나를 기다린다','책임감 풍토가 낮아지고 내 업무가 늘어난다'],
+   insight:'지금 행동은 곧바로 보상(빠른 해결, 통제감)을 받고, 비용은 몇 달 뒤에 나타납니다. 그래서 의지만으로는 잘 바뀌지 않습니다. KFLS에서 높게 나온 성취 욕구와 권한 동기가 이 즉각 보상을 더 크게 느끼게 만듭니다.',
+   newB:'첫마디는 질문으로: "어떻게 보고 있어요?"',
+   ante:['1:1·회의 노트 맨 위에 "질문 먼저" 한 줄 적어 두기','보고 양식에 "내가 제안하는 해법" 칸 추가하기','고객 클레임처럼 바로 지시할 예외 상황을 미리 정해 두기'],
+   cons:['팀장의 해법을 채택하면 그 자리에서 이름을 불러 인정하기','성공할 때마다 앱에 기록하고 주간 비율 확인하기','금요일마다 잘된 장면 1개 적어 두기'],
+   ifthen:'마감이 급해서 답부터 주고 싶어지면, 그래도 질문 하나는 먼저 한다.',
+   ctx:['1:1 면담','주간 영업회의','고객 이슈 보고처럼 급한 상황']},
+  {id:'why', title:'지시할 때 "왜"를 한 문장 붙이기', old:'이유와 맥락 없이 할 일만 전달한다',
+   why:'본인은 방향을 충분히 말한다고 생각하지만 구성원은 그렇게 느끼지 않습니다. JD의 "신사업 비전 전파"를 맡은 자리에서 가장 먼저 드러나는 간격입니다.',
+   ev:[['ils','비전제시형 본인 70 · 구성원 48'],['ocs','명확성 풍토 50 (기대 85)'],['f360','전략적 방향 제시, 본인-타인 차이 0.8점'],['kfls','개발 역량: 비전·목적 제시']],
+   esci:'영감을 주는 리더십 3.1',
+   metric:'업무를 지시할 때 이유나 맥락을 함께 말한 비율',
+   A:['바쁜 날 메신저로 업무를 넘길 때','상위 보고 직후 급하게 지시할 때','이미 다 설명했다고 느낄 때'],
+   B:['할 일과 마감만 짧게 전달한다','"일단 해 보세요"로 마무리한다'],
+   Cnow:['몇 분이 절약된다','실행이 빨리 시작된다'],
+   Clater:['팀이 우선순위를 스스로 판단하지 못한다','같은 질문이 반복되고 명확성 풍토가 낮아진다'],
+   insight:'설명을 생략하면 시간을 아끼는 보상이 바로 옵니다. 반면 "팀이 방향을 이해했다"는 결과는 눈에 잘 보이지 않아서 새 행동을 강화해 주지 못합니다. 그래서 결과를 눈에 보이게 만드는 장치가 필요합니다.',
+   newB:'지시 끝에 한 문장: "이게 중요한 이유는 ○○ 때문이에요."',
+   ante:['메신저 지시 템플릿에 "왜:" 한 줄을 미리 넣어 두기','주간회의 첫 5분을 "이번 주 이 일을 하는 이유"로 고정하기','상위 보고 뒤 팀 공유 시간을 바로 잡아 두기'],
+   cons:['팀원이 이유를 바탕으로 스스로 판단한 장면을 찾아 인정하기','성공할 때마다 앱에 기록하고 주간 비율 확인하기','월 1회 "방향이 명확한가" 1문항 펄스 체크'],
+   ifthen:'메신저로 급히 지시하게 되면, 보내기 전에 "왜" 한 줄을 붙인다.',
+   ctx:['메신저·이메일로 하는 지시','주간 영업회의','상위 보고 직후의 급한 지시']},
+  {id:'last', title:'회의에서 내 의견은 마지막에 말하기', old:'회의에서 내가 먼저, 가장 많이 말한다',
+   why:'회의는 일주일에 여러 번 돌아오는 장면이라 연습 기회가 많고, 변화가 팀에 바로 보입니다. JD의 "R&D·마케팅 협업 체계"에도 그대로 옮겨 쓸 수 있습니다.',
+   ev:[['ils','참여형 본인 60 · 구성원 30'],['f360','코멘트 "결론이 정해져 있는 느낌"'],['kfls','성향: 주장성 높음 · 겸손 낮음'],['ocs','유연성 풍토 32 (기대 75)']],
+   esci:'갈등 관리 3.0',
+   metric:'회의 안건 중 팀원 2명 이상이 먼저 말한 뒤 내가 의견을 낸 비율',
+   A:['답을 이미 알고 있다고 느낄 때','회의 시간이 부족할 때','침묵이 길어질 때'],
+   B:['안건을 꺼내자마자 내 결론을 말한다','반대 의견에 바로 반박한다'],
+   Cnow:['회의가 빨리 끝난다','내 생각대로 결정된다'],
+   Clater:['팀원들이 의견을 내지 않는다','유연성 풍토와 참여형 인식이 낮아진다'],
+   insight:'먼저 말하면 회의가 빨리 끝나고 원하는 결론이 나는 보상이 곧바로 옵니다. 침묵을 견디는 불편은 당장 크게 느껴지고, 의견이 사라지는 비용은 늦게 옵니다.',
+   newB:'안건마다 "○○ 팀장은 어떻게 봐요?"로 시작하고, 내 의견은 마지막에',
+   ante:['안건지에 안건별로 "먼저 말할 사람"을 미리 적어 두기','내 의견은 메모해 두고 마지막까지 접어 두기','침묵은 10초까지 기다린다고 스스로 정해 두기'],
+   cons:['팀원 의견을 채택하면 이름을 붙여 다시 언급하기','회의 직후 앱에 성공 여부 기록하기','월 1회 팀원에게 "회의에서 말하기 편했는지" 묻기'],
+   ifthen:'회의 시간이 부족하면 안건 수를 줄이고, 말하는 순서는 그대로 지킨다.',
+   ctx:['팀장 5명과의 소규모 회의','주간 영업회의 전체','R&D·마케팅이 함께하는 협업 회의']}];
+const HMAP = Object.fromEntries(HABITS.map(h=>[h.id,h]));
+const CUR_WEEK = 5;
+const DEMO_LOG = {1:[2,8], 2:[3,9], 3:[4,7], 4:[5,6], 5:[3,3]};
+function weekGoal(w){ return w<=2 ? null : w<=4 ? 40 : w<=7 ? 50 : w<=10 ? 60 : 70; }
+function ladder(h){ return [
+  {w:'1~2주', r:[1,2], t:'기준선 측정', d:'행동은 바꾸지 말고, 해당 상황이 올 때마다 어떻게 반응했는지만 기록합니다.'},
+  {w:'3~4주', r:[3,4], t:'가장 쉬운 상황에서 시작', d:`${h.ctx[0]}에서만 새 행동을 하루 1번 시도합니다. 목표 40%.`},
+  {w:'5~7주', r:[5,7], t:'상황 넓히기', d:`${h.ctx[0]}에 더해 ${h.ctx[1]}에서도 적용합니다. 목표 50%.`},
+  {w:'8~10주', r:[8,10], t:'어려운 상황까지', d:`${h.ctx[2]}에서도 시도합니다. 놓쳐도 기록은 계속합니다. 목표 60%.`},
+  {w:'11~12주', r:[11,12], t:'알림 장치 걷어내기', d:'메모, 템플릿 같은 단서를 하나씩 없애도 유지되는지 봅니다. 목표 70%.'},
+  {w:'13주', r:[13,13], t:'유지 점검', d:'팀 펄스 3문항으로 변화를 확인하고 다음 행동을 고릅니다.'}]; }
+function pct(a){ return a && (a[0]+a[1]) ? Math.round(a[0]/(a[0]+a[1])*100) : null; }
+function evRows(h){
+  const rows = h.ev.filter(e=>S.done[e[0]]);
+  if(S.done.esci) rows.push(['esci', h.esci]);
+  return rows.map(e=>`<div class="ev"><b style="background:${DMAP[e[0]].color}">${DMAP[e[0]].name}</b><span>${e[1]}</span></div>`).join('');
+}
+
+function lGrow(el){ S.habit && HMAP[S.habit] ? growPlan(el) : growPick(el); }
+
+function growPick(el){
+  const pick = S.pick || 'ask';
+  el.innerHTML = `
+  <div class="card"><span class="chip">90일 습관 바꾸기</span>
+    <h4 style="margin-top:8px">이번 90일 동안 바꿀 행동 하나를 고르세요</h4>
+    <p style="font-size:13px;color:#344054;margin-top:4px">${doneList().map(d=>d.name).join(' · ')} 결과를 종합해서, 바꾸면 효과가 가장 클 행동 3가지를 골랐어요. 습관은 한 번에 하나씩 바꿀 때 가장 잘 바뀝니다.</p></div>
+  ${HABITS.map(h=>`<button class="cand ${pick===h.id?'sel':''}" onclick="S.pick='${h.id}';save();renderLeader()">
+    <div class="row"><span class="old">${h.old}</span>${h.rec?'<span class="chip">추천</span>':''}</div>
+    <div class="nw">→ ${h.title}</div>
+    ${evRows(h)}
+    ${pick===h.id?`<p style="font-size:12.5px;color:#344054;margin-top:8px">${h.why}</p>`:''}
+  </button>`).join('')}
+  <button class="btn" style="margin-top:4px" onclick="startHabit()">이 행동으로 90일 시작하기</button>
+  <p class="cap" style="text-align:center;margin-top:8px">시작 후에는 ABC 분석, 단계별 목표, 주간 기록이 열립니다.</p>`;
+}
+function startHabit(){
+  S.habit = S.pick || 'ask'; S.hlog = JSON.parse(JSON.stringify(DEMO_LOG)); save();
+  renderLeader(); document.getElementById('lc').scrollTop = 0;
+  toast('90일 과제를 시작했습니다 · 데모는 5주 차 화면을 보여 줍니다');
+}
+function logToday(ok){
+  const a = S.hlog[CUR_WEEK] || (S.hlog[CUR_WEEK]=[0,0]); a[ok?0:1]++; save(); renderLeader();
+  toast(ok ? `잘하셨어요. 이번 주 ${a[0]}/${a[0]+a[1]} (${pct(a)}%)` : `기록했어요. 놓친 날도 바꾸는 데 필요한 데이터예요.`);
+}
+function abcAsk(){
+  const h = HMAP[S.habit]; goTab('chat');
+  setTimeout(()=>reply(`제가 고른 90일 과제는 "${h.title}"예요. 이번 주에 잘 안 됐던 상황 하나를 같이 ABC로 분석해서, 다음 주에 바꿀 선행사건이나 결과를 정하고 싶어요. 어떤 장면부터 떠올려 보면 될까요?`, -1), 50);
+}
+
+function growPlan(el){
+  const h = HMAP[S.habit], log = S.hlog || DEMO_LOG, cur = log[CUR_WEEK] || [0,0], g = weekGoal(CUR_WEEK);
+  const cols = Array.from({length:13},(_,i)=>i+1).map(w=>{
+    const p = pct(log[w]), gl = weekGoal(w);
+    return `<div class="slot ${w===CUR_WEEK?'now':''}"><div class="bar ${p!==null?'f':''}" style="height:${p!==null?Math.max(p,3):3}%"></div>${gl?`<i class="gm" style="bottom:${gl}%"></i>`:''}</div>`;
+  });
+  el.innerHTML = `
+  <div class="card">
+    <div class="row"><span class="chip">90일 습관 과제 · ${CUR_WEEK}주 차</span><button class="cap" style="color:var(--g);font-weight:700" onclick="S.habit=null;save();renderLeader()">행동 다시 고르기</button></div>
+    <div class="old" style="margin-top:10px">${h.old}</div>
+    <div class="nw" style="font-size:17px">→ ${h.title}</div>
+    <div class="meter" style="margin:10px 0 6px"><i style="width:${CUR_WEEK/13*100}%"></i></div>
+    <p class="cap">측정 기준: ${h.metric}</p>
+  </div>
+
+  <div class="card">
+    <div class="row"><h4>이번 주 기록</h4><span class="cap">목표 ${g}%</span></div>
+    <div style="display:flex;align-items:baseline;gap:8px;margin-top:4px"><span style="font-size:30px;font-weight:800;letter-spacing:-1px;color:${pct(cur)>=g?'var(--ok)':'var(--ink)'}">${pct(cur)??0}%</span><span class="cap">${cur[0]}번 성공 / ${cur[0]+cur[1]}번 상황</span></div>
+    <div class="logbtns"><button class="lb-y" onclick="logToday(true)">새 행동을 했어요</button><button class="lb-n" onclick="logToday(false)">예전처럼 했어요</button></div>
+    <div class="wk">${cols.join('')}</div>
+    <div class="wkl">${Array.from({length:13},(_,i)=>`<span>${i+1}</span>`).join('')}</div>
+    <div class="legend" style="margin:8px 0 0"><span><i class="lg-bar"></i>주간 성공 비율</span><span><i style="width:14px;border-top:2px dashed #F59E0B;display:inline-block"></i>단계별 목표</span></div>
+    <p class="cap" style="margin-top:6px">기준선(1~2주): ${pct(log[1])}% → ${pct(log[2])}%</p>
+  </div>
+
+  <div class="sec-t">ABC 분석 <span class="cap">지금 행동이 반복되는 이유</span></div>
+  <div class="card">
+    <div class="abc">
+      <div class="bx a"><div class="h">A · 선행사건 (언제 나오나)</div><ul>${h.A.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+      <div class="bx b"><div class="h">B · 지금의 행동</div><ul>${h.B.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+      <div class="bx c"><div class="h">C · 결과</div>
+        <div style="font-weight:700;font-size:11.5px;margin-top:2px">곧바로 얻는 것 → 행동이 강화됨</div><ul>${h.Cnow.map(x=>`<li>${x}</li>`).join('')}</ul>
+        <div style="font-weight:700;font-size:11.5px;margin-top:6px">나중에 치르는 비용</div><ul>${h.Clater.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+    </div>
+    <div class="hint" style="margin-top:10px">${h.insight}</div>
+    <div style="margin-top:10px">${evRows(h)}</div>
+  </div>
+
+  <div class="sec-t">바꾸는 설계</div>
+  <div class="card">
+    <div class="k2" style="margin-top:0">새 행동 (B 바꾸기)</div><div class="say">${h.newB}</div>
+    <div class="k2">선행사건 바꾸기 (A) · 새 행동이 떠오르게</div>${h.ante.map(x=>`<div class="chk on" style="cursor:default"><span class="box"></span><span>${x}</span></div>`).join('')}
+    <div class="k2">결과 바꾸기 (C) · 새 행동이 보상받게</div>${h.cons.map(x=>`<div class="chk on" style="cursor:default"><span class="box"></span><span>${x}</span></div>`).join('')}
+    <div class="k2">흔들릴 때 (만약 ~하면, ~한다)</div><div class="avoid" style="background:#FFF7ED;color:#7C2D12">${h.ifthen}</div>
+  </div>
+
+  <div class="sec-t">90일 단계 <span class="cap">쉬운 상황에서 어려운 상황으로</span></div>
+  <div class="card ladder">${ladder(h).map(s=>{const st = CUR_WEEK>s.r[1]?'done':(CUR_WEEK>=s.r[0]?'now':''); return `<div class="st ${st}"><span class="w">${st==='done'?'✓ ':''}${s.w}</span><span><b>${s.t}</b>${st==='now'?' <span class="chip">지금</span>':''}<br><span style="color:var(--sub)">${s.d}</span></span></div>`;}).join('')}</div>
+
+  <button class="card" style="width:100%;text-align:left;display:flex;gap:10px;align-items:center;border:1.5px solid #CFE5DD" onclick="abcAsk()">
+    <span class="avatar" style="background:var(--gl);color:var(--g)">${ICON.chat.replace('<svg','<svg width="18" height="18"')}</span>
+    <span><b style="font-size:14px">이번 주 상황으로 ABC 분석하기</b><br><span class="cap">잘 안 된 장면을 AI 코치와 함께 짚어 봅니다</span></span>
+  </button>`;
+}
+</script>
+<script>
+/* ============ GROWTH v2: daily check-in, self ABC, miss handling ============ */
+let TODAY = 33; // demo: day 33 of 90 (week 5)
+function seedDays(){ const p = 'ffsffnnfsfffnn' + 'sfssfnn' + 'ssfsmnn' + 'ssmm'; return Array.from({length:91},(_,i)=> i<p.length ? p[i] : null); }
+function seedAbc(h){ return [
+  {d:26, a:h.A[1], b:h.B[1], c:`${h.Cnow[0]} / ${h.Clater[0]}`, next:'A 바꾸기 · ' + h.ante[1]},
+  {d:17, a:h.A[0], b:h.B[0], c:`${h.Cnow[1]} / ${h.Clater[1]}`, next:'C 바꾸기 · ' + h.cons[0]}]; }
+const weekOf = d => Math.ceil(d/7);
+function weekRate(w){ const ds = S.days.slice((w-1)*7, w*7); const s = ds.filter(x=>x==='s').length, f = ds.filter(x=>x==='f'||x==='m').length; return (s+f) ? Math.round(s/(s+f)*100) : null; }
+function weekRates(){ return Array.from({length:weekOf(TODAY)},(_,i)=>`${i+1}주 ${weekRate(i+1)??'-'}%`).join(', '); }
+function stageIdx(){ const w = weekOf(TODAY); const b = w<=2?0 : w<=4?1 : w<=7?2 : w<=10?3 : w<=12?4 : 5; return Math.max(1, b + (S.stageAdj||0)); }
+const STAGE_GOAL = [null,40,50,60,70,70];
+const DAYNAME = d => d===TODAY-1 ? '어제' : d===TODAY-2 ? '그제' : `${TODAY-d}일 전`;
+function where(h){ const i = stageIdx(); return i<=1 ? h.ctx[0] : i===2 ? `${h.ctx[0]} 또는 ${h.ctx[1]}` : `${h.ctx[0]}, ${h.ctx[1]}, ${h.ctx[2]}`; }
+function recStreak(){ let n=0, d = S.days[TODAY-1] ? TODAY : TODAY-1; for(; d>=1; d--){ const v=S.days[d-1]; if(v && v!=='m') n++; else break; } return n; }
+function badRun(){ let n=0; for(let d=TODAY; d>=1; d--){ const v=S.days[d-1]; if(v===null || v==='n') continue; if(v==='f'||v==='m') n++; else break; } return n; }
+function ensureHabitState(){ const h = HMAP[S.habit]; if(!S.days) S.days = seedDays(); if(!S.abc) S.abc = seedAbc(h); }
+
+function lGrow(el){ if(S.habit && HMAP[S.habit]){ ensureHabitState(); growPlan(el); } else growPick(el); }
+function startHabit(){
+  const h = HMAP[S.pick || 'ask'];
+  S.habit = h.id; S.days = seedDays(); S.abc = seedAbc(h); S.stageAdj = 0; S.stepDecided = false; S.abcOpen = false; save();
+  renderLeader(); document.getElementById('lc').scrollTop = 0;
+  toast('90일 과제를 시작했습니다 · 데모는 33일째 화면을 보여 줍니다');
+}
+const NOTIFY_TO = {off:'', coach:'담당 코치', hr:'담당 코치와 HR 담당자'};
+function checkAlert(){
+  const run = badRun();
+  if(S.notify==='off' || S.alertSent || run < 3) return;
+  S.alertSent = true;
+  S.alerts.unshift({who:LEADER.name, task:HMAP[S.habit].title, kind:`연속 미달 ${run}일`, when:'2026.12.03', st:'new', fresh:true});
+  setTimeout(()=>toast(`${NOTIFY_TO[S.notify]}에게 "연속 미달 ${run}일" 알림이 전달됐어요`), 1200);
+}
+function markDay(d, v){
+  S.days[d-1] = v; checkAlert();
+  if(d===TODAY && v==='f'){ S.abcOpen = true; }
+  save(); renderLeader();
+  if(d===TODAY && v==='s') toast(S.sm ? '잘하셨어요 · ' + pointsToast() : '잘하셨어요. 작은 성공이 쌓이는 게 습관이 됩니다');
+  if(d===TODAY && v==='f') setTimeout(()=>{ const f=document.getElementById('abcForm'); if(f) f.scrollIntoView({behavior:'smooth', block:'start'}); }, 50);
+  if(d!==TODAY) toast(`${DAYNAME(d)} 기록을 채웠어요`);
+}
+function abcPool(k){ const h = HMAP[S.habit]; return {A:h.A, B:h.B, C:[...h.Cnow, ...h.Clater], N:[h.ante[0], h.cons[0]]}[k]; }
+function qBtns(id, k){ return abcPool(k).map((x,i)=>`<button onclick="fillIdx('${id}','${k}',${i})">${x}</button>`).join(''); }
+function fillIdx(id, k, i){ fillAbc(id, abcPool(k)[i]); }
+function fillAbc(id, txt){ const el = document.getElementById(id); el.value = el.value ? el.value + ', ' + txt : txt; }
+function saveAbc(){
+  const g = id => document.getElementById(id).value.trim();
+  const e = {d:TODAY, a:g('abcA'), b:g('abcB'), c:g('abcC'), next:g('abcN')};
+  if(!e.a || !e.b || !e.c){ toast('A, B, C를 모두 적어 주세요'); return; }
+  S.abc.unshift(e); S.abcOpen = false; save(); renderLeader(); toast('ABC 분석을 저장했어요');
+}
+function abcToCoach(){
+  const g = id => document.getElementById(id).value.trim();
+  const t = `오늘 제가 직접 ABC 분석을 해 봤어요.\nA(계기): ${g('abcA')||'(아직 못 적음)'}\nB(한 행동): ${g('abcB')||'(아직 못 적음)'}\nC(결과): ${g('abcC')||'(아직 못 적음)'}\n다음에 바꿀 것: ${g('abcN')||'(아직 못 정함)'}\n이 분석을 보고, 다음에 같은 상황이 오면 무엇을 바꾸면 좋을지 조언해 주세요.`;
+  goTab('chat'); setTimeout(()=>reply(t, -1), 50);
+}
+
+function growPlan(el){
+  const h = HMAP[S.habit], si = stageIdx(), goal = STAGE_GOAL[si], tv = S.days[TODAY-1];
+  const st = ladder(h)[si];
+  const missed = [TODAY-1, TODAY-2, TODAY-3].filter(d=>d>=1 && S.days[d-1]==='m').sort((a,b)=>a-b);
+  const run = badRun(), wr = weekRate(weekOf(TODAY));
+  const allS = S.days.filter(x=>x==='s').length;
+  const cell = d => { const v = S.days[d-1]; const cls = d>TODAY ? 'fu' : d===TODAY && !v ? 'td' : (v||'fu'); return `<i class="c ${cls} ${d===TODAY?'now':''} ${d<=14?'bl':''}" title="${d}일째">${d===TODAY?'오늘':''}</i>`; };
+  const opt = (d, v, label) => `<button class="${v}" onclick="markDay(${d},'${v}')">${label}</button>`;
+
+  el.innerHTML = `
+  <div class="card">
+    <div class="row"><span class="chip">${TODAY}일째 / 90일</span><button class="cap" style="color:var(--g);font-weight:700" onclick="S.habit=null;save();renderLeader()">행동 다시 고르기</button></div>
+    <div class="old" style="margin-top:10px">${h.old}</div>
+    <div class="nw" style="font-size:17px">→ ${h.title}</div>
+    <div class="meter" style="margin:10px 0 6px"><i style="width:${TODAY/90*100}%"></i></div>
+    <p class="cap">지금 단계: <b style="color:var(--ink)">${st.t}</b> · 목표 성공률 ${goal}%${S.stageAdj?' · <span class="chip warn">한 단계 낮춤</span>':''}</p>
+  </div>
+
+  ${missed.length?`<div class="card nudge">
+    <h4>${missed.map(DAYNAME).join(', ')} 기록이 비어 있어요</h4>
+    <p>기록이 끊기면 변화가 보이지 않아서 습관도 같이 끊기기 쉬워요. 기억나는 대로 채워 주세요.</p>
+    ${missed.map(d=>`<div class="bf"><span>${DAYNAME(d)}</span><div class="tri">${opt(d,'s','했어요')}${opt(d,'f','못 했어요')}${opt(d,'n','상황 없음')}</div></div>`).join('')}
+  </div>`:''}
+
+  ${S.hrMsg?`<div class="card msgc"><span class="from">${S.hrMsg.from}의 메시지 · 오늘</span><p>${esc(S.hrMsg.t)}</p></div>`:''}
+  ${S.alertSent && S.notify!=='off'?`<div class="card alertc"><h4>${NOTIFY_TO[S.notify]}에게 알림이 갔어요</h4><p>회사 정책에 따라 3일 연속 미달이면 알림이 전달됩니다. 공유되는 건 과제 이름과 기록 상태뿐이고, ABC 기록과 코칭 대화는 공유되지 않아요.</p></div>`:''}
+  <div class="card today" id="todayCard">
+    <div class="row"><h4>오늘의 과제</h4><span class="cap">12월 3일</span></div>
+    <p style="font-size:13px;color:#344054;margin:6px 0 8px">${where(h)}에서 새 행동을 1번 이상 해 보세요.</p>
+    <div class="say">${h.newB}</div>
+    ${S.sm?`<p class="talk">그 순간 나에게 할 말 · ${esc(S.sm.talk)}</p>`:''}
+    ${tv ? `<div class="done-${tv}">${tv==='s'?'✓ 오늘 성공했어요':tv==='f'?'오늘은 예전처럼 했어요 · 아래에서 ABC로 짚어 봐요':'오늘은 해당 상황이 없었어요'}<button onclick="S.days[${TODAY-1}]=null;S.abcOpen=false;save();renderLeader()">기록 취소</button></div>`
+         : `<div class="tri big">${opt(TODAY,'s','성공했어요')}${opt(TODAY,'f','못 했어요')}${opt(TODAY,'n','상황 없었음')}</div>`}
+  </div>
+
+  ${S.sm?rewardCard():''}
+
+  ${run>=3 && !S.stepDecided ? `<div class="card nudge warn">
+    <h4>${run}일 연속 새 행동이 이어지지 않았어요</h4>
+    <p>실패가 이어질 때는 의지를 탓하기보다 목표를 낮춰 성공 경험부터 다시 쌓는 게 효과적이에요. 한 단계 낮추면 당분간 ${h.ctx[0]}에서만 시도합니다.</p>
+    <div class="tri">${`<button class="s" onclick="S.stageAdj=-1;S.stepDecided=true;save();renderLeader();toast('목표를 한 단계 낮췄어요. 다시 쌓아 가요')">한 단계 낮추기</button><button class="n" onclick="S.stepDecided=true;save();renderLeader()">이대로 계속</button>`}</div>
+  </div>`:''}
+
+  ${S.abcOpen ? `<div class="card abcf" id="abcForm">
+    <div class="row"><h4>오늘의 ABC 분석</h4><button class="cap" onclick="S.abcOpen=false;save();renderLeader()">닫기</button></div>
+    <p class="cap" style="margin:2px 0 8px">예전 행동이 나온 장면 하나를 떠올려 보세요. 버튼을 누르면 자주 나오는 답이 채워져요.</p>
+    <label class="lab a">A · 무엇이 계기였나요?</label><textarea id="abcA" rows="2" placeholder="예: 오후 4시, 고객 이슈 보고를 받았을 때"></textarea>
+    <div class="qc">${qBtns('abcA','A')}</div>
+    <label class="lab b">B · 실제로 무엇을 했나요?</label><textarea id="abcB" rows="2" placeholder="예: 끝까지 듣기 전에 해법을 말했다"></textarea>
+    <div class="qc">${qBtns('abcB','B')}</div>
+    <label class="lab c">C · 그 결과 무엇을 얻었고, 무엇을 잃었나요?</label><textarea id="abcC" rows="2" placeholder="예: 바로 해결됐다 / 팀장은 다시 나를 기다린다"></textarea>
+    <div class="qc">${qBtns('abcC','C')}</div>
+    <label class="lab">다음에 바꿀 것 · A(계기)나 C(결과) 중 하나</label><textarea id="abcN" rows="2" placeholder="예: 보고 양식에 '제안 해법' 칸을 먼저 채워 오게 하기"></textarea>
+    <div class="qc">${qBtns('abcN','N')}</div>
+    <div class="tri" style="margin-top:12px"><button class="s" onclick="saveAbc()">저장</button><button class="n" onclick="abcToCoach()">AI 코치와 같이 보기</button></div>
+  </div>` : ''}
+
+  <div class="sec-t">90일 기록 <span class="cap">연속 기록 ${recStreak()}일</span></div>
+  <div class="card">
+    <div class="stats"><div><b>${wr??'-'}%</b>이번 주 성공률<br><span>목표 ${goal}%</span></div><div><b>${allS}일</b>성공한 날</div><div><b>${badRun()===0?'✓':badRun()+'일'}</b>${badRun()===0?'흐름 유지 중':'연속 미달'}</div></div>
+    <div class="cal">${Array.from({length:13},(_,w)=>`<span class="wl">${w+1}주</span>${Array.from({length:7},(_,k)=>w*7+k+1).map(d=> d<=90 ? cell(d) : '<i class="c x"></i>').join('')}`).join('')}</div>
+    <div class="legend" style="flex-wrap:wrap;margin-top:10px"><span><i class="c s"></i>성공</span><span><i class="c f"></i>못 함</span><span><i class="c n"></i>상황 없음</span><span><i class="c m"></i>기록 없음</span><span style="color:var(--mute)">1~2주는 Trial 기간(관찰·기록)</span></div>
+  </div>
+
+  <div class="sec-t">내 ABC 기록 <button class="cap" style="color:var(--g);font-weight:700" onclick="S.abcOpen=true;save();renderLeader();setTimeout(()=>document.getElementById('abcForm').scrollIntoView({behavior:'smooth'}),50)">+ 새로 쓰기</button></div>
+  ${S.abc.map(e=>`<div class="card abcl"><span class="cap">${e.d}일째</span>
+    <div><b class="ta">A</b>${esc(e.a)}</div><div><b class="tb">B</b>${esc(e.b)}</div><div><b class="tc">C</b>${esc(e.c)}</div>
+    ${e.next?`<div class="nx">다음에는 → ${esc(e.next)}</div>`:''}</div>`).join('')}
+
+  <div class="jump"><button onclick="goStep('pat')">내 패턴·행동 사슬 ›</button><button onclick="goStep('plan')">바꾸는 계획 ›</button><button onclick="goStep('risk')">재발 대비 ›</button></div>
+
+  <div class="card setr"><span>매일 18:00 알림 · 이틀 이상 기록이 없으면 AI 코치가 먼저 말을 겁니다<br><span style="color:var(--mute);font-size:11.5px">회사 정책: ${S.notify==='off'?'미달 알림 없음':`3일 연속 미달이면 ${NOTIFY_TO[S.notify]}에게 알림 (기록 상태만 공유)`}</span></span><button class="tg ${S.remind!==false?'on':''}" onclick="S.remind=S.remind===false;save();renderLeader()"></button></div>`;
+}
+</script>
+<script>
+/* ============ GROWTH v3: Trial period → own pattern ============ */
+const TRIAL_DAYS = 14;
+function seedAbc(h){
+  const D=[1,2,2,3,4,6,8,10,12], SL=['오전','오후','오후','저녁','오후','오전','오후','오후','오전'];
+  const iA=[1,1,0,1,2,1,0,1,2], iB=[0,1,0,0,1,0,0,1,0], iC=[0,0,1,0,0,1,0,0,1], iL=[0,1,0,0,1,0,1,0,0];
+  const trial = D.map((d,k)=>({d, slot:SL[k], a:h.A[iA[k]], b:h.B[iB[k]], c:`${h.Cnow[iC[k]]} / ${h.Clater[iL[k]]}`, next:'', trial:true})).reverse();
+  return [
+    {d:26, slot:'오후', a:h.A[1], b:h.B[1], c:`${h.Cnow[0]} / ${h.Clater[0]}`, next:'A 바꾸기 · ' + h.ante[1]},
+    {d:17, slot:'오전', a:h.A[0], b:h.B[0], c:`${h.Cnow[1]} / ${h.Clater[1]}`, next:'C 바꾸기 · ' + h.cons[0]},
+    ...trial];
+}
+function trialList(){ return (S.abc||[]).filter(e=>e.trial && e.d<=Math.min(TODAY, TRIAL_DAYS)); }
+function tally(list, f){ const m={}; list.forEach(e=>{ const k=(f(e)||'').trim(); if(k) m[k]=(m[k]||0)+1; }); return Object.entries(m).sort((a,b)=>b[1]-a[1]); }
+function patternOf(list){ return {A:tally(list,e=>e.a), B:tally(list,e=>e.b), C:tally(list,e=>String(e.c).split(' / ')[0]), L:tally(list,e=>String(e.c).split(' / ')[1]), T:tally(list,e=>e.slot)}; }
+function prows(arr, n, color){ const max = arr.length ? arr[0][1] : 1; return arr.slice(0,3).map(([k,v])=>`<div class="pr"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/max*100}%;background:${color}"></div></div><b>${v}건</b></div>`).join(''); }
+function patternText(){ const p = patternOf(trialList()); if(!p.A.length) return '아직 없음'; return `가장 잦은 계기 "${p.A[0][0]}"(${p.A[0][1]}건), 그때 행동 "${p.B[0][0]}"(${p.B[0][1]}건), 곧바로 얻은 것 "${p.C[0][0]}"(${p.C[0][1]}건), 주로 ${p.T.map(([k,v])=>k+' '+v+'건').join(', ')}`; }
+function patternCard(h){
+  const list = trialList(), p = patternOf(list);
+  return `<div class="sec-t">내 패턴 <span class="cap">Trial ${TRIAL_DAYS}일 · 내가 쓴 ABC ${list.length}건 기반</span></div>
+  <div class="card pat">
+    <div class="k2" style="margin-top:0;color:#1E3A8A">A · 가장 자주 나온 계기</div>${prows(p.A,3,'#5C7CFA')}
+    <div class="k2" style="color:#9A3412">B · 그때 내가 한 행동</div>${prows(p.B,3,'#FD7E14')}
+    <div class="k2" style="color:#5B21B6">C · 곧바로 얻은 것 (이 행동을 강화하는 보상)</div>${prows(p.C,3,'#845EF7')}
+    <div class="k2">언제</div><div class="chips">${p.T.map(([k,v])=>`<span class="chip gray">${k} ${v}건</span>`).join('')}</div>
+    ${p.A.length?`<div class="hint" style="margin-top:12px">내 기록을 보면 "${esc(p.A[0][0])}" 상황에서 "${esc(p.B[0][0])}" 패턴이 가장 많았어요. 그러면 "${esc(p.C[0][0])}"는 보상이 곧바로 따라오기 때문에 이 행동이 계속 강화됩니다. 오늘의 과제는 이 계기에서 새 행동을 연습하도록 짜여 있어요.</div>`:''}
+    <button class="cap" style="color:var(--g);font-weight:700;margin-top:10px" onclick="setTrialView(true)">Trial 기간 화면 다시 보기 ›</button>
+  </div>`;
+}
+function abcPool(k){
+  const h = HMAP[S.habit], p = patternOf(trialList());
+  const own = arr => arr.slice(0,3).map(x=>x[0]);
+  return {A:own(p.A), B:own(p.B), C:[...own(p.C), ...own(p.L)].slice(0,4), N:[h.ante[0], h.cons[0]]}[k];
+}
+function saveAbc(){
+  const g = id => { const el=document.getElementById(id); return el ? el.value.trim() : ''; };
+  const e = {d:TODAY, slot:g('abcS')||'오후', a:g('abcA'), b:g('abcB'), c:g('abcC'), next:g('abcN'), trial:!!S.trialView};
+  if(!e.a || !e.b || !e.c){ toast('A, B, C를 모두 적어 주세요'); return; }
+  S.abc.unshift(e); S.abcOpen = false;
+  if(S.trialView) S.days[TODAY-1] = 'f';
+  save(); renderLeader(); toast(S.trialView ? `기록했어요. Trial 기록 ${trialList().length}건` : 'ABC 분석을 저장했어요');
+}
+function checkAlert(){
+  if(S.trialView) return;
+  const run = badRun();
+  if(S.notify==='off' || S.alertSent || run < 3) return;
+  S.alertSent = true;
+  S.alerts.unshift({who:LEADER.name, task:HMAP[S.habit].title, kind:`연속 미달 ${run}일`, when:'2026.12.03', st:'new', fresh:true});
+  setTimeout(()=>toast(`${NOTIFY_TO[S.notify]}에게 "연속 미달 ${run}일" 알림이 전달됐어요`), 1200);
+}
+function setTrialView(v){ S.trialView = v; S.abcOpen = false; save(); renderLeader(); document.getElementById('lc').scrollTop = 0; }
+function startHabit(){
+  const h = HMAP[S.pick || 'ask'];
+  S.habit = h.id; S.days = seedDays(); S.abc = seedAbc(h); S.stageAdj = 0; S.stepDecided = false; S.abcOpen = false; S.trialView = true; S.alertSent = false; save();
+  renderLeader(); document.getElementById('lc').scrollTop = 0;
+  toast('90일 과제를 시작했어요. 첫 2주는 Trial 기간입니다');
+}
+function lGrow(el){
+  TODAY = S.trialView ? 5 : 33;
+  if(S.habit && HMAP[S.habit]){ ensureHabitState(); S.trialView ? growTrial(el) : growPlan(el); } else growPick(el);
+}
+function growTrial(el){
+  const h = HMAP[S.habit], list = trialList(), p = patternOf(list), tv = S.days[TODAY-1];
+  const cnt = d => list.filter(e=>e.d===d).length;
+  el.innerHTML = `
+  <div class="card">
+    <div class="row"><span class="chip">Trial 기간 · ${TODAY}일째 / ${TRIAL_DAYS}일</span><button class="cap" style="color:var(--g);font-weight:700" onclick="S.habit=null;save();renderLeader()">행동 다시 고르기</button></div>
+    <div class="old" style="margin-top:10px">${h.old}</div>
+    <div class="nw" style="font-size:17px">→ ${h.title}</div>
+    <div class="meter" style="margin:10px 0 6px"><i style="width:${TODAY/TRIAL_DAYS*100}%"></i></div>
+    <p class="cap">Trial이 끝나면 내 기록으로 패턴을 정리하고, 15일째부터 새 행동을 연습합니다.</p>
+  </div>
+
+  <div class="card today">
+    <h4>오늘 할 일 · 관찰하고 기록하기</h4>
+    <p style="font-size:13px;color:#344054;margin:6px 0 0">이번 2주는 바꾸려고 애쓰지 않아도 됩니다. "${h.old}" 장면이 나오면 그때마다 바로 기록하세요. 무엇이 계기였는지(A), 무엇을 했는지(B), 그 결과 무엇이 따라왔는지(C)만 적으면 됩니다.</p>
+    ${tv==='n' ? `<div class="done-n">오늘은 해당 장면이 없었어요<button onclick="S.days[${TODAY-1}]=null;save();renderLeader()">기록 취소</button></div>`
+      : `<div class="tri big"><button class="s" onclick="S.abcOpen=true;save();renderLeader();setTimeout(()=>document.getElementById('abcForm').scrollIntoView({behavior:'smooth'}),50)">그 장면 기록하기</button><button class="n" onclick="markDay(${TODAY},'n')">오늘은 안 나왔어요</button></div>`}
+  </div>
+
+  ${S.abcOpen ? `<div class="card abcf" id="abcForm">
+    <div class="row"><h4>장면 기록 (ABC)</h4><button class="cap" onclick="S.abcOpen=false;save();renderLeader()">닫기</button></div>
+    <p class="cap" style="margin:2px 0 4px">판단하지 말고 있었던 그대로 적어 주세요. 이 기록이 모여 내 패턴이 됩니다.</p>
+    <label class="lab">언제</label><select id="abcS" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff"><option>오전</option><option selected>오후</option><option>저녁</option></select>
+    <label class="lab a">A · 무엇이 계기였나요?</label><textarea id="abcA" rows="2" placeholder="예: 오후 4시, 김 팀장이 고객 이슈를 보고하러 왔다"></textarea>
+    <label class="lab b">B · 무엇을 했나요?</label><textarea id="abcB" rows="2" placeholder="예: 설명을 다 듣기 전에 해법을 말했다"></textarea>
+    <label class="lab c">C · 그 결과 무엇이 따라왔나요? (곧바로 / 나중에)</label><textarea id="abcC" rows="2" placeholder="예: 바로 정리됐다 / 김 팀장은 다음에도 나를 기다렸다"></textarea>
+    <div class="tri" style="margin-top:12px"><button class="s" onclick="saveAbc()">기록 저장</button></div>
+  </div>` : ''}
+
+  <div class="sec-t">Trial ${TRIAL_DAYS}일 기록 <span class="cap">장면 ${list.length}건</span></div>
+  <div class="card">
+    <div class="tstrip">${Array.from({length:TRIAL_DAYS},(_,i)=>i+1).map(d=>{ const n=cnt(d), v=S.days[d-1]; return `<i class="${d===TODAY?'now':''} ${d>TODAY?'fu':''} ${n?'has':''}">${d>TODAY?'':(n?n:(v==='n'?'–':(d===TODAY?'오늘':'0')))}</i>`; }).join('')}</div>
+    <p class="cap" style="margin-top:8px">숫자는 그날 기록한 장면 수입니다.</p>
+  </div>
+
+  <div class="card locked-pat">
+    <h4>내 패턴은 ${TRIAL_DAYS-TODAY}일 뒤에 정리돼요</h4>
+    <p>Trial이 끝나면 가장 잦은 계기, 그때의 행동, 그 행동을 강화하는 보상이 내 기록만으로 정리됩니다.</p>
+    ${p.A.length?`<div class="hint" style="margin-top:8px">지금까지 가장 많이 나온 계기: <b>${esc(p.A[0][0])}</b> (${p.A[0][1]}건)</div>`:''}
+  </div>
+
+  <div class="sec-t">내가 쓴 장면</div>
+  ${list.map(e=>`<div class="card abcl"><span class="cap">${e.d}일째 · ${e.slot||''}</span>
+    <div><b class="ta">A</b>${esc(e.a)}</div><div><b class="tb">B</b>${esc(e.b)}</div><div><b class="tc">C</b>${esc(e.c)}</div></div>`).join('')}
+
+  <button class="btn ghost" onclick="setTrialView(false)">데모: Trial 끝난 뒤 화면 보기 (33일째) ›</button>`;
+}
+</script>
+<script>
+/* ============ GROWTH v4: self-directed behavior project (8 steps) ============ */
+const STEPS = [
+  {k:'goal', t:'목표 정하기', d:'바꿀 행동을 "어떤 상황에서 무엇을 한다"로 구체화하고, 왜 바꾸는지 스스로 정리합니다.'},
+  {k:'obs',  t:'관찰하기',   d:'14일 동안 바꾸려 하지 않고, 예전 행동이 나온 장면을 ABC로 기록합니다.'},
+  {k:'pat',  t:'패턴 찾기',  d:'내 기록에서 계기, 행동, 그 행동을 강화하는 보상, 그리고 행동으로 이어지는 사슬을 찾습니다.'},
+  {k:'plan', t:'계획 세우기', d:'선행사건을 바꾸고, 대체 행동을 연습하고, 새 행동이 보상받게 만듭니다.'},
+  {k:'con',  t:'자기 계약',  d:'목표, 기간, 보상, 지지자를 적고 서명합니다.'},
+  {k:'run',  t:'실행·기록',  d:'매일 성공 여부를 기록하고 포인트를 모읍니다. 못 한 날은 ABC로 짚습니다.'},
+  {k:'risk', t:'재발 대비',  d:'무너지기 쉬운 상황을 미리 정하고, 실수한 다음 날 바로 돌아오는 방법을 정합니다.'},
+  {k:'keep', t:'유지·종료',  d:'목표에 도달하면 기록과 보상을 서서히 줄이고, 다음 행동을 고릅니다.'}];
+const SM_EXTRA = {
+  ask:{talk:'"답은 내가 아니라 팀이 먼저 낸다."', chain:['팀장이 보고를 시작한다','숫자나 진행이 기대보다 나쁘다','답답함이 올라온다','설명 도중에 말을 끊는다','해법을 내가 말한다'], cut:2, sub:'끊고 싶을 때 메모에 "질문"이라고 적고, "어떻게 보고 있어요?"로 묻는다'},
+  why:{talk:'"이유 한 줄이 질문 열 개를 줄인다."', chain:['상위 보고에서 지시를 받는다','바로 실행해야 한다는 압박을 느낀다','메신저 창을 연다','할 일과 마감만 적는다','"일단 해 보세요"로 보낸다'], cut:1, sub:'보내기 버튼 전에 "왜:" 한 줄을 먼저 쓴다'},
+  last:{talk:'"내 말이 마지막이어야 팀의 말이 처음이 된다."', chain:['안건이 올라온다','이미 답이 보인다고 느낀다','침묵이 3초 이상 흐른다','내가 먼저 입을 연다','결론을 말한다'], cut:1, sub:'답이 보이면 펜을 들고 메모만 하고, 팀장 이름을 불러 먼저 묻는다'}};
+function smSeed(h){ const x = SM_EXTRA[h.id];
+  return {
+    sit: h.ctx.join(', '), act: h.newB,
+    gains:['팀장들이 스스로 판단해서 내 시간이 생긴다','차세대 팀장 육성(JD 핵심 책임)에 실제 진척이 생긴다'],
+    losses:['팀이 계속 나를 기다리고, 내가 병목이 된다','책임감 풍토가 더 낮아지고 핵심 인력이 떠날 수 있다'],
+    reminder:'휴대폰 잠금화면에 자기 지시문 띄워 두기',
+    chain:[...x.chain], cut:x.cut,
+    ante:[...h.ante], talk:x.talk, sub:x.sub,
+    rehearsal:'출근길 1분, 오늘 있을 장면을 떠올리며 새 행동을 머릿속으로 연습하기',
+    rewards:[{p:10,r:'좋아하는 식당에서 점심'},{p:25,r:'주말 골프 한 라운드'},{p:50,r:'갖고 싶던 책이나 장비 사기'}],
+    premack:'성공을 기록한 다음에 오후 커피 마시기',
+    supporter:'담당 코치', supporterRole:'매주 금요일 기록을 함께 보고, 잘된 장면을 짚어 준다',
+    risks:[{s:'분기 마감 주',p:'마감 주에는 목표를 40%로 낮추고, 1:1에서만 지킨다'},{s:'출장 복귀 첫날',p:'아침 노트 첫 줄에 자기 지시문을 다시 적는다'},{s:'대형 고객 클레임',p:'긴급 대응은 예외로 두고, 정리 뒤 복기는 팀장이 리드하게 한다'}],
+    lapse:'놓친 다음 날 아침, 오늘 가장 쉬운 장면 하나를 정해 그 장면에서만 새 행동을 한다',
+    revisions:[{d:20, t:'A 바꾸기 추가: 보고 양식에 "내가 제안하는 해법" 칸을 넣었다'}],
+    signed:'2026.11.15'};
+}
+function ensureSM(){ if(!S.sm && S.habit) S.sm = smSeed(HMAP[S.habit]); }
+function stepState(k){
+  const i = STEPS.findIndex(s=>s.k===k);
+  if(S.trialView) return i===0 ? 'done' : i===1 ? 'now' : 'lock';
+  return i<=4 ? 'done' : i===5 ? 'now' : i===6 ? 'open' : 'lock';
+}
+function goStep(k){
+  const st = stepState(k);
+  if(st==='lock'){ toast(S.trialView ? 'Trial 기간(14일)이 끝나면 열립니다' : '13주 차에 열립니다 · 미리보기로 보여 드릴게요'); if(S.trialView) return; }
+  S.gstep = k; save(); renderLeader(); document.getElementById('lc').scrollTop = 0;
+}
+function stepper(){
+  return `<div class="stepper">${STEPS.map((s,i)=>{ const st = stepState(s.k); return `<button class="sp ${st} ${S.gstep===s.k?'cur':''}" onclick="goStep('${s.k}')"><b>${st==='done'?'✓':i+1}</b>${s.t}</button>`; }).join('')}</div>
+  <p class="stepd">${STEPS.find(s=>s.k===S.gstep).d}</p>`;
+}
+function habitHead(h){ return `<div class="card"><div class="row"><span class="chip">${S.trialView?`Trial ${TODAY}일째`:`${TODAY}일째 / 90일`}</span><button class="cap" style="color:var(--g);font-weight:700" onclick="S.habit=null;save();renderLeader()">행동 다시 고르기</button></div><div class="old" style="margin-top:10px">${h.old}</div><div class="nw" style="font-size:16px;margin-bottom:0">→ ${h.title}</div></div>`; }
+
+/* editors */
+function listEd(key, ph){ return `${S.sm[key].map((x,i)=>`<div class="li"><span>${esc(x)}</span><button onclick="S.sm.${key}.splice(${i},1);save();renderLeader()" aria-label="삭제">×</button></div>`).join('')}<form class="addf" onsubmit="event.preventDefault();addItem('${key}',this)"><input placeholder="${ph}"><button>추가</button></form>`; }
+function addItem(key, f){ const v = f.querySelector('input').value.trim(); if(!v) return; S.sm[key].push(v); save(); renderLeader(); }
+function txtEd(key, rows){ return `<textarea class="ted" rows="${rows||2}" onchange="S.sm.${key}=this.value;save()">${esc(S.sm[key])}</textarea>`; }
+
+/* points & rewards */
+function points(){ return S.days ? S.days.slice(TRIAL_DAYS).filter(x=>x==='s').length : 0; }
+function nextReward(){ const p = points(); return S.sm.rewards.slice().sort((a,b)=>a.p-b.p).find(r=>r.p>p); }
+function rewardCard(){
+  const p = points(), nr = nextReward(), prev = S.sm.rewards.filter(r=>r.p<=p).map(r=>r.p).sort((a,b)=>b-a)[0]||0;
+  return `<div class="card rwd"><div class="row"><h4>자기 보상</h4><span class="cap">성공 1번 = 1점</span></div>
+    <div style="display:flex;align-items:baseline;gap:6px;margin-top:4px"><span style="font-size:28px;font-weight:800;letter-spacing:-1px">${p}점</span>${nr?`<span class="cap">다음 보상까지 ${nr.p-p}점</span>`:''}</div>
+    ${nr?`<div class="meter" style="margin:8px 0 6px"><i style="width:${(p-prev)/(nr.p-prev)*100}%;background:#F59E0B"></i></div><p class="cap">${nr.p}점이 되면: <b style="color:var(--ink)">${esc(nr.r)}</b></p>`:'<p class="cap">모든 보상을 받았어요</p>'}
+    <p class="cap" style="margin-top:6px">기록 뒤에 할 일: ${esc(S.sm.premack)}</p></div>`;
+}
+function pointsToast(){ const nr = nextReward(); return `+1점 · 지금 ${points()}점${nr?` · "${nr.r}"까지 ${nr.p-points()}점`:''}`; }
+function addReward(f){ const p = +f.querySelector('[name=p]').value, r = f.querySelector('[name=r]').value.trim(); if(!p || !r) return; S.sm.rewards.push({p, r}); S.sm.rewards.sort((a,b)=>a.p-b.p); save(); renderLeader(); }
+function addRisk(f){ const s = f.querySelector('[name=s]').value.trim(), p = f.querySelector('[name=p]').value.trim(); if(!s || !p) return; S.sm.risks.push({s, p}); save(); renderLeader(); }
+
+/* steps */
+function stepGoal(h){ const sm = S.sm; return `${habitHead(h)}
+  <div class="card"><h4>상황 속 행동으로 구체화</h4>
+    <div class="k2">어떤 상황에서</div>${txtEd('sit')}
+    <div class="k2">무엇을 할 것인가 (관찰할 수 있는 행동)</div>${txtEd('act')}
+    <p class="cap" style="margin-top:8px">"더 좋은 리더가 되기"처럼 넓은 목표 대신, 남이 봐도 했는지 안 했는지 알 수 있는 행동으로 적습니다.</p></div>
+  <div class="card"><h4>바꾸면 얻는 것</h4>${listEd('gains','얻는 것 추가')}</div>
+  <div class="card"><h4>지금대로 두면 잃는 것</h4>${listEd('losses','잃는 것 추가')}</div>
+  <div class="card"><h4>목표를 자주 떠올리게 할 장치</h4>${txtEd('reminder',1)}</div>`; }
+
+function stepObs(h, el){
+  if(S.trialView){ growTrial(el); return null; }
+  const list = trialList();
+  return `${habitHead(h)}
+  <div class="card"><h4>Trial 완료 · 14일 동안 ${list.length}건 기록</h4><p class="cap" style="margin-top:4px">이 기록으로 내 패턴을 찾았어요. 다음 단계 "패턴 찾기"에서 볼 수 있어요.</p>
+    <button class="cap" style="color:var(--g);font-weight:700;margin-top:8px" onclick="setTrialView(true)">데모: Trial 기간 화면 다시 보기 ›</button></div>
+  ${list.map(e=>`<div class="card abcl"><span class="cap">${e.d}일째 · ${e.slot||''}</span><div><b class="ta">A</b>${esc(e.a)}</div><div><b class="tb">B</b>${esc(e.b)}</div><div><b class="tc">C</b>${esc(e.c)}</div></div>`).join('')}`;
+}
+
+function stepPat(h){ const sm = S.sm; return `${habitHead(h)}${patternCard(h)}
+  <div class="sec-t">행동 사슬 <span class="cap">끊을 고리를 눌러 고르세요</span></div>
+  <div class="card"><p class="cap" style="margin-bottom:8px">예전 행동은 갑자기 나오지 않고 몇 단계를 거쳐 이어집니다. 앞쪽 고리에서 끊을수록 쉽습니다.</p>
+    ${sm.chain.map((c,i)=>`<button class="chainr ${i===sm.cut?'cut':''} ${i>sm.cut?'after':''}" onclick="S.sm.cut=${i};save();renderLeader()"><span class="cn">${i+1}</span><span>${esc(c)}</span>${i===sm.cut?'<span class="chip warn">여기서 끊기</span>':''}</button>${i<sm.chain.length-1?'<div class="arrow">↓</div>':''}`).join('')}
+    <div class="say" style="margin-top:10px">"${esc(sm.chain[sm.cut])}" 순간에 할 행동: ${esc(sm.sub)}</div>
+    <div style="margin-top:10px">${listEdChain()}</div></div>`; }
+function listEdChain(){ return `<form class="addf" onsubmit="event.preventDefault();addItem('chain',this)"><input placeholder="사슬 고리 추가 (마지막에 붙습니다)"><button>추가</button></form>`; }
+
+function stepPlan(h){ const sm = S.sm; return `${habitHead(h)}
+  <div class="sec-t">A · 선행사건 바꾸기</div>
+  <div class="card"><h4>새 행동이 떠오르게 할 단서와 환경</h4>${listEd('ante','단서·환경 바꾸기 추가')}
+    <div class="k2">그 순간 나에게 할 말 (자기 지시)</div>${txtEd('talk',1)}</div>
+  <div class="sec-t">B · 행동 바꾸기</div>
+  <div class="card"><h4>예전 행동 대신 할 행동</h4><div class="say">${esc(h.newB)}</div>
+    <div class="k2">사슬을 끊는 순간의 행동</div>${txtEd('sub')}
+    <div class="k2">리허설 (머릿속 연습)</div>${txtEd('rehearsal')}
+    <div class="k2">단계적 목표</div>
+    <div class="ladder">${ladder(h).map((s,i)=>{ const si = stageIdx(); return `<div class="st ${i<si?'done':i===si?'now':''}"><span class="w">${i<si?'✓ ':''}${s.w}</span><span><b>${s.t}</b>${i===si?' <span class="chip">지금</span>':''}<br><span style="color:var(--sub)">${s.d}</span></span></div>`; }).join('')}</div></div>
+  <div class="sec-t">C · 결과 바꾸기</div>
+  <div class="card"><h4>자기 보상 메뉴</h4><p class="cap" style="margin:2px 0 8px">성공할 때마다 1점. 점수가 모이면 내가 정한 보상을 받습니다.</p>
+    ${sm.rewards.map((r,i)=>`<div class="li"><span><b>${r.p}점</b> · ${esc(r.r)}</span><button onclick="S.sm.rewards.splice(${i},1);save();renderLeader()" aria-label="삭제">×</button></div>`).join('')}
+    <form class="addf" onsubmit="event.preventDefault();addReward(this)"><input name="p" type="number" min="1" placeholder="점수" style="width:70px;flex:none"><input name="r" placeholder="보상"><button>추가</button></form>
+    <div class="k2">좋아하는 일을 새 행동 뒤에 두기</div>${txtEd('premack',1)}
+    <div class="k2">지지자</div>${txtEd('supporter',1)}${txtEd('supporterRole',1)}
+    <div class="k2">결과 바꾸기 (팀 안에서)</div>${h.cons.map(x=>`<div class="ev"><span>· ${x}</span></div>`).join('')}</div>`; }
+
+function stepCon(h){ const sm = S.sm, signed = sm.signed;
+  return `${habitHead(h)}
+  <div class="card contract">
+    <div class="ct">자기 계약서</div>
+    <p>나 <b>${LEADER.name}</b>은(는) <b>2026년 11월 15일</b>부터 <b>2027년 1월 29일</b>까지,</p>
+    <p><b>${esc(sm.sit)}</b>에서</p>
+    <p><b>${esc(sm.act)}</b></p>
+    <p>를 하겠습니다.</p>
+    <hr>
+    <p>· 해당 장면이 있을 때마다 앱에 기록합니다.</p>
+    <p>· 성공 1번에 1점을 받고, ${sm.rewards.slice().sort((a,b)=>a.p-b.p).map(r=>`${r.p}점이 되면 "${esc(r.r)}"`).join(', ')}를 나에게 줍니다.</p>
+    <p>· 그 순간 나에게 할 말: ${esc(sm.talk)}</p>
+    <p>· 목표에 못 미친 주는 나를 탓하지 않고 계획을 고칩니다.</p>
+    <p>· 지지자 <b>${esc(sm.supporter)}</b>: ${esc(sm.supporterRole)}</p>
+    <div class="sig">${signed?`<span>서명 · ${signed}</span><span class="signame">${LEADER.name}</span>`:`<button class="btn" style="margin-top:0" onclick="S.sm.signed='2026.12.04';save();renderLeader();toast('계약서에 서명했어요')">서명하기</button>`}</div>
+  </div>
+  ${signed?`<button class="btn ghost" onclick="S.sm.signed=null;save();renderLeader()">계획을 고쳐서 다시 서명하기</button>`:''}`; }
+
+function stepRisk(h){ const sm = S.sm; return `${habitHead(h)}
+  <div class="card"><h4>무너지기 쉬운 상황과 대처</h4>
+    ${sm.risks.map((r,i)=>`<div class="risk"><div class="row"><b>${esc(r.s)}</b><button onclick="S.sm.risks.splice(${i},1);save();renderLeader()" aria-label="삭제">×</button></div><span>→ ${esc(r.p)}</span></div>`).join('')}
+    <form class="addf" onsubmit="event.preventDefault();addRisk(this)"><input name="s" placeholder="상황"><input name="p" placeholder="그때 할 일"><button>추가</button></form></div>
+  <div class="card"><h4>한 번 놓친 것은 실수일 뿐입니다</h4>
+    <p style="font-size:13px;color:#344054;margin:4px 0 8px">하루 놓쳤다고 계획이 끝난 게 아닙니다. 위험한 건 "어차피 망쳤다"는 생각으로 계획 전체를 놓는 거예요. 놓친 다음 날 할 일을 미리 정해 두세요.</p>
+    <div class="k2">놓친 다음 날 할 일</div>${txtEd('lapse')}</div>
+  <div class="card"><h4>계획 수정 기록</h4>
+    ${[...sm.revisions, ...(S.stageAdj?[{d:TODAY, t:'3일 연속 미달 → 목표를 한 단계 낮춤 (1:1 면담에서만)'}]:[])].map(r=>`<div class="li"><span><b>${r.d}일째</b> · ${esc(r.t)}</span></div>`).join('')}
+    <p class="cap" style="margin-top:6px">계획은 데이터를 보고 고치는 것이 정상입니다. 고친 내용은 자기 계약에도 반영하세요.</p></div>`; }
+
+function stepKeep(h){ return `${habitHead(h)}
+  <div class="card locked-pat"><span class="chip gray">13주 차에 열립니다 · 미리보기</span>
+    <h4 style="margin-top:8px">종료 기준</h4><p>3주 연속 주간 성공률 70% 이상</p>
+    <h4 style="margin-top:12px">유지 계획</h4>
+    <div class="ev"><span>· 기록: 매일 → 주 1회 회고로 줄이기</span></div>
+    <div class="ev"><span>· 보상: 매번 → 가끔으로 줄이기</span></div>
+    <div class="ev"><span>· 자기 지시문, 메모 같은 단서를 하나씩 걷어내기</span></div>
+    <div class="ev"><span>· 팀 펄스 3문항으로 팀이 느끼는 변화 확인하기</span></div>
+    <div class="ev"><span>· 다음 90일에 바꿀 행동 고르기</span></div></div>`; }
+
+function lGrow(el){
+  TODAY = S.trialView ? 5 : 33;
+  if(!(S.habit && HMAP[S.habit])){ growPick(el); return; }
+  ensureHabitState(); ensureSM();
+  if(!S.gstep || (S.trialView && stepState(S.gstep)==='lock')) S.gstep = S.trialView ? 'obs' : 'run';
+  const h = HMAP[S.habit];
+  el.innerHTML = stepper() + '<div id="gbody"></div>';
+  const body = document.getElementById('gbody');
+  let html = null;
+  switch(S.gstep){
+    case 'goal': html = stepGoal(h); break;
+    case 'obs':  html = stepObs(h, body); break;
+    case 'pat':  html = stepPat(h); break;
+    case 'plan': html = stepPlan(h); break;
+    case 'con':  html = stepCon(h); break;
+    case 'run':  growPlan(body); break;
+    case 'risk': html = stepRisk(h); break;
+    case 'keep': html = stepKeep(h); break;
+  }
+  if(html !== null) body.innerHTML = html;
+  const sb = el.querySelector('.stepper'), sc = el.querySelector('.sp.cur'); if(sb && sc) sb.scrollLeft = sc.offsetLeft - sb.offsetLeft - sb.clientWidth/2 + sc.offsetWidth/2;
+}
+function startHabit(){
+  const h = HMAP[S.pick || 'ask'];
+  S.habit = h.id; S.days = seedDays(); S.abc = seedAbc(h); S.sm = smSeed(h); S.stageAdj = 0; S.stepDecided = false; S.abcOpen = false; S.trialView = true; S.alertSent = false; S.gstep = 'obs'; save();
+  renderLeader(); document.getElementById('lc').scrollTop = 0;
+  toast('90일 과제를 시작했어요. 첫 2주는 관찰(Trial) 기간입니다');
+}
+function setTrialView(v){ S.trialView = v; S.abcOpen = false; S.gstep = v ? 'obs' : 'run'; save(); renderLeader(); document.getElementById('lc').scrollTop = 0; }
+</script>
+<script>
+/* ============ COACHING CHAT ============ */
+const QA = [
+  {q:'다음 주에 성과가 낮은 팀장과 면담이 있어요. 어떻게 시작하죠?', kw:['면담','저성과','성과가 낮','피드백'], ids:['ils','ocs','f360'],
+   a:`먼저 짚을 점이 있어요. 구성원은 상무님을 솔선수범형·지시형으로 가장 강하게 인식합니다(ILS). 면담에서도 원인과 해법을 상무님이 먼저 내놓기 쉬운 구조예요.
+
+이번 면담은 이렇게 해 보세요.
+
+1. 시작에서 자리의 성격을 정하기
+"오늘은 숫자 점검보다, 하반기에 뭘 바꾸면 될지 같이 찾는 자리예요."
+
+2. 질문이 먼저, 해법은 마지막
+"지금 가장 막혀 있는 지점이 어디라고 봐요?"
+팀장이 두 가지 이상 말한 뒤에 의견을 더하세요.
+
+3. 기준은 분명하게
+기준 풍토(78)는 상무님의 강점이에요. 목표는 낮추지 말고, 방법은 팀장이 고르게 하세요.
+
+4. 다음 약속은 팀장이 정하게
+"2주 뒤에 무엇을 보면 잘 되고 있다고 할 수 있을까요?"
+
+피할 것: 면담 끝에 "그 고객사는 내가 직접 챙길게." KF360에서 "구성원 육성"(2.9)이 가장 낮게 나온 이유가 바로 이 장면일 수 있어요.`,
+   esci:`ESCI에서 "공감"(2.8)이 낮게 나왔어요. 면담 중에 팀장의 말을 한 번 요약해서 돌려주는 것("그러니까 ○○ 때문에 진행이 멈췄다는 거죠?")만으로도 체감이 크게 달라집니다.`},
+  {q:'팀원들이 회의에서 의견을 안 내요.', kw:['회의','의견','말을 안','침묵','참여'], ids:['ils','ocs','f360'],
+   a:`KF360 코멘트에 "회의에서 이미 결론이 정해져 있는 느낌"이라는 말이 있었고, 구성원이 보는 참여형 스타일은 30으로 낮습니다. 팀이 할 말이 없다기보다, 말해도 결론이 바뀌지 않는다고 느낄 가능성이 커요.
+
+다음 주간회의부터 세 가지만 바꿔 보세요.
+
+1. 상무님은 마지막에 말하기
+안건마다 팀장 2명 이상이 먼저 말하게 합니다.
+
+2. 질문 바꾸기
+"의견 있어요?" 대신 "이 안에서 가장 위험한 가정은 뭘까요?"
+
+3. 채택한 의견에 이름 붙이기
+"지난주 ○○ 팀장 제안대로 해 봤더니…"
+
+이렇게 하면 낮게 나온 책임감(38)과 유연성(32) 풍토가 올라갈 길이 생깁니다. 4주 뒤 회의에서 상무님 발언 비율이 줄었는지 확인해 보세요.`,
+   esci:`ESCI의 "갈등 관리"(3.0)도 낮은 편이에요. 반대 의견이 나왔을 때 바로 반박하지 말고 "그렇게 본 이유를 더 듣고 싶어요"로 한 번 받아 주세요.`},
+  {q:'R&D 본부장과 출시 일정 때문에 계속 부딪혀요.', kw:['R&D','연구','일정','협업','갈등','부딪','유관'], ids:['ils','f360','jd'],
+   a:`R&D·마케팅과의 협업 체계 구축은 상무님 역할(JD)의 핵심 책임이에요. 그런데 상무님은 압박 상황에서 지시형으로 가는 경향이 있고, 동료 본부장에게는 지시가 통하지 않죠. KF360의 "협업·영향력"도 3.6으로 본인 인식(3.9)보다 낮습니다.
+
+이렇게 접근해 보세요.
+
+1. 일정 얘기 전에 상대의 제약부터 듣기
+"이번 출시에서 R&D가 제일 걱정하는 리스크가 뭐예요?"
+
+2. 공동의 목표로 다시 묶기
+고객 납기를 "우리 둘의 문제"로 놓습니다.
+
+3. 선택지를 같이 만들기
+일정, 범위, 인력 중 무엇을 조정할지 2~3개 안을 함께 만드세요.
+
+쓸 말: "일정을 당겨 달라는 게 아니라, 고객 약속을 지킬 방법을 같이 찾고 싶어요."
+
+피할 것: 첫 대화부터 상위 임원에게 에스컬레이션하기. 당장은 풀려도 다음 협업 비용이 커집니다.`,
+   esci:`ESCI의 "조직 인식"(3.5)을 활용하면 좋아요. R&D 본부장이 위에서 어떤 압박을 받고 있는지 먼저 파악하면 협상 지점이 보입니다.`},
+  {q:'실적 압박이 심한데, 코칭할 여유가 있을까요?', kw:['실적','압박','여유','시간','바빠','숫자','매출'], ids:['ils','ocs','jd'],
+   a:`솔직히 말씀드리면, 실적 압박기에 솔선수범형이 강해지는 건 자연스럽고 단기 성과에는 실제로 효과가 있어요. 문제는 기간입니다. 팀 몰입(42)과 책임감(38) 풍토가 이미 낮아서, 지금 방식이 6개월 넘게 이어지면 핵심 인력 이탈 위험이 커집니다.
+
+코칭할 시간을 따로 만들기보다 이미 하는 일에 끼워 넣으세요.
+
+· 딜 리뷰 10분 중 2분은 질문만 하기
+"다음 단계를 어떻게 보고 있어요?"
+
+· 직접 뛰는 큰 딜 1건에 팀장 1명을 꼭 동행시키고, 끝나고 5분 복기
+
+· 금요일마다 "이번 주 내가 대신 해준 일"을 하나 적고, 다음 주엔 넘기기
+
+차세대 팀장 육성은 JD에 있는 상무님의 책임이기도 해요. 실적과 함께 평가받는 과제라고 보시면 됩니다.`,
+   esci:`ESCI에서 "정서적 자기통제"(4.2)가 높아서 압박을 잘 견디시지만, 팀도 같은 수준으로 견딜 거라 가정하기 쉬워요. 이번 달 1:1에서 "요즘 페이스 어때요?"를 한 번 물어봐 주세요.`}];
+
+const QA_KFLS = [
+  'KFLS 위험요인에서 Micro-managing 경향이 보였어요. 면담 뒤 팀장이 세운 실행 계획을 상무님이 세세하게 다시 고치고 싶어질 때가 고비입니다. "2주 동안은 결과만 확인하겠다"고 미리 말해 두세요.',
+  'KFLS 성향에서 주장성은 높고 겸손은 낮게 나왔어요. 상무님의 확신 있는 말투가 팀에게는 "이미 정해졌다"는 신호로 읽히기 쉽습니다. 의견을 물을 때는 상무님 생각을 "가설"이라고 표현해 보세요.',
+  'KFLS 동기에서 독립성과 권한은 높고 협력은 낮게 나왔어요. 혼자 결론을 낸 뒤 상대를 설득하는 방식이 편하실 텐데, 이번에는 결론을 정하기 전에 상대를 먼저 부르는 순서로 바꿔 보세요.',
+  'KFLS 위험요인(Micro-managing)은 압박이 클수록 강해집니다. 실적이 급할수록 "이건 내가 안 봐도 되는 일" 목록부터 만들어 두세요.'];
+QA.forEach((q,i)=>q.kfls=QA_KFLS[i]);
+
+function lChat(el){
+  const on = S.logging==='on';
+  el.innerHTML = `
+  <div class="privacy ${on?'on':'off'}">${on?'⚠':'🔒'} <span>${on?'회사 정책에 따라 이 대화는 HR에 기록됩니다.':'이 대화는 회사(HR)에 기록되지 않습니다. 나만 볼 수 있어요.'}</span><b style="margin-left:auto;white-space:nowrap;font-size:11px">${SAMPLE?'● AI 실시간':'준비된 답 모드'}</b></div>
+  <div class="msgs" id="msgs"></div>
+  <div class="sugs">${QA.map((x,i)=>`<button onclick="ask(${i})">${x.q}</button>`).join('')}</div>
+  <form class="inp" onsubmit="event.preventDefault();askFree()"><input id="cin" placeholder="고민되는 상황을 적어 주세요" autocomplete="off"><button type="submit">➤</button></form>`;
+  drawMsgs();
+}
+function greet(){
+  const names = doneList().map(d=>d.name).join(' · ');
+  return `${LEADER.name} 상무님, 안녕하세요. ${names} 결과${S.jdOn?'와 현재 역할(JD)':''}를 바탕으로 코칭해 드려요.\n\n요즘 어떤 상황이 고민이세요?`;
+}
+function drawMsgs(typing){
+  const m = document.getElementById('msgs'); if(!m) return;
+  const list = [{r:'bot', t:greet()}, ...S.chat];
+  m.innerHTML = list.map(x=>`<div class="m ${x.r}">${esc(x.t)}${x.ids?srcTags(x.ids).replace('class="src"','class="src" title="이 답변의 근거"'):''}</div>`).join('')
+    + (typing?'<div class="m bot"><span class="typing"><i></i><i></i><i></i></span></div>':'');
+  m.scrollTop = m.scrollHeight;
+}
+function cannedReply(qText, idx){
+  drawMsgs(true);
+  setTimeout(()=>{
+    let t, ids;
+    if(idx>=0){
+      const x = QA[idx]; t = x.a; ids = x.ids.filter(i=> i!=='jd' || S.jdOn);
+      if(S.done.kfls){ t += '\n\n+ ' + x.kfls; ids = [...ids, 'kfls']; }
+      if(S.done.esci){ t += '\n\n+ ' + x.esci; ids = [...ids, 'esci']; }
+    } else {
+      t = '지금은 AI 연결이 되지 않아 준비된 상황에만 답할 수 있어요. AI가 연결된 화면에서는 상무님의 진단 결과와 역할을 바탕으로 어떤 상황이든 답변합니다.\n\n아래 예시 질문으로 코칭 흐름을 확인해 보세요.';
+    }
+    S.chat.push({r:'bot', t, ids}); save(); drawMsgs();
+  }, 1300);
+}
+
+/* ---------- live AI (claude.use('sample')) ---------- */
+let SAMPLE = null, BUSY = false;
+let AIERR = '';
+async function getSample(){
+  if(SAMPLE) return SAMPLE;
+  const has = () => window.claude && typeof window.claude.use === 'function';
+  for(let i=0; i<48 && !has(); i++) await new Promise(r=>setTimeout(r,250));
+  if(!has()){ AIERR = 'AI 기능 없음 (claude.ai 링크에서 열어야 합니다)'; return null; }
+  try{ SAMPLE = await window.claude.use('sample'); }catch(e){ SAMPLE = null; }
+  if(!SAMPLE) AIERR = 'AI 기능을 불러오지 못함';
+  return SAMPLE;
+}
+getSample().then(()=>{ if(S.view==='leader' && S.ltab==='chat') renderLeader(); });
+const SRCMAP = {KFLS:'kfls', ILS:'ils', OCS:'ocs', ESCI:'esci', KF360:'f360', KFLP:'kflp', JD:'jd'};
+function stripSrc(t){ return String(t||'').replace(/\n*\[근거[^\]]*\]?\s*$/,'').trim(); }
+function parseSrc(t){
+  const m = String(t||'').match(/\[근거:?\s*([^\]]+)\]/);
+  let ids = m ? m[1].split(/[,·\s]+/).map(x=>SRCMAP[x.trim().toUpperCase()]).filter(Boolean) : [];
+  ids = [...new Set(ids)].filter(id=> id==='jd' ? S.jdOn : S.done[id]);
+  return ids.length ? ids : doneList().map(d=>d.id);
+}
+function profileText(){
+  const L = [];
+  L.push(`리더: ${LEADER.name} 상무 / ${LEADER.title} / ${LEADER.meta}`);
+  if(S.done.kfls){
+    L.push(`\n[KFLS · 역량·성향·동기 자가진단, 비교 기준: ${KFLS.sp}]`);
+    L.push(`Success Profile 대비 강점 역량: ${KFLS.strong.join(', ')}`);
+    L.push(`Success Profile 대비 개발 역량: ${KFLS.dev.join(', ')}`);
+    L.push(`성향(Traits): ${KFLS.traits.map(t=>t.k+' '+t.l).join(', ')}`);
+    L.push(`동기(Drivers): ${KFLS.drivers.map(t=>t.k+' '+t.l).join(', ')}`);
+    L.push(`위험요인: ${KFLS.risk.k} (${KFLS.risk.t})`);
+  }
+  if(S.done.ils){
+    L.push(`\n[ILS · 리더십 스타일, 0~100, 구성원 인식 / 본인 인식]`);
+    L.push(ILS.map(x=>`${x.k} ${x.o} / ${x.s}`).join(', '));
+  }
+  if(S.done.ocs){
+    L.push(`\n[OCS · 조직 풍토, 0~100, 현재 / 구성원 기대 수준]`);
+    L.push(OCS.map(x=>`${x.k} ${x.c} / ${x.w}`).join(', '));
+  }
+  if(S.done.f360){
+    L.push(`\n[KF360 · 360도 다면진단, 5점, 본인 / 타인]`);
+    L.push(F360.map(x=>`${x.k} ${x.s} / ${x.o}`).join(', '));
+    L.push(`주요 코멘트: ${F360C.map(c=>'"'+c+'"').join(' ')}`);
+  }
+  if(S.done.esci){
+    L.push(`\n[ESCI · 감성·사회 역량, 타인 평가 5점]`);
+    L.push(ESCI.map(x=>`${x.k} ${x.o}`).join(', '));
+  }
+  if(S.done.kflp) L.push(`\n[KFLP · 리더십 잠재력] 결과는 반영되었으나 세부 점수는 제공되지 않음`);
+  if(S.jdOn){
+    L.push(`\n[JD · ${JD.title}] 핵심 책임: ${JD.items.join(' / ')}`);
+    L.push(`책임별 필요한 스타일과 현재(ILS 구성원 인식): ${GAP.map(g=>`${g.r} → ${g.need}, 현재 ${g.cur} (${g.v})`).join(' / ')}`);
+  }
+  if(S.habit && HMAP[S.habit]){
+    const h = HMAP[S.habit]; TODAY = S.trialView ? 5 : 33; ensureHabitState();
+    L.push(`\n[현재 90일 습관 과제 · ${TODAY}일째 / 90일, 단계: ${ladder(h)[stageIdx()].t}${S.stageAdj?' (한 단계 낮춤)':''}] 바꿀 행동: "${h.old}" → "${h.title}"`);
+    L.push(`측정 기준: ${h.metric} / 주간 성공률: ${weekRates()} / 현재 목표 ${STAGE_GOAL[stageIdx()]}% / 오늘 기록: ${({s:'성공',f:'못 함',n:'상황 없음'})[S.days[TODAY-1]]||'아직 없음'} / 기록 없는 최근 날: ${[1,2,3].filter(k=>S.days[TODAY-1-k]==='m').length}일 / 연속 미달: ${badRun()}일`);
+    L.push(S.trialView ? `지금은 Trial 기간(1~14일, 현재 ${TODAY}일째)이라 행동을 바꾸지 않고, 예전 행동이 나온 장면을 ABC로 관찰·기록하는 중이다. 패턴 정리는 14일 뒤. Trial 기록 ${trialList().length}건.` : `Trial 기간 동안 리더가 직접 기록한 패턴: ${patternText()}`);
+    if(S.sm){ const sm=S.sm; L.push(`자기 행동 수정 계획(Watson & Tharp 방식): 목표 상황 ${sm.sit} / 목표 행동 ${sm.act} / 행동 사슬 ${sm.chain.join(' → ')} 중 "${sm.chain[sm.cut]}"에서 끊기로 함, 그때 할 행동: ${sm.sub} / 자기 지시문 ${sm.talk} / 선행사건 바꾸기: ${sm.ante.join('; ')} / 자기 보상: 성공 1번=1점, 현재 ${points()}점, ${sm.rewards.map(r=>r.p+'점='+r.r).join(', ')} / 지지자 ${sm.supporter} / 위험 상황: ${sm.risks.map(r=>r.s+'→'+r.p).join('; ')} / 놓친 다음 날 할 일: ${sm.lapse} / 자기 계약 ${sm.signed?sm.signed+' 서명':'미서명'}. 실패를 의지 탓으로 돌리지 말고 선행사건·결과·계획 수정으로 다룬다.`); }
+    if(S.abc && S.abc.length) L.push(`리더가 직접 쓴 최근 ABC 기록: ${S.abc.slice(0,3).map(e=>`${e.d}일째 A: ${e.a} / B: ${e.b} / C: ${e.c} / 다음: ${e.next||'-'}`).join(' || ')}`);
+    L.push(`ABC: 선행사건 ${h.A.join(', ')} / 지금 행동 ${h.B.join(', ')} / 즉시 보상 ${h.Cnow.join(', ')} / 나중 비용 ${h.Clater.join(', ')}`);
+    L.push(`새 행동: ${h.newB} / 실행 의도: ${h.ifthen}`);
+    L.push(`(습관 과제와 관련된 질문이면 행동주의 습관 변화 관점(ABC 분석, 선행사건·결과 조정, 점진적 단계, 자기 기록)으로 답한다.)`);
+  }
+  const missing = DIAG.filter(d=>!S.done[d.id]).map(d=>d.name);
+  if(missing.length) L.push(`\n아직 받지 않은 진단: ${missing.join(', ')}`);
+  return L.join('\n');
+}
+function buildPrompt(q){
+  const names = [...doneList().map(d=>d.name), ...(S.jdOn?['JD']:[])].join(', ');
+  const hist = S.chat.slice(0,-1).slice(-6).map(m=>(m.r==='me'?'상무님: ':'코치: ')+m.t).join('\n\n');
+  return `너는 리더 본인이 쓰는 모바일 리더십 코칭 앱의 AI 코치다. 아래 리더의 진단 결과와 역할 정보만을 근거로, 지금 고민에 대해 이 사람에게 맞춘 코칭을 한다.
+
+규칙
+- ${LEADER.name} 상무에게 직접 말하듯 존댓말로 쓰고 "상무님"이라고 부른다.
+- 아래 데이터의 구체적인 결과나 수치를 1~3개 근거로 들어, 이 사람에게만 해당하는 답을 한다. 누구에게나 할 수 있는 일반론은 쓰지 않는다.
+- 받지 않은 진단의 내용은 추측하지 않는다. 진단을 더 받으라고 권하지 않는다.
+- 구성: 상황을 이 사람의 패턴과 연결해 짚는 1~2문장 → 바로 할 수 있는 행동 2~4개(번호) → "이렇게 말해 보세요:" 실제로 쓸 문장 1~2개 → "피할 것:" 1개. 질문이 짧은 인사나 리더십과 무관하면 짧게 답하고 지금의 고민을 묻는다.
+- 마크다운 기호(#, **, 표, 글머리 기호 -)를 쓰지 않는다. 줄바꿈과 숫자 번호만 쓴다.
+- 전체 450~750자 안팎. 모바일 화면에서 읽기 좋게 짧은 문단으로 나눈다.
+- 진단은 육성 목적이다. 인사 평가, 의학·법률 판단은 하지 않는다.
+- 맨 마지막 줄에 근거로 쓴 것을 [근거: ILS, OCS] 형식으로 적는다. 쓸 수 있는 이름: ${names}
+
+리더 데이터
+${profileText()}
+${hist ? `\n지금까지의 대화\n${hist}\n` : ''}
+상무님의 새 질문: ${q}`;
+}
+async function reply(qText, idx){
+  if(BUSY) return;
+  S.chat.push({r:'me', t:qText}); save();
+  BUSY = true; drawMsgs(true);
+  if(!SAMPLE) await getSample();
+  if(!SAMPLE){ BUSY = false; toast('AI 연결 실패: ' + (AIERR || '알 수 없음') + ' · 준비된 답으로 대신합니다'); cannedReply(qText, idx); return; }
+  const badge = document.querySelector('.privacy b'); if(badge) badge.textContent = '● AI 실시간';
+  const msg = {r:'bot', t:'', ids:null}; let started = false;
+  try{
+    const res = await SAMPLE(buildPrompt(qText), {cache:false, onText:({text})=>{
+      if(!text || /^Thinking/.test(text)) return;
+      if(!started){ started = true; S.chat.push(msg); }
+      msg.t = stripSrc(text); drawMsgs();
+    }});
+    const full = (res && res.text) || '';
+    if(!full.trim()) throw {code:'empty'};
+    if(!started){ S.chat.push(msg); }
+    msg.t = stripSrc(full); msg.ids = parseSrc(full); save(); drawMsgs();
+  }catch(e){
+    if(started) S.chat.pop();
+    const code = (e && (e.code || e.message)) || String(e);
+    const why = code==='not_granted' ? 'Claude 사용 동의가 필요합니다(동의 창에서 허용)' : code==='rate_limited' ? '요청이 많아 잠시 제한됨' : code;
+    toast('AI 응답 실패: ' + why + ' · 준비된 답으로 대신합니다');
+    cannedReply(qText, idx);
+  }finally{ BUSY = false; }
+}
+function ask(i){ if(BUSY) return; reply(QA[i].q, i); }
+function askFree(){
+  if(BUSY) return;
+  const v = document.getElementById('cin').value.trim(); if(!v) return;
+  document.getElementById('cin').value = '';
+  const i = QA.findIndex(x=>x.kw.some(k=>v.includes(k)));
+  reply(v, i);
+}
+
+/* ============ HR APP ============ */
+const HTABS = [{id:'dash',l:'대시보드'},{id:'lead',l:'리더 관리'},{id:'up',l:'진단 결과 업로드'},{id:'inq',l:'진단 문의'},{id:'alert',l:'습관 과제 알림'},{id:'set',l:'정책 설정'}];
+function renderHR(){
+  const waiting = S.inq.filter(q=>q.st==='wait').length;
+  document.getElementById('hrnav').innerHTML = `<div class="hr-org"><b>A사 HR</b><span>리더십 코칭 관리자</span></div>`
+    + HTABS.map(t=>`<button class="nav ${S.htab===t.id?'on':''}" onclick="S.htab='${t.id}';save();renderHR()">${t.l}${t.id==='inq'&&waiting?`<span class="badge">${waiting}</span>`:''}${t.id==='alert'&&alertsNew()?`<span class="badge">${alertsNew()}</span>`:''}</button>`).join('');
+  ({dash:hDash, lead:hLead, up:hUp, inq:hInq, alert:hAlert, set:hSet})[S.htab](document.getElementById('hrc'));
+}
+function leadersNow(){ return HR_LEADERS.map(l=> l.me ? {...l, d: DIAG.filter(d=>S.done[d.id]).map(d=>d.id)} : (S.esciUp && !l.d.includes('esci') && l.n!=='오세영' ? {...l, d:[...l.d,'esci']} : l)); }
+function dots(ds){ return `<div class="dots">${DIAG.map(d=>`<i class="${ds.includes(d.id)?'':'no'}" style="background:${d.color}" title="${d.name}">${d.s}</i>`).join('')}</div>`; }
+
+function hDash(el){
+  const waiting = S.inq.filter(q=>q.st==='wait').length;
+  const cnt = {kfls:9, ils:24, ocs:24, esci: S.esciUp?13:1, f360:20, kflp:3};
+  el.innerHTML = `<h2>대시보드</h2><p class="desc">2026년 리더십 코칭 프로그램 · 대상 리더 24명</p>
+  <div class="kpis">
+    <div class="kpi"><div class="l">참여 리더</div><div class="v">24명</div><div class="s">임원 16 · 팀장 8</div></div>
+    <div class="kpi"><div class="l">이번 달 코칭 이용</div><div class="v">18명</div><div class="s">이용률 75%</div></div>
+    <div class="kpi"><div class="l">반영된 진단 결과</div><div class="v">${Object.values(cnt).reduce((a,b)=>a+b,0)}건</div><div class="s">6개 진단</div></div>
+    <div class="kpi"><div class="l">진단 문의 대기</div><div class="v" style="color:${waiting?'#E5484D':'inherit'}">${waiting}건</div><div class="s">리더 앱에서 접수</div></div></div>
+  <div class="grid2">
+    <div class="panel"><h3>진단별 완료 현황 <small>24명 기준</small></h3>
+      ${DIAG.map(d=>`<div class="tb"><span><b style="color:${d.color}">${d.name}</b> <span style="color:var(--mute)">${d.ko}</span></span><div class="track"><div class="fill" style="width:${cnt[d.id]/24*100}%;background:${d.color}"></div></div><b>${cnt[d.id]}명</b></div>`).join('')}</div>
+    <div class="panel"><h3>많이 다룬 코칭 주제 <small>이번 달</small></h3>
+      ${TOPICS.map(t=>`<div class="tb" style="grid-template-columns:130px 1fr 40px"><span>${t.k}</span><div class="track"><div class="fill" style="width:${t.v*2.5}%"></div></div><b>${t.v}%</b></div>`).join('')}
+      <p style="font-size:12px;color:var(--mute);margin-top:10px">${S.logging==='on'?'대화 기록 정책: 기록됨 · 리더 관리에서 개별 대화를 열람할 수 있습니다.':'대화 기록 정책: 기록 안 됨 · 대화 내용은 저장되지 않고, 익명 주제 통계만 집계됩니다.'}</p></div></div>`;
+}
+function hLead(el){
+  const on = S.logging==='on';
+  el.innerHTML = `<h2>리더 관리</h2><p class="desc">리더별 진단 현황과 직무기술서(JD) 연결 상태입니다.</p>
+  <div class="panel" style="padding:0;overflow:hidden"><table class="htbl"><tr><th>리더</th><th>진단 현황</th><th>JD 연결</th><th>최근 코칭</th><th>코칭 대화</th></tr>
+  ${leadersNow().map(l=>`<tr><td><b>${l.n}</b><br><span style="color:var(--mute);font-size:12px">${l.t}</span></td><td>${dots(l.d)}</td>
+    <td>${S.jdOn ? (l.jd?'<span class="chip ok">연결됨</span>':'<span class="chip gray">미연결</span>') : '<span class="chip gray">사용 안 함</span>'}</td><td>${l.last}</td>
+    <td>${on ? (l.me?`<button class="sbtn gh" onclick="openLog()">대화 보기</button>`:'<span style="color:var(--mute)">기록 없음</span>') : '<span style="color:var(--mute)">기록 안 됨</span>'}</td></tr>`).join('')}
+  </table><p style="padding:12px 14px;font-size:12px;color:var(--mute)">외 16명</p></div>`;
+}
+function openLog(){
+  const body = S.chat.length ? S.chat.map(m=>`<div class="logm ${m.r==='me'?'me':''}"><b>${m.r==='me'?'김도윤':'AI 코치'}</b><br>${esc(m.t).slice(0,240)}${m.t.length>240?'…':''}</div>`).join('') : '<p style="color:var(--mute)">아직 대화가 없습니다.</p>';
+  modal(`<h3>김도윤 상무 · 코칭 대화 기록</h3><p style="color:var(--sub);font-size:13px;margin-bottom:12px">정책 "기록됨"일 때만 열람할 수 있으며, 리더 앱에도 기록 중임이 표시됩니다.</p>${body}<button class="btn" onclick="closeModal()">닫기</button>`);
+}
+function hUp(el){
+  el.innerHTML = `<h2>진단 결과 업로드</h2><p class="desc">Korn Ferry에서 받은 진단 결과 엑셀을 원하는 시기에 올리면, 사번 기준으로 각 리더의 앱에 반영됩니다.</p>
+  <div class="panel">
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px"><b>진단 종류</b>
+      <select id="upKind" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px">${DIAG.map(d=>`<option value="${d.id}" ${d.id==='esci'?'selected':''}>${d.name} · ${d.ko}</option>`).join('')}</select></div>
+    <label class="drop" id="drop"><input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="doUpload(this.files[0]&&this.files[0].name)">
+      <b>결과 파일(.xlsx)을 끌어다 놓거나 클릭해서 선택하세요</b><span>사번 · 이름 · 진단 점수 열이 포함된 Korn Ferry 결과 양식</span></label>
+    <div style="text-align:center;margin-top:12px"><button class="sbtn gh" onclick="doUpload('ESCI_결과_2026Q4.xlsx')">샘플 파일로 시연하기</button></div>
+    <div id="upProg"></div></div>
+  <div class="panel"><h3>업로드 이력</h3><table class="htbl"><tr><th>일자</th><th>진단</th><th>반영 인원</th><th>업로드</th></tr>
+    ${S.uploads.map(u=>`<tr><td>${u.when}</td><td>${u.diag}</td><td>${u.n}</td><td>${u.by}</td></tr>`).join('')}</table></div>`;
+}
+function doUpload(fname){
+  if(!fname) return;
+  const kind = document.getElementById('upKind').value, d = DMAP[kind];
+  const box = document.getElementById('upProg');
+  box.innerHTML = `<div class="prog"><i id="pb"></i></div><div class="steps" id="st"></div>`;
+  const steps = [`파일 확인: ${esc(fname)}`, '양식 검증 (사번 · 이름 · 점수 열)', '사번 매칭: 12명 일치 · 미매칭 0명', `리더 앱에 ${d.name} 결과 반영`];
+  steps.forEach((s,i)=>setTimeout(()=>{
+    document.getElementById('pb').style.width = ((i+1)/steps.length*100)+'%';
+    document.getElementById('st').insertAdjacentHTML('beforeend', `<div class="dn">✓ ${s}</div>`);
+    if(i===steps.length-1){
+      S.done[kind] = true; if(kind==='esci'){ S.newEsci = true; S.esciUp = true; }
+      S.uploads.unshift({when:'2026.12.03', diag:d.name, n:'12명', by:'HR 관리자'}); save();
+      setTimeout(()=>{ renderHR(); toast(`${d.name} 결과가 반영되었습니다. 김도윤 상무 앱에서 확인해 보세요.`); }, 900);
+    }
+  }, 600*(i+1)));
+}
+function alertsNew(){ return (S.alerts||[]).filter(a=>a.st==='new').length; }
+function hAlert(el){
+  const pol = {off:'알림 끔', coach:'담당 코치에게만', hr:'담당 코치와 HR 담당자'}[S.notify];
+  el.innerHTML = `<h2>습관 과제 알림</h2><p class="desc">90일 습관 과제에서 3일 연속 미달(못 함 또는 기록 없음)이 생기면 도착합니다. 현재 정책: <b>${pol}</b></p>
+  <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+    <div class="kpi"><div class="l">과제 진행 중</div><div class="v">17명</div><div class="s">참여 리더 24명 중</div></div>
+    <div class="kpi"><div class="l">이번 주 평균 성공률</div><div class="v">54%</div><div class="s">단계별 목표 대비 +4%p</div></div>
+    <div class="kpi"><div class="l">확인 필요</div><div class="v" style="color:${alertsNew()?'#E5484D':'inherit'}">${alertsNew()}건</div><div class="s">새 알림</div></div></div>
+  <div class="panel" style="padding:0;overflow:hidden"><table class="htbl"><tr><th>일자</th><th>리더</th><th>과제</th><th>상태</th><th></th></tr>
+  ${S.notify==='off' ? `<tr><td colspan="5" style="color:var(--mute);padding:18px">현재 정책이 "알림 없음"이라 받은 알림이 없습니다.</td></tr>` : (S.alerts||[]).map((a,i)=>`<tr><td>${a.when}</td><td><b>${S.notify==='hr'?a.who:'리더 '+String.fromCharCode(65+i)}</b>${a.fresh?' <span class="chip new">NEW</span>':''}</td><td>${esc(a.task)}</td>
+    <td><span class="chip ${a.st==='new'?'warn':'ok'}">${esc(a.kind)}</span>${a.st==='done'?' <span style="color:var(--mute);font-size:12px">조치 완료</span>':''}</td>
+    <td style="white-space:nowrap">${a.st==='new'&&S.notify==='hr'?`<button class="sbtn" onclick="openCheer(${i})">응원 메시지</button> <button class="sbtn gh" onclick="S.alerts[${i}].st='done';S.alerts[${i}].fresh=false;save();renderHR();toast('담당 코치에게 15분 체크인을 요청했습니다')">코치 체크인 요청</button>`:''}</td></tr>`).join('')}
+  </table></div>
+  ${S.notify==='coach'?'<p style="font-size:12.5px;color:var(--warn)">현재 정책이 "담당 코치에게만"이라 HR 화면에서는 리더 이름이 가려지고, 응원 메시지는 담당 코치가 보냅니다.</p>':''}
+  <p style="font-size:12.5px;color:var(--mute)">공유되는 정보는 리더 이름, 과제 이름, 기록 상태(연속 미달 일수)뿐입니다. ABC 기록과 코칭 대화 내용은 이 화면에 나오지 않습니다.</p>`;
+}
+function openCheer(i){
+  const a = S.alerts[i];
+  modal(`<h3>${a.who} ${a.who===LEADER.name?'상무':''}님께 응원 메시지</h3><p style="color:var(--sub);font-size:13px">리더 앱의 홈과 성장 계획 화면에 표시됩니다. 평가나 독촉이 아닌, 다시 시작을 돕는 메시지를 권합니다.</p>
+  <textarea id="cheerT" rows="5">${a.who===LEADER.name?'김 상무님, 이번 주 고객 이슈로 정신없으셨죠. 3일 미달은 실패가 아니라 목표를 조정할 신호예요. 한 단계 낮춰서 1:1 면담에서만 다시 해 보시면 어떨까요? 목요일에 15분 같이 이야기 나눠요.':'이번 주 바쁘셨죠. 목표를 한 단계 낮춰서 다시 시작해 보시면 어떨까요? 이번 주 안에 15분 이야기 나눠요.'}</textarea>
+  <button class="btn" onclick="sendCheer(${i})">보내기</button><button class="btn ghost" onclick="closeModal()">취소</button>`);
+}
+function sendCheer(i){
+  const t = document.getElementById('cheerT').value.trim(); if(!t) return;
+  const a = S.alerts[i]; a.st = 'done'; a.fresh = false;
+  if(a.who===LEADER.name) S.hrMsg = {from:'HR 담당자', t};
+  save(); closeModal(); renderHR(); toast(`${a.who} 리더에게 메시지를 보냈습니다`);
+}
+function hInq(el){
+  el.innerHTML = `<h2>진단 문의</h2><p class="desc">리더가 앱에서 아직 받지 않은 진단을 눌러 보낸 문의입니다.</p>
+  <div class="panel" style="padding:0;overflow:hidden"><table class="htbl"><tr><th>접수일</th><th>리더</th><th>진단</th><th>상태</th><th></th></tr>
+  ${S.inq.map((q,i)=>`<tr><td>${q.when}</td><td><b>${q.who}</b>${q.fresh?' <span class="chip new">NEW</span>':''}</td><td>${q.diag}</td>
+    <td>${q.st==='wait'?'<span class="chip warn">대기</span>':'<span class="chip ok">안내 완료</span>'}</td>
+    <td>${q.st==='wait'?`<button class="sbtn" onclick="S.inq[${i}].st='done';S.inq[${i}].fresh=false;save();renderHR();toast('${q.who} 리더에게 진단 일정 안내를 보냈습니다')">진단 일정 안내</button>`:''}</td></tr>`).join('')}
+  </table></div>`;
+}
+function hSet(el){
+  const lg = S.logging;
+  el.innerHTML = `<h2>정책 설정</h2><p class="desc">회사별로 코칭 대화 기록과 JD 활용 여부를 정합니다. 변경 내용은 리더 앱에 바로 표시됩니다.</p>
+  <div class="panel"><h3>코칭 대화 기록</h3>
+    <div class="opt ${lg==='off'?'on':''}" onclick="S.logging='off';save();renderHR()"><span class="radio"></span><div><b>기록 안 됨 (권장)</b><span>대화 내용은 저장되지 않고 리더 본인만 봅니다. HR은 익명 주제 통계만 확인합니다. 리더가 솔직한 고민을 꺼내기 쉽습니다.</span></div></div>
+    <div class="opt ${lg==='on'?'on':''}" onclick="S.logging='on';save();renderHR()"><span class="radio"></span><div><b>기록됨</b><span>대화 내용이 저장되고 HR 관리자가 열람할 수 있습니다. 리더 앱 상단에 "HR에 기록됩니다"가 항상 표시됩니다.</span></div></div></div>
+  <div class="panel"><h3>습관 과제 미달 알림</h3>
+    <p style="font-size:13px;color:var(--sub);margin:-4px 0 12px">90일 습관 과제에서 3일 연속 미달(못 함 또는 기록 없음)이면 누구에게 알릴지 정합니다. 리더 앱에도 이 정책이 항상 표시됩니다.</p>
+    ${[['off','알림 없음','리더 본인의 앱 안에서만 단계 조정과 리마인드를 합니다.'],['coach','담당 코치에게만 (권장)','코치가 먼저 체크인합니다. HR에는 익명 통계만 보입니다.'],['hr','담당 코치와 HR 담당자','HR 관리자 앱 "습관 과제 알림"에서 확인하고 응원 메시지를 보낼 수 있습니다.']].map(o=>`<div class="opt ${S.notify===o[0]?'on':''}" onclick="S.notify='${o[0]}';save();renderHR()"><span class="radio"></span><div><b>${o[1]}</b><span>${o[2]}</span></div></div>`).join('')}
+    <p style="font-size:12px;color:var(--mute);margin-top:4px">어떤 정책이든 공유되는 건 과제 이름과 기록 상태뿐입니다. ABC 기록과 코칭 대화는 공유되지 않습니다.</p></div>
+  <div class="panel"><h3>기타</h3>
+    <div class="setrow"><div><b>코칭에 직무기술서(JD) 반영</b><span>켜면 리더별로 등록한 JD를 바탕으로 역할 갭 분석과 상황별 가이드를 제공합니다.</span></div><button class="tg ${S.jdOn?'on':''}" onclick="S.jdOn=!S.jdOn;save();renderHR()"></button></div>
+    <div class="setrow"><div><b>리더 앱에서 진단 문의 받기</b><span>리더가 아직 받지 않은 진단을 눌러 HR에 문의할 수 있습니다.</span></div><button class="tg ${S.inqOn?'on':''}" onclick="S.inqOn=!S.inqOn;save();renderHR()"></button></div>
+    <div class="setrow"><div><b>데이터 사용 목적</b><span>진단 결과와 코칭 데이터는 리더 육성 목적으로만 씁니다. 평가·보상·승진 판단의 근거로 쓰지 않습니다.</span></div><span class="chip ok">육성 전용</span></div>
+    <div class="setrow"><div><b>진단 결과 데이터</b><span>진단 결과는 HR이 업로드·관리하며, 리더는 본인 결과만 봅니다.</span></div><span class="chip gray">HR 관리</span></div></div>`;
+}
+
+/* ============ SHELL ============ */
+function modal(html){ document.getElementById('modalWrap').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; }
+function closeModal(){ document.getElementById('modalWrap').innerHTML=''; }
+function setView(v){
+  S.view=v; save();
+  document.getElementById('leaderView').classList.toggle('hidden', v!=='leader');
+  document.getElementById('hrView').classList.toggle('hidden', v!=='hr');
+  document.getElementById('segL').classList.toggle('on', v==='leader');
+  document.getElementById('segH').classList.toggle('on', v==='hr');
+  v==='leader' ? renderLeader() : renderHR();
+  window.scrollTo(0,0);
+}
+function resetDemo(){ S = SEED(); save(); closeModal(); setView('leader'); toast('데모를 처음 상태로 되돌렸습니다'); }
+function openGuide(){
+  modal(`<h3>시연 순서 (약 5분)</h3><p style="color:var(--sub);font-size:13px">시작 전에 "초기화"를 한 번 눌러 주세요.</p><ol>
+  <li><b>리더 앱 · 홈</b> 6개 진단 중 받은 4개만 색이 있습니다. "받은 진단을 중심으로 코칭합니다."</li>
+  <li><b>회색 ESCI 탭</b> 진단 설명 확인 → "HR 담당자에게 진단 문의하기"</li>
+  <li><b>내 프로필</b> 진단 4개를 겹쳐 읽은 종합 인사이트. 점수만 주는 리포트와의 차이를 강조합니다.</li>
+  <li><b>역할·상황</b> JD 대비 갭과 상황별 플레이북("이렇게 말해 보세요")</li>
+  <li><b>성장 계획 (자기 행동 수정 8단계)</b> 진단을 종합한 행동 후보 3개 중 하나 선택 → ② 관찰하기(Trial 14일): "그 장면 기록하기"로 ABC 기록 → 맨 아래 "Trial 끝난 뒤 화면 보기" → 위쪽 단계 막대로 이동: ① 목표 정하기(얻는 것·잃는 것) → ③ 패턴 찾기(내 ABC 패턴, 행동 사슬에서 끊을 고리 고르기) → ④ 계획 세우기(선행사건·자기 지시·대체 행동·리허설·자기 보상) → ⑤ 자기 계약서 → ⑥ 실행·기록: "성공했어요"로 포인트 적립, "못 했어요"면 직접 ABC 분석, 3일 연속 미달이면 "한 단계 낮추기" → ⑦ 재발 대비 → ⑧ 유지·종료 미리보기</li>
+  <li><b>코칭</b> 예시 질문 하나 클릭 → 진단 근거가 붙은 답변. 상단 "HR에 기록되지 않습니다" 안내.</li>
+  <li><b>HR 관리자 앱 → 진단 문의</b> 방금 보낸 문의가 도착해 있습니다.</li>
+  <li><b>진단 결과 업로드</b> "샘플 파일로 시연하기"(ESCI) 클릭</li>
+  <li><b>다시 리더 앱</b> ESCI 타일에 색이 들어오고(5/6), 프로필에 "NEW" 인사이트가 생깁니다. 같은 질문을 다시 하면 ESCI 근거가 추가된 답이 나옵니다.</li>
+  <li><b>습관 과제 알림</b> 리더 앱에서 "못 했어요"로 3일 연속 미달이 되면 HR 앱 "습관 과제 알림"에 도착 → "응원 메시지" 보내기 → 리더 앱 홈과 성장 계획에 메시지 표시</li>
+  <li><b>정책 설정</b> 대화 기록을 "기록됨"으로 바꾸면 리더 앱 코칭 화면의 안내가 바뀝니다.</li></ol>
+  <button class="btn" onclick="closeModal()">확인</button>`);
+}
+setView(S.view || 'leader');
+</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<body>
+<div class="demobar">
+  <div class="brand"><span class="dot"></span>Leader Compass<small>(가칭) · 프로토타입</small></div>
+  <div class="seg"><button id="segL" class="on" onclick="setView('leader')">리더 앱</button><button id="segH" onclick="setView('hr')">HR 관리자 앱</button></div>
+  <div class="sp"></div>
+  <span class="demotag">데모 데이터 · 가상 인물</span>
+  <button class="dbtn" onclick="openGuide()">시연 순서</button>
+  <button class="dbtn" onclick="resetDemo()">초기화</button>
+</div>
+
+<section id="leaderView" class="stage">
+  <div class="phone"><div class="screen" id="screen">
+    <div class="sbar"><span>9:41</span><span>●●● 5G ▮</span></div>
+    <div class="apphead"><div class="t" id="appTitle">홈</div><div class="avatar">김</div></div>
+    <div class="content" id="lc"></div>
+    <nav class="tabbar" id="tabbar"></nav>
+  </div></div>
+  <aside class="side" id="sidenote"></aside>
+</section>
+
+<section id="hrView" class="hr hidden">
+  <aside class="hr-side" id="hrnav"></aside>
+  <main class="hr-main" id="hrc"></main>
+</section>
+
+<div id="toastWrap"></div>
+<div id="modalWrap"></div>
+
+<script>
+/* ============ DATA ============ */
+const DIAG = [
+  {id:'kfls', name:'KFLS', s:'KFLS', ko:'역량·성향·동기', color:'#2F6FDE', date:'2026.09',
+   desc:'역량, 성향, 동기, 학습기민성, 위험요인을 하나의 온라인 자가진단으로 측정하고, 직무별 성공 기준(Success Profile)과 비교합니다.',
+   adds:'겉으로 드러나는 행동 아래의 성향과 동기까지 보여서, 왜 그 방식을 택하게 되는지와 스트레스 상황에서 나올 수 있는 위험요인이 코칭에 반영됩니다.', time:'온라인 자가진단 · 본인 응답'},
+  {id:'ils', name:'ILS', s:'ILS', ko:'리더십 스타일', color:'#0E7A62', date:'2026.10',
+   desc:'리더가 쓰는 6가지 리더십 스타일을 본인과 팀원 응답으로 진단합니다.',
+   adds:'상황마다 어떤 스타일을 써야 하는지, 지금 습관적으로 쓰는 스타일이 무엇인지가 코칭에 반영됩니다.', time:'상향 다면진단 · 본인·팀원 응답'},
+  {id:'ocs', name:'OCS', s:'OCS', ko:'조직 풍토', color:'#0891B2', date:'2026.10',
+   desc:'리더의 스타일이 만들어 내는 팀의 조직 풍토 6가지 차원을 본인과 팀원 응답으로 진단하고, 이상과 현재의 차이를 보여 줍니다.',
+   adds:'리더의 행동이 팀에 실제로 어떤 영향을 주고 있는지, 가장 먼저 바꿀 행동이 무엇인지가 코칭에 반영됩니다.', time:'상향 다면진단 · 본인·팀원 응답'},
+  {id:'esci', name:'ESCI', s:'ESCI', ko:'감성·사회 역량', color:'#7C5CE0', date:'',
+   desc:'자기인식, 자기관리, 사회적 인식, 관계관리 영역의 12개 감성·사회 역량이 실제 행동으로 발휘되는 빈도를 주변의 평가로 측정합니다.',
+   adds:'성향이 실제 행동으로 어떻게 관찰되는지, 관계별 인식 차이가 어디서 생기는지가 코칭에 반영됩니다.', time:'360도 다면진단 · 본인·상사·동료·부하'},
+  {id:'f360', name:'KF360', s:'360', ko:'360도 다면진단', color:'#E07A2E', date:'2026.08',
+   desc:'조직에 맞게 고른 리더십 역량을 상사·동료·부하·본인이 평가해, 그룹별 인식 차이와 강점·사각지대를 보여 줍니다.',
+   adds:'내가 보는 나와 남이 보는 나의 차이가 행동 단위로 코칭에 반영됩니다.', time:'360도 다면진단 · 본인·상사·동료·부하'},
+  {id:'kflp', name:'KFLP', s:'KFLP', ko:'리더십 잠재력', color:'#C2417A', date:'',
+   desc:'현재보다 2~3단계 높은 역할을 기준으로 리더십 특성, 학습기민성, 동기, 경력 저해 요인을 측정합니다.',
+   adds:'다음 역할을 준비할 때 무엇을 먼저 키워야 하는지, 성장을 가로막을 수 있는 요인이 무엇인지가 코칭에 반영됩니다.', time:'온라인 자가진단 · 본인 응답'}
+];
+const DMAP = Object.fromEntries(DIAG.map(d=>[d.id,d]));
+
+const LEADER = {name:'김도윤', title:'상무 · 신사업영업본부장', meta:'부임 4개월차 · 구성원 28명'};
+
+const ILS = [ // 구성원 인식(others), 본인 인식(self)
+  {k:'지시형', o:72, s:45}, {k:'비전제시형', o:48, s:70}, {k:'관계중시형', o:35, s:55},
+  {k:'참여형', o:30, s:60}, {k:'솔선수범형', o:85, s:65}, {k:'코칭형', o:22, s:50}];
+const OCS = [ // 현재(cur), 기대(want)
+  {k:'유연성', c:32, w:75}, {k:'책임감', c:38, w:80}, {k:'기준', c:78, w:85},
+  {k:'보상', c:45, w:70}, {k:'명확성', c:50, w:85}, {k:'팀 몰입', c:42, w:80}];
+const F360 = [
+  {k:'전략적 방향 제시', s:4.2, o:3.4}, {k:'실행력·성과 추진', s:4.3, o:4.5}, {k:'구성원 육성', s:3.8, o:2.9},
+  {k:'협업·영향력', s:3.9, o:3.6}, {k:'의사소통', s:4.0, o:3.3}, {k:'변화 관리', s:4.1, o:3.2}];
+const F360C = ['결과 기준이 분명하고, 어려운 건은 직접 나서서 해결해 주신다.',
+  '회의에서 이미 결론이 정해져 있는 느낌이라 의견을 내기 어렵다.',
+  '신사업이 왜 이 방향인지 설명을 더 듣고 싶다.'];
+const ESCI = [
+  {k:'성취지향', o:4.4}, {k:'정서적 자기통제', o:4.2}, {k:'적응력', o:3.6}, {k:'긍정적 시각', o:3.8},
+  {k:'정서적 자기인식', o:3.3}, {k:'공감', o:2.8}, {k:'조직 인식', o:3.5}, {k:'영향력', o:3.4},
+  {k:'코칭·멘토링', o:2.7}, {k:'갈등 관리', o:3.0}, {k:'영감을 주는 리더십', o:3.1}, {k:'팀워크', o:3.4}];
+
+const KFLS = {sp:'신사업영업본부장 Success Profile',
+  strong:['성과 추진','고객 중심','의사결정 품질'],
+  dev:['비전·목적 제시','인재 육성','협업'],
+  traits:[{k:'주장성',l:'높음'},{k:'성취 욕구',l:'높음'},{k:'끈기',l:'높음'},{k:'모호함 수용',l:'중간'},{k:'공감',l:'낮음'},{k:'겸손',l:'낮음'}],
+  drivers:[{k:'권한 (Power)',l:'높음'},{k:'도전 (Challenge)',l:'높음'},{k:'독립성 (Independence)',l:'높음'},{k:'협력 (Collaboration)',l:'낮음'}],
+  risk:{k:'Micro-managing',t:'압박이 커지면 세부 업무까지 직접 통제하려는 경향'}};
+
+const JD = {title:'신사업영업본부장', reg:'HR 등록 · 2026.09',
+  items:['신규 B2B 솔루션 사업의 영업 조직 셋업, 2027년 매출 300억 달성',
+         '기존 제품 영업 인력의 솔루션 영업 전환(리스킬링)',
+         'R&D·마케팅과의 협업 체계 구축',
+         '차세대 팀장 3명 육성']};
+const GAP = [
+  {r:'신사업 비전 수립·전파', need:'비전제시형', cur:'48', v:'갭 큼', c:'bad'},
+  {r:'기존 영업 인력의 역할 전환', need:'코칭형 · 비전제시형', cur:'22 · 48', v:'갭 매우 큼', c:'bad'},
+  {r:'신사업 매출 300억 달성', need:'솔선수범형(적정 수준)', cur:'85', v:'과용 주의', c:'warn'},
+  {r:'R&D·마케팅 협업 체계', need:'참여형 · 관계중시형', cur:'30 · 35', v:'갭 큼', c:'bad'},
+  {r:'차세대 팀장 육성', need:'코칭형', cur:'22', v:'갭 매우 큼', c:'bad'},
+  {r:'주요 고객 이슈 대응', need:'지시형(단기)', cur:'72', v:'적정', c:'ok'}];
+
+const PLAYBOOK = [
+  {q:'주간 영업회의에서 실적이 부진할 때', tag:'코칭형 · 참여형',
+   habit:'부진 건을 하나씩 짚고, 해법을 직접 지시한다.',
+   do:'담당자가 먼저 원인과 다음 행동을 말하게 하고, 상무님 의견은 마지막에 덧붙입니다.',
+   say:'"이 건에서 막힌 지점이 어디라고 봐요? 다음 2주 안에 해볼 수 있는 건 뭐가 있을까요?"',
+   avoid:'회의 중에 "그 고객사는 내가 전화할게"라고 가져오기'},
+  {q:'기존 영업 인력에게 솔루션 영업 전환을 설명할 때', tag:'비전제시형',
+   habit:'목표 숫자와 일정 위주로 통보한다.',
+   do:'왜 바뀌어야 하는지, 그게 각자에게 어떤 기회인지를 먼저 말합니다.',
+   say:'"3년 뒤 고객이 원하는 건 제품이 아니라 문제 해결이에요. 이 전환을 먼저 해내는 사람이 이 조직의 핵심이 됩니다. 각자 필요한 지원은 이번 달 1:1에서 듣겠습니다."',
+   avoid:'전환을 "평가 기준이 바뀐다"로만 전달하기'},
+  {q:'R&D와 출시 일정이 부딪힐 때', tag:'관계중시형 · 참여형',
+   habit:'일정 준수를 강하게 요구하거나 상위에 에스컬레이션한다.',
+   do:'상대의 제약을 먼저 듣고, 일정·범위·인력 중 무엇을 조정할지 선택지를 함께 만듭니다.',
+   say:'"일정을 당겨 달라는 게 아니라, 고객 약속을 지킬 방법을 같이 찾고 싶어요."',
+   avoid:'첫 대화부터 상위 임원 보고로 압박하기'},
+  {q:'팀장이 큰 고객 미팅을 앞두고 있을 때', tag:'코칭형',
+   habit:'직접 동행해서 미팅을 주도한다.',
+   do:'미팅 전에 15분 리허설을 하고, 미팅에서는 관찰자로 앉아 끝난 뒤 5분 복기합니다.',
+   say:'"오늘은 김 팀장이 리드하고 나는 뒤에서 볼게요. 끝나고 잘된 점 하나, 바꿀 점 하나만 얘기해요."',
+   avoid:'미팅 중간에 대화를 가져오기'},
+  {q:'고객 클레임이 터진 긴급 상황', tag:'지시형 · 지금 방식 유지',
+   habit:'역할을 빠르게 나누고 직접 지휘한다.',
+   do:'이때는 지금 방식이 맞습니다. 다만 상황이 정리되면 반드시 참여형으로 돌아가 원인 복기를 팀에 맡기세요.',
+   say:'"오늘은 내가 정리할게요. 다음 주 복기는 박 팀장이 리드해 주세요."',
+   avoid:'긴급 모드를 평상시까지 이어가기'}];
+
+const PLAN = [
+  {ph:'1~30일 · 방향을 말로 꺼내기', items:[
+    {id:'a1', t:'신사업 비전을 1장으로 정리해 전체 타운홀에서 공유'},
+    {id:'a2', t:'팀장 5명과 격주 1:1 시작 (성과 점검 말고 성장 대화)'},
+    {id:'a3', t:'"내가 대신 해준 일" 주간 기록 시작'}]},
+  {ph:'31~60일 · 회의 방식 바꾸기', items:[
+    {id:'b1', t:'주간회의에서 상무님은 마지막에 말하기'},
+    {id:'b2', t:'대형 딜 2건을 팀장에게 위임하고 관찰자로 참여'},
+    {id:'b3', t:'R&D 본부장과 월 1회 공동 고객 리뷰'}]},
+  {ph:'61~90일 · 변화 확인하기', items:[
+    {id:'c1', t:'구성원 펄스 체크 3문항 (명확성·책임감·유연성)'},
+    {id:'c2', t:'KF360 코멘트와 비교해 달라진 점 정리'},
+    {id:'c3', t:'코치와 다음 90일 과제 정하기'}]}];
+
+const HR_LEADERS = [
+  {n:'김도윤', t:'상무 · 신사업영업본부장', d:['ils','ocs','f360'], jd:true, last:'오늘', me:true},
+  {n:'박서연', t:'상무 · 생산본부장', d:['kfls','ils','ocs','f360'], jd:true, last:'어제'},
+  {n:'이준호', t:'전무 · 전략기획실장', d:['kfls','ils','ocs','esci','f360'], jd:true, last:'3일 전'},
+  {n:'최민아', t:'상무 · 인사본부장', d:['ils','ocs','f360'], jd:false, last:'1주 전'},
+  {n:'한지훈', t:'상무 · R&D센터장', d:['kfls','ils','ocs'], jd:true, last:'오늘'},
+  {n:'정해린', t:'상무 · 마케팅본부장', d:['ils','ocs','f360'], jd:true, last:'2일 전'},
+  {n:'오세영', t:'이사 · 구매팀장', d:['kfls','ils','ocs','f360','kflp'], jd:false, last:'-'},
+  {n:'윤가람', t:'이사 · 품질경영팀장', d:['ils','ocs'], jd:true, last:'5일 전'}];
+
+const TOPICS = [{k:'성과 면담·피드백', v:32}, {k:'위임·권한 이양', v:21}, {k:'협업 갈등', v:18}, {k:'변화 커뮤니케이션', v:15}, {k:'기타', v:14}];
+
+/* ============ STATE ============ */
+const SEED = () => ({
+  view:'leader', ltab:'home', htab:'dash',
+  done:{kfls:true, ils:true, ocs:true, esci:false, f360:true, kflp:false},
+  logging:'off', jdOn:true, inqOn:true, newEsci:false,
+  inq:[{who:'윤가람', diag:'KF360', when:'2026.12.01', st:'wait'},
+       {who:'박서연', diag:'ESCI', when:'2026.11.28', st:'done'}],
+  uploads:[{when:'2026.10.15', diag:'ILS · OCS', n:'24명', by:'HR 관리자'},
+           {when:'2026.09.05', diag:'KFLS', n:'9명', by:'HR 관리자'},
+           {when:'2026.08.20', diag:'KF360', n:'20명', by:'HR 관리자'}],
+  plan:{a1:true}, chat:[], openPb:0, habit:null, pick:'ask', hlog:null, days:null, abc:null, stageAdj:0, stepDecided:false, abcOpen:false, remind:true,
+  notify:'hr', alertSent:false, hrMsg:null, trialView:false,
+  alerts:[{who:'정해린', task:'지시할 때 "왜"를 한 문장 붙이기', kind:'기록 공백 4일', when:'2026.12.02', st:'new'},
+          {who:'한지훈', task:'회의에서 내 의견은 마지막에 말하기', kind:'연속 미달 3일 · 단계 낮춤', when:'2026.11.30', st:'done'}]
+});
+let S;
+try { S = JSON.parse(localStorage.getItem('lc_demo_v7')) || SEED(); } catch(e){ S = SEED(); }
+const save = () => { try{ localStorage.setItem('lc_demo_v7', JSON.stringify(S)); }catch(e){} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const doneList = () => DIAG.filter(d => S.done[d.id]);
+function toast(msg){ const w=document.getElementById('toastWrap'); w.innerHTML=`<div class="toast">${msg}</div>`; clearTimeout(toast._t); toast._t=setTimeout(()=>w.innerHTML="",5000); }
+function srcTags(ids){ return `<div class="src">${ids.map(id=> id==='jd' ? `<b style="background:#475467">JD</b>` : `<b style="background:${DMAP[id].color}">${DMAP[id].name}</b>`).join('')}</div>`; }
+</script>

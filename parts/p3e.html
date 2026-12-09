@@ -1,0 +1,182 @@
+<script>
+/* ============ GROWTH v4: self-directed behavior project (8 steps) ============ */
+const STEPS = [
+  {k:'goal', t:'목표 정하기', d:'바꿀 행동을 "어떤 상황에서 무엇을 한다"로 구체화하고, 왜 바꾸는지 스스로 정리합니다.'},
+  {k:'obs',  t:'관찰하기',   d:'14일 동안 바꾸려 하지 않고, 예전 행동이 나온 장면을 ABC로 기록합니다.'},
+  {k:'pat',  t:'패턴 찾기',  d:'내 기록에서 계기, 행동, 그 행동을 강화하는 보상, 그리고 행동으로 이어지는 사슬을 찾습니다.'},
+  {k:'plan', t:'계획 세우기', d:'선행사건을 바꾸고, 대체 행동을 연습하고, 새 행동이 보상받게 만듭니다.'},
+  {k:'con',  t:'자기 계약',  d:'목표, 기간, 보상, 지지자를 적고 서명합니다.'},
+  {k:'run',  t:'실행·기록',  d:'매일 성공 여부를 기록하고 포인트를 모읍니다. 못 한 날은 ABC로 짚습니다.'},
+  {k:'risk', t:'재발 대비',  d:'무너지기 쉬운 상황을 미리 정하고, 실수한 다음 날 바로 돌아오는 방법을 정합니다.'},
+  {k:'keep', t:'유지·종료',  d:'목표에 도달하면 기록과 보상을 서서히 줄이고, 다음 행동을 고릅니다.'}];
+const SM_EXTRA = {
+  ask:{talk:'"답은 내가 아니라 팀이 먼저 낸다."', chain:['팀장이 보고를 시작한다','숫자나 진행이 기대보다 나쁘다','답답함이 올라온다','설명 도중에 말을 끊는다','해법을 내가 말한다'], cut:2, sub:'끊고 싶을 때 메모에 "질문"이라고 적고, "어떻게 보고 있어요?"로 묻는다'},
+  why:{talk:'"이유 한 줄이 질문 열 개를 줄인다."', chain:['상위 보고에서 지시를 받는다','바로 실행해야 한다는 압박을 느낀다','메신저 창을 연다','할 일과 마감만 적는다','"일단 해 보세요"로 보낸다'], cut:1, sub:'보내기 버튼 전에 "왜:" 한 줄을 먼저 쓴다'},
+  last:{talk:'"내 말이 마지막이어야 팀의 말이 처음이 된다."', chain:['안건이 올라온다','이미 답이 보인다고 느낀다','침묵이 3초 이상 흐른다','내가 먼저 입을 연다','결론을 말한다'], cut:1, sub:'답이 보이면 펜을 들고 메모만 하고, 팀장 이름을 불러 먼저 묻는다'}};
+function smSeed(h){ const x = SM_EXTRA[h.id];
+  return {
+    sit: h.ctx.join(', '), act: h.newB,
+    gains:['팀장들이 스스로 판단해서 내 시간이 생긴다','차세대 팀장 육성(JD 핵심 책임)에 실제 진척이 생긴다'],
+    losses:['팀이 계속 나를 기다리고, 내가 병목이 된다','책임감 풍토가 더 낮아지고 핵심 인력이 떠날 수 있다'],
+    reminder:'휴대폰 잠금화면에 자기 지시문 띄워 두기',
+    chain:[...x.chain], cut:x.cut,
+    ante:[...h.ante], talk:x.talk, sub:x.sub,
+    rehearsal:'출근길 1분, 오늘 있을 장면을 떠올리며 새 행동을 머릿속으로 연습하기',
+    rewards:[{p:10,r:'좋아하는 식당에서 점심'},{p:25,r:'주말 골프 한 라운드'},{p:50,r:'갖고 싶던 책이나 장비 사기'}],
+    premack:'성공을 기록한 다음에 오후 커피 마시기',
+    supporter:'담당 코치', supporterRole:'매주 금요일 기록을 함께 보고, 잘된 장면을 짚어 준다',
+    risks:[{s:'분기 마감 주',p:'마감 주에는 목표를 40%로 낮추고, 1:1에서만 지킨다'},{s:'출장 복귀 첫날',p:'아침 노트 첫 줄에 자기 지시문을 다시 적는다'},{s:'대형 고객 클레임',p:'긴급 대응은 예외로 두고, 정리 뒤 복기는 팀장이 리드하게 한다'}],
+    lapse:'놓친 다음 날 아침, 오늘 가장 쉬운 장면 하나를 정해 그 장면에서만 새 행동을 한다',
+    revisions:[{d:20, t:'A 바꾸기 추가: 보고 양식에 "내가 제안하는 해법" 칸을 넣었다'}],
+    signed:'2026.11.15'};
+}
+function ensureSM(){ if(!S.sm && S.habit) S.sm = smSeed(HMAP[S.habit]); }
+function stepState(k){
+  const i = STEPS.findIndex(s=>s.k===k);
+  if(S.trialView) return i===0 ? 'done' : i===1 ? 'now' : 'lock';
+  return i<=4 ? 'done' : i===5 ? 'now' : i===6 ? 'open' : 'lock';
+}
+function goStep(k){
+  const st = stepState(k);
+  if(st==='lock'){ toast(S.trialView ? 'Trial 기간(14일)이 끝나면 열립니다' : '13주 차에 열립니다 · 미리보기로 보여 드릴게요'); if(S.trialView) return; }
+  S.gstep = k; save(); renderLeader(); document.getElementById('lc').scrollTop = 0;
+}
+function stepper(){
+  return `<div class="stepper">${STEPS.map((s,i)=>{ const st = stepState(s.k); return `<button class="sp ${st} ${S.gstep===s.k?'cur':''}" onclick="goStep('${s.k}')"><b>${st==='done'?'✓':i+1}</b>${s.t}</button>`; }).join('')}</div>
+  <p class="stepd">${STEPS.find(s=>s.k===S.gstep).d}</p>`;
+}
+function habitHead(h){ return `<div class="card"><div class="row"><span class="chip">${S.trialView?`Trial ${TODAY}일째`:`${TODAY}일째 / 90일`}</span><button class="cap" style="color:var(--g);font-weight:700" onclick="S.habit=null;save();renderLeader()">행동 다시 고르기</button></div><div class="old" style="margin-top:10px">${h.old}</div><div class="nw" style="font-size:16px;margin-bottom:0">→ ${h.title}</div></div>`; }
+
+/* editors */
+function listEd(key, ph){ return `${S.sm[key].map((x,i)=>`<div class="li"><span>${esc(x)}</span><button onclick="S.sm.${key}.splice(${i},1);save();renderLeader()" aria-label="삭제">×</button></div>`).join('')}<form class="addf" onsubmit="event.preventDefault();addItem('${key}',this)"><input placeholder="${ph}"><button>추가</button></form>`; }
+function addItem(key, f){ const v = f.querySelector('input').value.trim(); if(!v) return; S.sm[key].push(v); save(); renderLeader(); }
+function txtEd(key, rows){ return `<textarea class="ted" rows="${rows||2}" onchange="S.sm.${key}=this.value;save()">${esc(S.sm[key])}</textarea>`; }
+
+/* points & rewards */
+function points(){ return S.days ? S.days.slice(TRIAL_DAYS).filter(x=>x==='s').length : 0; }
+function nextReward(){ const p = points(); return S.sm.rewards.slice().sort((a,b)=>a.p-b.p).find(r=>r.p>p); }
+function rewardCard(){
+  const p = points(), nr = nextReward(), prev = S.sm.rewards.filter(r=>r.p<=p).map(r=>r.p).sort((a,b)=>b-a)[0]||0;
+  return `<div class="card rwd"><div class="row"><h4>자기 보상</h4><span class="cap">성공 1번 = 1점</span></div>
+    <div style="display:flex;align-items:baseline;gap:6px;margin-top:4px"><span style="font-size:28px;font-weight:800;letter-spacing:-1px">${p}점</span>${nr?`<span class="cap">다음 보상까지 ${nr.p-p}점</span>`:''}</div>
+    ${nr?`<div class="meter" style="margin:8px 0 6px"><i style="width:${(p-prev)/(nr.p-prev)*100}%;background:#F59E0B"></i></div><p class="cap">${nr.p}점이 되면: <b style="color:var(--ink)">${esc(nr.r)}</b></p>`:'<p class="cap">모든 보상을 받았어요</p>'}
+    <p class="cap" style="margin-top:6px">기록 뒤에 할 일: ${esc(S.sm.premack)}</p></div>`;
+}
+function pointsToast(){ const nr = nextReward(); return `+1점 · 지금 ${points()}점${nr?` · "${nr.r}"까지 ${nr.p-points()}점`:''}`; }
+function addReward(f){ const p = +f.querySelector('[name=p]').value, r = f.querySelector('[name=r]').value.trim(); if(!p || !r) return; S.sm.rewards.push({p, r}); S.sm.rewards.sort((a,b)=>a.p-b.p); save(); renderLeader(); }
+function addRisk(f){ const s = f.querySelector('[name=s]').value.trim(), p = f.querySelector('[name=p]').value.trim(); if(!s || !p) return; S.sm.risks.push({s, p}); save(); renderLeader(); }
+
+/* steps */
+function stepGoal(h){ const sm = S.sm; return `${habitHead(h)}
+  <div class="card"><h4>상황 속 행동으로 구체화</h4>
+    <div class="k2">어떤 상황에서</div>${txtEd('sit')}
+    <div class="k2">무엇을 할 것인가 (관찰할 수 있는 행동)</div>${txtEd('act')}
+    <p class="cap" style="margin-top:8px">"더 좋은 리더가 되기"처럼 넓은 목표 대신, 남이 봐도 했는지 안 했는지 알 수 있는 행동으로 적습니다.</p></div>
+  <div class="card"><h4>바꾸면 얻는 것</h4>${listEd('gains','얻는 것 추가')}</div>
+  <div class="card"><h4>지금대로 두면 잃는 것</h4>${listEd('losses','잃는 것 추가')}</div>
+  <div class="card"><h4>목표를 자주 떠올리게 할 장치</h4>${txtEd('reminder',1)}</div>`; }
+
+function stepObs(h, el){
+  if(S.trialView){ growTrial(el); return null; }
+  const list = trialList();
+  return `${habitHead(h)}
+  <div class="card"><h4>Trial 완료 · 14일 동안 ${list.length}건 기록</h4><p class="cap" style="margin-top:4px">이 기록으로 내 패턴을 찾았어요. 다음 단계 "패턴 찾기"에서 볼 수 있어요.</p>
+    <button class="cap" style="color:var(--g);font-weight:700;margin-top:8px" onclick="setTrialView(true)">데모: Trial 기간 화면 다시 보기 ›</button></div>
+  ${list.map(e=>`<div class="card abcl"><span class="cap">${e.d}일째 · ${e.slot||''}</span><div><b class="ta">A</b>${esc(e.a)}</div><div><b class="tb">B</b>${esc(e.b)}</div><div><b class="tc">C</b>${esc(e.c)}</div></div>`).join('')}`;
+}
+
+function stepPat(h){ const sm = S.sm; return `${habitHead(h)}${patternCard(h)}
+  <div class="sec-t">행동 사슬 <span class="cap">끊을 고리를 눌러 고르세요</span></div>
+  <div class="card"><p class="cap" style="margin-bottom:8px">예전 행동은 갑자기 나오지 않고 몇 단계를 거쳐 이어집니다. 앞쪽 고리에서 끊을수록 쉽습니다.</p>
+    ${sm.chain.map((c,i)=>`<button class="chainr ${i===sm.cut?'cut':''} ${i>sm.cut?'after':''}" onclick="S.sm.cut=${i};save();renderLeader()"><span class="cn">${i+1}</span><span>${esc(c)}</span>${i===sm.cut?'<span class="chip warn">여기서 끊기</span>':''}</button>${i<sm.chain.length-1?'<div class="arrow">↓</div>':''}`).join('')}
+    <div class="say" style="margin-top:10px">"${esc(sm.chain[sm.cut])}" 순간에 할 행동: ${esc(sm.sub)}</div>
+    <div style="margin-top:10px">${listEdChain()}</div></div>`; }
+function listEdChain(){ return `<form class="addf" onsubmit="event.preventDefault();addItem('chain',this)"><input placeholder="사슬 고리 추가 (마지막에 붙습니다)"><button>추가</button></form>`; }
+
+function stepPlan(h){ const sm = S.sm; return `${habitHead(h)}
+  <div class="sec-t">A · 선행사건 바꾸기</div>
+  <div class="card"><h4>새 행동이 떠오르게 할 단서와 환경</h4>${listEd('ante','단서·환경 바꾸기 추가')}
+    <div class="k2">그 순간 나에게 할 말 (자기 지시)</div>${txtEd('talk',1)}</div>
+  <div class="sec-t">B · 행동 바꾸기</div>
+  <div class="card"><h4>예전 행동 대신 할 행동</h4><div class="say">${esc(h.newB)}</div>
+    <div class="k2">사슬을 끊는 순간의 행동</div>${txtEd('sub')}
+    <div class="k2">리허설 (머릿속 연습)</div>${txtEd('rehearsal')}
+    <div class="k2">단계적 목표</div>
+    <div class="ladder">${ladder(h).map((s,i)=>{ const si = stageIdx(); return `<div class="st ${i<si?'done':i===si?'now':''}"><span class="w">${i<si?'✓ ':''}${s.w}</span><span><b>${s.t}</b>${i===si?' <span class="chip">지금</span>':''}<br><span style="color:var(--sub)">${s.d}</span></span></div>`; }).join('')}</div></div>
+  <div class="sec-t">C · 결과 바꾸기</div>
+  <div class="card"><h4>자기 보상 메뉴</h4><p class="cap" style="margin:2px 0 8px">성공할 때마다 1점. 점수가 모이면 내가 정한 보상을 받습니다.</p>
+    ${sm.rewards.map((r,i)=>`<div class="li"><span><b>${r.p}점</b> · ${esc(r.r)}</span><button onclick="S.sm.rewards.splice(${i},1);save();renderLeader()" aria-label="삭제">×</button></div>`).join('')}
+    <form class="addf" onsubmit="event.preventDefault();addReward(this)"><input name="p" type="number" min="1" placeholder="점수" style="width:70px;flex:none"><input name="r" placeholder="보상"><button>추가</button></form>
+    <div class="k2">좋아하는 일을 새 행동 뒤에 두기</div>${txtEd('premack',1)}
+    <div class="k2">지지자</div>${txtEd('supporter',1)}${txtEd('supporterRole',1)}
+    <div class="k2">결과 바꾸기 (팀 안에서)</div>${h.cons.map(x=>`<div class="ev"><span>· ${x}</span></div>`).join('')}</div>`; }
+
+function stepCon(h){ const sm = S.sm, signed = sm.signed;
+  return `${habitHead(h)}
+  <div class="card contract">
+    <div class="ct">자기 계약서</div>
+    <p>나 <b>${LEADER.name}</b>은(는) <b>2026년 11월 15일</b>부터 <b>2027년 1월 29일</b>까지,</p>
+    <p><b>${esc(sm.sit)}</b>에서</p>
+    <p><b>${esc(sm.act)}</b></p>
+    <p>를 하겠습니다.</p>
+    <hr>
+    <p>· 해당 장면이 있을 때마다 앱에 기록합니다.</p>
+    <p>· 성공 1번에 1점을 받고, ${sm.rewards.slice().sort((a,b)=>a.p-b.p).map(r=>`${r.p}점이 되면 "${esc(r.r)}"`).join(', ')}를 나에게 줍니다.</p>
+    <p>· 그 순간 나에게 할 말: ${esc(sm.talk)}</p>
+    <p>· 목표에 못 미친 주는 나를 탓하지 않고 계획을 고칩니다.</p>
+    <p>· 지지자 <b>${esc(sm.supporter)}</b>: ${esc(sm.supporterRole)}</p>
+    <div class="sig">${signed?`<span>서명 · ${signed}</span><span class="signame">${LEADER.name}</span>`:`<button class="btn" style="margin-top:0" onclick="S.sm.signed='2026.12.04';save();renderLeader();toast('계약서에 서명했어요')">서명하기</button>`}</div>
+  </div>
+  ${signed?`<button class="btn ghost" onclick="S.sm.signed=null;save();renderLeader()">계획을 고쳐서 다시 서명하기</button>`:''}`; }
+
+function stepRisk(h){ const sm = S.sm; return `${habitHead(h)}
+  <div class="card"><h4>무너지기 쉬운 상황과 대처</h4>
+    ${sm.risks.map((r,i)=>`<div class="risk"><div class="row"><b>${esc(r.s)}</b><button onclick="S.sm.risks.splice(${i},1);save();renderLeader()" aria-label="삭제">×</button></div><span>→ ${esc(r.p)}</span></div>`).join('')}
+    <form class="addf" onsubmit="event.preventDefault();addRisk(this)"><input name="s" placeholder="상황"><input name="p" placeholder="그때 할 일"><button>추가</button></form></div>
+  <div class="card"><h4>한 번 놓친 것은 실수일 뿐입니다</h4>
+    <p style="font-size:13px;color:#344054;margin:4px 0 8px">하루 놓쳤다고 계획이 끝난 게 아닙니다. 위험한 건 "어차피 망쳤다"는 생각으로 계획 전체를 놓는 거예요. 놓친 다음 날 할 일을 미리 정해 두세요.</p>
+    <div class="k2">놓친 다음 날 할 일</div>${txtEd('lapse')}</div>
+  <div class="card"><h4>계획 수정 기록</h4>
+    ${[...sm.revisions, ...(S.stageAdj?[{d:TODAY, t:'3일 연속 미달 → 목표를 한 단계 낮춤 (1:1 면담에서만)'}]:[])].map(r=>`<div class="li"><span><b>${r.d}일째</b> · ${esc(r.t)}</span></div>`).join('')}
+    <p class="cap" style="margin-top:6px">계획은 데이터를 보고 고치는 것이 정상입니다. 고친 내용은 자기 계약에도 반영하세요.</p></div>`; }
+
+function stepKeep(h){ return `${habitHead(h)}
+  <div class="card locked-pat"><span class="chip gray">13주 차에 열립니다 · 미리보기</span>
+    <h4 style="margin-top:8px">종료 기준</h4><p>3주 연속 주간 성공률 70% 이상</p>
+    <h4 style="margin-top:12px">유지 계획</h4>
+    <div class="ev"><span>· 기록: 매일 → 주 1회 회고로 줄이기</span></div>
+    <div class="ev"><span>· 보상: 매번 → 가끔으로 줄이기</span></div>
+    <div class="ev"><span>· 자기 지시문, 메모 같은 단서를 하나씩 걷어내기</span></div>
+    <div class="ev"><span>· 팀 펄스 3문항으로 팀이 느끼는 변화 확인하기</span></div>
+    <div class="ev"><span>· 다음 90일에 바꿀 행동 고르기</span></div></div>`; }
+
+function lGrow(el){
+  TODAY = S.trialView ? 5 : 33;
+  if(!(S.habit && HMAP[S.habit])){ growPick(el); return; }
+  ensureHabitState(); ensureSM();
+  if(!S.gstep || (S.trialView && stepState(S.gstep)==='lock')) S.gstep = S.trialView ? 'obs' : 'run';
+  const h = HMAP[S.habit];
+  el.innerHTML = stepper() + '<div id="gbody"></div>';
+  const body = document.getElementById('gbody');
+  let html = null;
+  switch(S.gstep){
+    case 'goal': html = stepGoal(h); break;
+    case 'obs':  html = stepObs(h, body); break;
+    case 'pat':  html = stepPat(h); break;
+    case 'plan': html = stepPlan(h); break;
+    case 'con':  html = stepCon(h); break;
+    case 'run':  growPlan(body); break;
+    case 'risk': html = stepRisk(h); break;
+    case 'keep': html = stepKeep(h); break;
+  }
+  if(html !== null) body.innerHTML = html;
+  const sb = el.querySelector('.stepper'), sc = el.querySelector('.sp.cur'); if(sb && sc) sb.scrollLeft = sc.offsetLeft - sb.offsetLeft - sb.clientWidth/2 + sc.offsetWidth/2;
+}
+function startHabit(){
+  const h = HMAP[S.pick || 'ask'];
+  S.habit = h.id; S.days = seedDays(); S.abc = seedAbc(h); S.sm = smSeed(h); S.stageAdj = 0; S.stepDecided = false; S.abcOpen = false; S.trialView = true; S.alertSent = false; S.gstep = 'obs'; save();
+  renderLeader(); document.getElementById('lc').scrollTop = 0;
+  toast('90일 과제를 시작했어요. 첫 2주는 관찰(Trial) 기간입니다');
+}
+function setTrialView(v){ S.trialView = v; S.abcOpen = false; S.gstep = v ? 'obs' : 'run'; save(); renderLeader(); document.getElementById('lc').scrollTop = 0; }
+</script>

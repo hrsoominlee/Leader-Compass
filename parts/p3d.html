@@ -1,0 +1,109 @@
+<script>
+/* ============ GROWTH v3: Trial period → own pattern ============ */
+const TRIAL_DAYS = 14;
+function seedAbc(h){
+  const D=[1,2,2,3,4,6,8,10,12], SL=['오전','오후','오후','저녁','오후','오전','오후','오후','오전'];
+  const iA=[1,1,0,1,2,1,0,1,2], iB=[0,1,0,0,1,0,0,1,0], iC=[0,0,1,0,0,1,0,0,1], iL=[0,1,0,0,1,0,1,0,0];
+  const trial = D.map((d,k)=>({d, slot:SL[k], a:h.A[iA[k]], b:h.B[iB[k]], c:`${h.Cnow[iC[k]]} / ${h.Clater[iL[k]]}`, next:'', trial:true})).reverse();
+  return [
+    {d:26, slot:'오후', a:h.A[1], b:h.B[1], c:`${h.Cnow[0]} / ${h.Clater[0]}`, next:'A 바꾸기 · ' + h.ante[1]},
+    {d:17, slot:'오전', a:h.A[0], b:h.B[0], c:`${h.Cnow[1]} / ${h.Clater[1]}`, next:'C 바꾸기 · ' + h.cons[0]},
+    ...trial];
+}
+function trialList(){ return (S.abc||[]).filter(e=>e.trial && e.d<=Math.min(TODAY, TRIAL_DAYS)); }
+function tally(list, f){ const m={}; list.forEach(e=>{ const k=(f(e)||'').trim(); if(k) m[k]=(m[k]||0)+1; }); return Object.entries(m).sort((a,b)=>b[1]-a[1]); }
+function patternOf(list){ return {A:tally(list,e=>e.a), B:tally(list,e=>e.b), C:tally(list,e=>String(e.c).split(' / ')[0]), L:tally(list,e=>String(e.c).split(' / ')[1]), T:tally(list,e=>e.slot)}; }
+function prows(arr, n, color){ const max = arr.length ? arr[0][1] : 1; return arr.slice(0,3).map(([k,v])=>`<div class="pr"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/max*100}%;background:${color}"></div></div><b>${v}건</b></div>`).join(''); }
+function patternText(){ const p = patternOf(trialList()); if(!p.A.length) return '아직 없음'; return `가장 잦은 계기 "${p.A[0][0]}"(${p.A[0][1]}건), 그때 행동 "${p.B[0][0]}"(${p.B[0][1]}건), 곧바로 얻은 것 "${p.C[0][0]}"(${p.C[0][1]}건), 주로 ${p.T.map(([k,v])=>k+' '+v+'건').join(', ')}`; }
+function patternCard(h){
+  const list = trialList(), p = patternOf(list);
+  return `<div class="sec-t">내 패턴 <span class="cap">Trial ${TRIAL_DAYS}일 · 내가 쓴 ABC ${list.length}건 기반</span></div>
+  <div class="card pat">
+    <div class="k2" style="margin-top:0;color:#1E3A8A">A · 가장 자주 나온 계기</div>${prows(p.A,3,'#5C7CFA')}
+    <div class="k2" style="color:#9A3412">B · 그때 내가 한 행동</div>${prows(p.B,3,'#FD7E14')}
+    <div class="k2" style="color:#5B21B6">C · 곧바로 얻은 것 (이 행동을 강화하는 보상)</div>${prows(p.C,3,'#845EF7')}
+    <div class="k2">언제</div><div class="chips">${p.T.map(([k,v])=>`<span class="chip gray">${k} ${v}건</span>`).join('')}</div>
+    ${p.A.length?`<div class="hint" style="margin-top:12px">내 기록을 보면 "${esc(p.A[0][0])}" 상황에서 "${esc(p.B[0][0])}" 패턴이 가장 많았어요. 그러면 "${esc(p.C[0][0])}"는 보상이 곧바로 따라오기 때문에 이 행동이 계속 강화됩니다. 오늘의 과제는 이 계기에서 새 행동을 연습하도록 짜여 있어요.</div>`:''}
+    <button class="cap" style="color:var(--g);font-weight:700;margin-top:10px" onclick="setTrialView(true)">Trial 기간 화면 다시 보기 ›</button>
+  </div>`;
+}
+function abcPool(k){
+  const h = HMAP[S.habit], p = patternOf(trialList());
+  const own = arr => arr.slice(0,3).map(x=>x[0]);
+  return {A:own(p.A), B:own(p.B), C:[...own(p.C), ...own(p.L)].slice(0,4), N:[h.ante[0], h.cons[0]]}[k];
+}
+function saveAbc(){
+  const g = id => { const el=document.getElementById(id); return el ? el.value.trim() : ''; };
+  const e = {d:TODAY, slot:g('abcS')||'오후', a:g('abcA'), b:g('abcB'), c:g('abcC'), next:g('abcN'), trial:!!S.trialView};
+  if(!e.a || !e.b || !e.c){ toast('A, B, C를 모두 적어 주세요'); return; }
+  S.abc.unshift(e); S.abcOpen = false;
+  if(S.trialView) S.days[TODAY-1] = 'f';
+  save(); renderLeader(); toast(S.trialView ? `기록했어요. Trial 기록 ${trialList().length}건` : 'ABC 분석을 저장했어요');
+}
+function checkAlert(){
+  if(S.trialView) return;
+  const run = badRun();
+  if(S.notify==='off' || S.alertSent || run < 3) return;
+  S.alertSent = true;
+  S.alerts.unshift({who:LEADER.name, task:HMAP[S.habit].title, kind:`연속 미달 ${run}일`, when:'2026.12.03', st:'new', fresh:true});
+  setTimeout(()=>toast(`${NOTIFY_TO[S.notify]}에게 "연속 미달 ${run}일" 알림이 전달됐어요`), 1200);
+}
+function setTrialView(v){ S.trialView = v; S.abcOpen = false; save(); renderLeader(); document.getElementById('lc').scrollTop = 0; }
+function startHabit(){
+  const h = HMAP[S.pick || 'ask'];
+  S.habit = h.id; S.days = seedDays(); S.abc = seedAbc(h); S.stageAdj = 0; S.stepDecided = false; S.abcOpen = false; S.trialView = true; S.alertSent = false; save();
+  renderLeader(); document.getElementById('lc').scrollTop = 0;
+  toast('90일 과제를 시작했어요. 첫 2주는 Trial 기간입니다');
+}
+function lGrow(el){
+  TODAY = S.trialView ? 5 : 33;
+  if(S.habit && HMAP[S.habit]){ ensureHabitState(); S.trialView ? growTrial(el) : growPlan(el); } else growPick(el);
+}
+function growTrial(el){
+  const h = HMAP[S.habit], list = trialList(), p = patternOf(list), tv = S.days[TODAY-1];
+  const cnt = d => list.filter(e=>e.d===d).length;
+  el.innerHTML = `
+  <div class="card">
+    <div class="row"><span class="chip">Trial 기간 · ${TODAY}일째 / ${TRIAL_DAYS}일</span><button class="cap" style="color:var(--g);font-weight:700" onclick="S.habit=null;save();renderLeader()">행동 다시 고르기</button></div>
+    <div class="old" style="margin-top:10px">${h.old}</div>
+    <div class="nw" style="font-size:17px">→ ${h.title}</div>
+    <div class="meter" style="margin:10px 0 6px"><i style="width:${TODAY/TRIAL_DAYS*100}%"></i></div>
+    <p class="cap">Trial이 끝나면 내 기록으로 패턴을 정리하고, 15일째부터 새 행동을 연습합니다.</p>
+  </div>
+
+  <div class="card today">
+    <h4>오늘 할 일 · 관찰하고 기록하기</h4>
+    <p style="font-size:13px;color:#344054;margin:6px 0 0">이번 2주는 바꾸려고 애쓰지 않아도 됩니다. "${h.old}" 장면이 나오면 그때마다 바로 기록하세요. 무엇이 계기였는지(A), 무엇을 했는지(B), 그 결과 무엇이 따라왔는지(C)만 적으면 됩니다.</p>
+    ${tv==='n' ? `<div class="done-n">오늘은 해당 장면이 없었어요<button onclick="S.days[${TODAY-1}]=null;save();renderLeader()">기록 취소</button></div>`
+      : `<div class="tri big"><button class="s" onclick="S.abcOpen=true;save();renderLeader();setTimeout(()=>document.getElementById('abcForm').scrollIntoView({behavior:'smooth'}),50)">그 장면 기록하기</button><button class="n" onclick="markDay(${TODAY},'n')">오늘은 안 나왔어요</button></div>`}
+  </div>
+
+  ${S.abcOpen ? `<div class="card abcf" id="abcForm">
+    <div class="row"><h4>장면 기록 (ABC)</h4><button class="cap" onclick="S.abcOpen=false;save();renderLeader()">닫기</button></div>
+    <p class="cap" style="margin:2px 0 4px">판단하지 말고 있었던 그대로 적어 주세요. 이 기록이 모여 내 패턴이 됩니다.</p>
+    <label class="lab">언제</label><select id="abcS" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff"><option>오전</option><option selected>오후</option><option>저녁</option></select>
+    <label class="lab a">A · 무엇이 계기였나요?</label><textarea id="abcA" rows="2" placeholder="예: 오후 4시, 김 팀장이 고객 이슈를 보고하러 왔다"></textarea>
+    <label class="lab b">B · 무엇을 했나요?</label><textarea id="abcB" rows="2" placeholder="예: 설명을 다 듣기 전에 해법을 말했다"></textarea>
+    <label class="lab c">C · 그 결과 무엇이 따라왔나요? (곧바로 / 나중에)</label><textarea id="abcC" rows="2" placeholder="예: 바로 정리됐다 / 김 팀장은 다음에도 나를 기다렸다"></textarea>
+    <div class="tri" style="margin-top:12px"><button class="s" onclick="saveAbc()">기록 저장</button></div>
+  </div>` : ''}
+
+  <div class="sec-t">Trial ${TRIAL_DAYS}일 기록 <span class="cap">장면 ${list.length}건</span></div>
+  <div class="card">
+    <div class="tstrip">${Array.from({length:TRIAL_DAYS},(_,i)=>i+1).map(d=>{ const n=cnt(d), v=S.days[d-1]; return `<i class="${d===TODAY?'now':''} ${d>TODAY?'fu':''} ${n?'has':''}">${d>TODAY?'':(n?n:(v==='n'?'–':(d===TODAY?'오늘':'0')))}</i>`; }).join('')}</div>
+    <p class="cap" style="margin-top:8px">숫자는 그날 기록한 장면 수입니다.</p>
+  </div>
+
+  <div class="card locked-pat">
+    <h4>내 패턴은 ${TRIAL_DAYS-TODAY}일 뒤에 정리돼요</h4>
+    <p>Trial이 끝나면 가장 잦은 계기, 그때의 행동, 그 행동을 강화하는 보상이 내 기록만으로 정리됩니다.</p>
+    ${p.A.length?`<div class="hint" style="margin-top:8px">지금까지 가장 많이 나온 계기: <b>${esc(p.A[0][0])}</b> (${p.A[0][1]}건)</div>`:''}
+  </div>
+
+  <div class="sec-t">내가 쓴 장면</div>
+  ${list.map(e=>`<div class="card abcl"><span class="cap">${e.d}일째 · ${e.slot||''}</span>
+    <div><b class="ta">A</b>${esc(e.a)}</div><div><b class="tb">B</b>${esc(e.b)}</div><div><b class="tc">C</b>${esc(e.c)}</div></div>`).join('')}
+
+  <button class="btn ghost" onclick="setTrialView(false)">데모: Trial 끝난 뒤 화면 보기 (33일째) ›</button>`;
+}
+</script>
