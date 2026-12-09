@@ -5,6 +5,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 model: opus
 skills:
   - lc-hr-saas-ux
+  - lc-watson-tharp-method
   - design-critique
   - accessibility-review
   - ux-copy
