@@ -33,16 +33,22 @@ GitHub에 이미 넣으신 `ANTHROPIC_API_KEY` secret은 Vercel이 읽을 수 �
 
 ## 3. 제가(Claude) 할 일
 
-수민님 단계 전에 (다른 에이전트가 `app/`을 고치는 중이라, 그 작업이 끝난 뒤 한 번에 넣습니다)
+수민님 단계 전에 (2026-12-09 완료, 브랜치 `claude/project-thread-imjnti`, PR #2에 포함)
 
-| 바꿀 것 | 왜 |
+| 바꾼 것 | 왜 |
 |---|---|
-| `app/vercel.json` 새로 만들기: `"regions": ["icn1"]` | 앱 실행 위치를 서울로(기본은 미국 워싱턴). Hobby는 1개 리전까지 가능 |
-| `app/package.json`에 `vercel-build` 스크립트 추가 → 운영 배포(`VERCEL_ENV=production`)일 때만 `prisma migrate deploy` 후 `next build` | Vercel은 `vercel-build`가 있으면 그것으로 빌드합니다. DB 표를 배포 때 자동으로 만들고, 미리보기 배포는 운영 DB를 건드리지 않게 |
-| DB 주소 이름 맞추기: 마이그레이션은 `POSTGRES_URL_NON_POOLING`, 앱 실행은 `POSTGRES_PRISMA_URL`(+`pgbouncer=true&connection_limit=1`), `DATABASE_URL`이 있으면 그것을 우선(`lib/db.ts`, 빌드 스크립트) | Supabase 연결이 넣어 주는 변수 이름이 `DATABASE_URL`이 아니어서. 자동 주소를 Prisma에 그대로 쓰면 실패한 사례가 있어 붙일 값을 코드에서 보탭니다 |
-| `appUrl()`이 `APP_URL`이 없으면 `VERCEL_PROJECT_PRODUCTION_URL`을 쓰게(`lib/mail.ts`) | 수민님이 주소를 미리 알아내 `APP_URL`로 넣는 단계를 없앰. 초대 링크가 올바른 주소로 만들어짐 |
-| `.env.example`, `app/README.md` 배포 절 갱신 | 위 변수 설명 |
-| 로컬에서 `tsc`, `build`, `e2e` 통과 확인 → PR 만들기 | CLAUDE.md 규칙 |
+| `app/vercel.json`: `"regions": ["icn1"]`, `"buildCommand": "npm run vercel-build"` | 앱 실행 위치를 서울로(기본은 미국 워싱턴, Hobby는 1개 리전까지). Next.js 프로젝트는 기본으로 `build` 스크립트를 쓰므로 빌드 명령을 직접 지정 |
+| `app/package.json` `vercel-build` → `app/deploy/vercel-build.mjs`: `prisma generate` → 운영 배포(`VERCEL_ENV=production`)일 때만 `prisma migrate deploy` → `next build` | DB 표를 배포 때 자동으로 만들고, 미리보기 배포는 운영 DB를 건드리지 않음. 로컬 `npm run build`는 그대로 |
+| `app/src/lib/db-url.mjs`(새 파일)를 앱(`lib/db.ts`)과 빌드가 함께 씀. 앱: `POSTGRES_PRISMA_URL`(코드가 `pgbouncer=true&connection_limit=1`을 보탬) → 없으면 `DATABASE_URL`. 마이그레이션: `POSTGRES_URL_NON_POOLING` → `DIRECT_URL` → `DATABASE_URL`. `schema.prisma`는 `url = env("DATABASE_URL")` 그대로(빌드가 고른 주소를 넘김) | Supabase 연결이 넣는 이름이 `DATABASE_URL`이 아니고, 자동 주소에 `pgbouncer=true`가 없어 Prisma가 실패한 사례가 있음. 로컬은 `DATABASE_URL` 하나로 그대로 동작. 6절 B(직접 가입)의 `DATABASE_URL`+`DIRECT_URL`도 받음 |
+| `appUrl()`(`lib/mail.ts`): `APP_URL` → `https://` + `VERCEL_PROJECT_PRODUCTION_URL` → `VERCEL_URL` → `http://localhost:3000` | `APP_URL`을 넣는 단계를 없앰. 초대 링크가 운영 주소로 만들어짐 |
+| `app/.env.example`, `app/README.md` 배포 절 | 위 변수 설명 |
+
+확인: `tsc`, `build` 통과. Supabase 연결 방식 흉내(`DATABASE_URL`을 틀린 값으로, `POSTGRES_PRISMA_URL`·`POSTGRES_URL_NON_POOLING`만 실제 값으로 두고 `VERCEL_ENV=production npm run vercel-build` → 서버 실행 → e2e)에서 e2e 64개 통과, 평소 방식(`DATABASE_URL`)으로도 64개 통과.
+
+근거(2026-12-09 확인)
+- Supabase 공식 문서: Vercel Marketplace 연결이 넣는 변수는 `POSTGRES_URL`, `POSTGRES_PRISMA_URL`, `POSTGRES_URL_NON_POOLING`, `POSTGRES_USER`, `POSTGRES_HOST`, `POSTGRES_POOLER_HOST`, `POSTGRES_PASSWORD`, `POSTGRES_DATABASE`, `SUPABASE_*` 등 15개. Prisma용은 트랜잭션 풀러(6543)에 `pgbouncer=true`를 붙인 형태라고 안내.
+- Vercel 커뮤니티 사례: 자동으로 들어온 `POSTGRES_PRISMA_URL`이 `?sslmode=require&supa=base-pooler.x`로 끝나 `pgbouncer=true`가 없었고 Prisma 연결이 실패. 변수는 연결이 관리해 직접 고칠 수 없음 → 코드에서 보탬.
+- Prisma 문서: Supabase 트랜잭션 풀러에는 `pgbouncer=true`, 서버리스에는 `connection_limit=1`부터 시작 권장.
 
 수민님 단계 뒤
 - GitHub에 Vercel이 남기는 배포 상태를 `gh api`로 읽어 성공·실패와 주소를 확인합니다(이 세션은 GitHub Actions 경로는 막혀 있지만 커밋 상태·배포 기록은 읽을 수 있습니다).
@@ -51,16 +57,16 @@ GitHub에 이미 넣으신 `ANTHROPIC_API_KEY` secret은 Vercel이 읽을 수 �
 
 ## 4. 수민님이 할 일 (8단계, 약 30분)
 
-비밀값(키)은 **Vercel 입력칸에만** 붙여 넣고, 채팅에는 절대 붙이지 않습니다. 이 저장소는 공개(public)라서 채팅·파일·로그에 남은 값은 누구나 볼 수 있다고 생각해 주세요.
+비밀값(키)은 **Vercel 입력칸에만** 붙여 넣고, 채팅에는 절대 붙이지 않습니다. 이 저장소는 공개(public)라서 채팅·파일·로그에 남은 값은 누구나 볼 수 있다고 생각해 주세요. `APP_URL`, DB 주소는 넣지 않으셔도 됩니다(코드가 알아서 찾음).
 
 | # | 열 링크 | 누를 것 · 넣을 값 | 시간 |
 |---|---|---|---|
-| 1 | 제가 채팅에 드리는 PR 링크 | 초록 **Merge pull request** → **Confirm merge**. (배포 설정이 main에 들어가야 Vercel이 씁니다) | 1분 |
-| 2 | https://vercel.com/signup | **Hobby** 선택 → 이름 입력 → **Continue with GitHub** → GitHub 화면에서 **Authorize Vercel** | 3분 |
+| 1 | https://vercel.com/signup | (안내드린 대로) **Hobby** → 이름 → **Continue with GitHub** → **Authorize Vercel**. 이미 하셨으면 건너뜀 | 3분 |
+| 2 | https://github.com/hrsoominlee/Leader-Compass/pull/2 | 제가 "올렸습니다"라고 말씀드린 뒤에 열어 맨 아래 초록 **Merge pull request** → **Confirm merge**. (앱과 배포 설정이 main에 들어가야 Vercel이 씁니다) | 1분 |
 | 3 | https://vercel.com/marketplace/supabase | **Install** → 요금제 **Free** → 이름 `leader-compass-db` → 지역(Region)에서 **Seoul**(Northeast Asia, `ap-northeast-2`) → **Create**. Seoul이 목록에 없으면 멈추고 저에게 알려 주세요(6절 B로 바꿈) | 5분 |
 | 4 | https://platform.claude.com/keys/api-keys | **Create key** → 이름 `leader-compass-vercel` → 만들기 → 보이는 `sk-ant-…` 값을 **Copy**(이 창은 닫지 말고 5번으로). 이미 보관해 둔 키가 있으면 그 값을 써도 됩니다 | 2분 |
-| 5 | https://vercel.com/new | 목록에서 `Leader-Compass` 옆 **Import** → **Root Directory** 옆 **Edit** → `app` 선택 → **Continue** → **Environment Variables** 펼치기 → Key 칸에 `ANTHROPIC_API_KEY`, Value 칸에 4번에서 복사한 값 붙여넣기 → **Deploy**. 첫 배포는 DB가 아직 안 붙어 실패할 수 있습니다. 괜찮습니다 | 5분 |
-| 6 | 방금 만든 프로젝트 화면 위쪽 **Storage** 탭 | **Connect Database** → `leader-compass-db` 선택 → **Connect**(환경은 기본값 그대로) → 위쪽 **Deployments** 탭 → 맨 위 줄 오른쪽 **⋯** → **Redeploy** → **Redeploy** | 5분 |
+| 5 | https://vercel.com/new | 목록에서 `Leader-Compass` 옆 **Import** → **Root Directory** 옆 **Edit** → `app` 선택 → **Continue** → **Environment Variables** 펼치기 → Key 칸에 `ANTHROPIC_API_KEY`, Value 칸에 4번에서 복사한 값 붙여넣기 → **Deploy**. 첫 배포는 DB가 아직 안 붙어 "DB 주소가 없습니다"로 실패합니다. 정상입니다 | 5분 |
+| 6 | 방금 만든 프로젝트 화면 위쪽 **Storage** 탭 | **Connect Database** → `leader-compass-db` 선택 → **Connect**(환경 체크와 이름 앞붙임(prefix) 칸은 기본값 그대로) → 위쪽 **Deployments** 탭 → 맨 위 줄 오른쪽 **⋯** → **Redeploy** → **Redeploy** | 5분 |
 | 7 | 프로젝트 **Overview** 탭 | 2~3분 뒤 "Ready"가 되면 **Domains** 아래 주소(`https://leader-compass-….vercel.app`)를 눌러 열기. 이 주소는 채팅에 붙여 주셔도 됩니다(비밀값 아님) | 2분 |
 | 8 | `<주소>/signup` | 5절대로 시험 계정 만들기 | 7분 |
 
@@ -145,6 +151,9 @@ GitHub에 이미 넣으신 `ANTHROPIC_API_KEY` secret은 Vercel이 읽을 수 �
 - Vercel Marketplace 저장소(생성 시 리전 선택, 환경변수 자동 주입): https://vercel.com/docs/marketplace-storage
 - Vercel Marketplace Supabase: https://vercel.com/marketplace/supabase , https://supabase.com/docs/guides/integrations/vercel-marketplace
 - 자동 주입 주소와 Prisma 문제 사례: https://community.vercel.com/t/supabase-integration-env-variables-are-not-correct-using-prisma/4097
+- Supabase가 넣는 변수 목록(15개): https://supabase.com/docs/guides/integrations/vercel-marketplace
+- Vercel 시스템 환경변수(`VERCEL_ENV`, `VERCEL_URL`, `VERCEL_PROJECT_PRODUCTION_URL`): https://vercel.com/docs/environment-variables/system-environment-variables
+- Vercel 빌드 명령(Next.js는 `build` 스크립트, `vercel.json`의 `buildCommand`로 바꿈): https://vercel.com/docs/builds/configure-a-build
 - Supabase 요금(Free 500MB, 백업 없음, Pro $25): https://supabase.com/pricing
 - Supabase 일시정지: https://supabase.com/docs/guides/platform/free-project-pausing
 - Supabase 접속 방식(풀러 IPv4, 서버리스는 transaction pooler): https://supabase.com/docs/guides/database/connecting/connecting-to-postgres

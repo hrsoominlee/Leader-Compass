@@ -3,6 +3,9 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// 주소는 DATABASE_URL 하나로 받는다. Vercel(Supabase 연결)에서는 POSTGRES_PRISMA_URL·POSTGRES_URL_NON_POOLING을
+// src/lib/db-url.mjs가 골라 넘긴다(앱: lib/db.ts의 datasourceUrl, 마이그레이션: deploy/vercel-build.mjs).
+// directUrl을 두지 않는 이유: 로컬에서 DIRECT_URL 없이도 `prisma migrate deploy`가 그대로 되게 하려고.
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")

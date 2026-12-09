@@ -1,6 +1,10 @@
 import { db } from "./db";
 
-export const appUrl = () => (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
+// 링크에 쓰는 주소. APP_URL이 없으면 Vercel이 넣어 주는 운영 주소(없으면 이 배포 주소)를 쓴다.
+export const appUrl = () => {
+  const v = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  return (process.env.APP_URL || (v ? `https://${v}` : "http://localhost:3000")).replace(/\/$/, "");
+};
 
 export const mailReady = () => !!process.env.RESEND_API_KEY;
 // 팀원 안내 메일의 익명 문구. 메일이 연결되지 않으면 팀원 링크가 HR 발송함에 남으므로 "HR도 알 수 없다"고 약속하지 않는다.

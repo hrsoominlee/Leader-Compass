@@ -9,7 +9,8 @@
     "lint": "eslint",
     "postinstall": "prisma generate",
     "e2e": "node e2e/flow.mjs",
-    "db:migrate": "prisma migrate deploy"
+    "db:migrate": "prisma migrate deploy",
+    "vercel-build": "node deploy/vercel-build.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

@@ -34,6 +34,11 @@ npm run build && npm start
 npm run e2e            # 처음부터 끝까지 자동 확인(Playwright)
 ```
 
-## 배포(예정)
+## 배포(Vercel + Supabase 서울)
 
-Vercel(앱) + Supabase 서울 리전(PostgreSQL) + Anthropic API + Resend(메일). 필요한 환경변수는 `.env.example`에 있습니다.
+절차와 수민님 단계: `docs/deploy/2026-12-09-deploy-plan.md`.
+
+- Vercel 프로젝트 Root Directory는 `app`. `vercel.json`이 함수 실행 위치를 서울(`icn1`)로, 빌드 명령을 `npm run vercel-build`로 정합니다.
+- `vercel-build`(`deploy/vercel-build.mjs`): `prisma generate` → 운영 배포(`VERCEL_ENV=production`)일 때만 `prisma migrate deploy` → `next build`. 미리보기 배포는 DB 표를 바꾸지 않습니다.
+- DB 주소(`src/lib/db-url.mjs`): 앱은 `POSTGRES_PRISMA_URL`(없으면 `DATABASE_URL`), 마이그레이션은 `POSTGRES_URL_NON_POOLING` → `DIRECT_URL` → `DATABASE_URL` 순. Supabase 연결이 앞의 두 이름을 자동으로 넣고, 풀러 주소에는 코드가 `pgbouncer=true&connection_limit=1`을 보탭니다.
+- 직접 넣을 환경변수: `ANTHROPIC_API_KEY`. `APP_URL`은 비워 두면 Vercel 운영 주소를 씁니다. 메일(`RESEND_API_KEY`, `MAIL_FROM`)은 선택.
