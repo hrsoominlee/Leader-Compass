@@ -35,6 +35,15 @@ claude.ai 아티팩트로 공개되어 있다.
 - 다시 올릴 때: `publish_files`로 `leadership-coach-demo.html`을 `index.html`로 올린다. `shared_live: "public"`, `artifact_title`을 함께 넘기고, `base_version`은 `get_artifact`로 확인한다.
 - 아티팩트 도구가 없는 환경이면 빌드와 커밋까지만 하고, 배포는 아티팩트 도구가 있는 세션에서 한다.
 
+## 시나리오 B (독자 사업) 데모
+
+Korn Ferry 진단 대신 세 가지 입력을 함께 쓰는 버전. 리더 앱과 HR 관리자 웹이 같은 화면에 있다.
+
+- 빌드: `sh build-b.sh` → `leader-compass-b.html`. A 조각(`parts/p1`, `p3`~`p4`)을 재사용하고, `parts/p2` 대신 `parts-b/b2.html`(데이터·상태), 마지막에 `parts-b/b5.html`(리더 앱·HR 웹 덮어쓰기)을 붙인다.
+- HR 버튼 세 개(모두 함께 사용 가능): "진단 결과 불러오기"(회사 자체 진단 파일 → AI가 항목을 공통 6영역에 맞춤 → HR 확인), "AI로 맞춤 문항 만들기"(JD + 회사 요건 → AI 문항 → HR 검토 필수), "문항 직접 만들어 보내기"(문항 은행 + 직접 작성).
+- 설문은 HR이 배포하면 리더 앱 홈에 "응답 요청"이 뜨고, 팀원 응답 3명 이상일 때만 결과가 열린다. 결과가 둘 이상이면 리더 앱은 영역별로 합친 "종합"을 기본으로 보여 준다(`prof()`).
+- 상태 키 `lc_b_v1`. 작업 기록과 다음 할 일: `docs/work/2026-12-09-scenario-b.md`.
+
 ## 다음 작업 후보
 
 1. 진단 무관 입력: 결과지(PDF·엑셀) 업로드 → AI 요약(강점, 개발 영역, 리스크) → HR 확인
