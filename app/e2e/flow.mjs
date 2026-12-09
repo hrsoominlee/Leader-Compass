@@ -39,6 +39,7 @@ writeFileSync(`${SHOTS}/diag.csv`, "﻿" + csv);
 await p.goto(`${BASE}/hr/import`);
 await p.fill("#title", "2026 리더십 역량 진단");
 await p.setInputFiles("#file", `${SHOTS}/diag.csv`);
+ok((await p.textContent(".policy")).includes("육성 전용") && (await p.$$(".policy")).length >= 2, "진단 결과 불러오기·결과지 올리기 카드에 육성 전용 안내");
 await p.click("text=올리고 AI로 정리하기"); await p.waitForURL(/\/hr\/import\/.+/);
 await shot(p, "03-import-review");
 await p.click("text=확인했어요. 리더에게 반영"); await p.waitForSelector(".okbox");
@@ -92,8 +93,27 @@ lp.on("pageerror", (e) => errs.push(e.message));
 const kimInvite = links.filter((l) => l.includes("/invite/")).pop();
 await lp.goto(local(kimInvite));
 await lp.fill("#password", "leaderpass1"); await lp.click("button:has-text('시작하기')"); await lp.waitForURL("**/me");
-await lp.click("text=확인했어요, 시작하기");
+{
+  const c = await lp.textContent("body");
+  ok(c.includes("Anthropic") && c.includes("국외 이전") && c.includes("지금 연습 중인 행동 이름") && c.includes("HR에 공유되지 않습니다") && c.includes("동의 철회"), "동의 화면: 수집 항목·AI·국외 이전·HR이 보는 것·철회 방법");
+  ok(await lp.isVisible("text=동의하지 않고 나가기"), "동의 화면: 동의하지 않음 버튼");
+}
+await lp.click("text=동의하고 시작하기");
 await lp.waitForSelector("text=지금 응답하기");
+{
+  const bar = lp.locator("#policy");
+  ok((await bar.locator("summary").textContent()).includes("육성 전용 · 코칭 대화는 HR에 공유되지 않습니다") && !(await lp.isVisible("#policy .full")), "리더 앱 상단 정책 한 줄");
+  // 글자 대비 4.5:1 이상
+  const ratio = await bar.locator("summary span").first().evaluate((el) => {
+    const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const a = lum(rgb(getComputedStyle(el).color)), b2 = lum(rgb(getComputedStyle(el.closest("details")).backgroundColor));
+    return (Math.max(a, b2) + 0.05) / (Math.min(a, b2) + 0.05);
+  });
+  await bar.locator("summary").click();
+  ok(ratio >= 4.5 && (await lp.isVisible("#policy .full >> text=국외 이전")), `정책 줄 대비 ${ratio.toFixed(1)}:1, 누르면 동의 안내 전체`);
+  await bar.locator("summary").click();
+}
 ok(true, "리더 홈에 응답 요청 표시");
 await shot(lp, "07-leader-home");
 await lp.click("text=지금 응답하기"); await lp.waitForURL("**/me/survey/**");
@@ -121,6 +141,15 @@ await p.fill("#s", "목표를 높게 잡고 밀어붙이는 편"); await p.fill(
 await p.click("text=확인했어요. 리더에게 보이기"); await p.waitForSelector("text=이제 리더 앱에 보입니다");
 ok(await p.isVisible("text=확인됨 · 리더 앱에 보임"), "결과지(호건) 올리기 → HR 확인");
 await shot(p, "11-hr-diag-review");
+// 진단 지우기: 화면 안 확인 단계를 거쳐야 지워짐
+await p.goto(`${BASE}/hr/leaders`); await p.click("text=김도윤"); await p.waitForURL(/\/hr\/leaders\/.+/);
+ok((await p.textContent(".policy")).includes("육성 전용") && (await p.textContent(".policy")).includes("팀원 코멘트는 리더 본인 앱에서만"), "리더 상세에 육성 전용 안내 항상 표시");
+await p.fill("#dn", "삭제 시험"); await p.click("text=올리고 요약 확인하기"); await p.waitForURL(/\/hr\/diagnostics\/.+/);
+ok(!(await p.isVisible("button:has-text('지우기')")), "진단 지우기: 처음엔 확인 버튼이 숨어 있음");
+await p.click("#delete-diag summary");
+ok(await p.isVisible("text=되돌릴 수 없습니다"), "진단 지우기: 리더 이름·진단 이름과 되돌릴 수 없음 안내");
+await p.click("#delete-diag button:has-text('지우기')"); await p.waitForSelector("text=진단을 지웠습니다");
+ok(!(await p.isVisible("text=삭제 시험")), "진단 지우기 확인 후 삭제");
 
 // 리더: 받은 진단 목록(엑셀 일괄 + 앱 설문 + 호건) 3개, 진단 문의
 await lp.goto(`${BASE}/me`);
@@ -139,10 +168,23 @@ await lp.goto(`${BASE}/me/grow`); await lp.click("button:has-text('이 행동으
 await lp.click("button:has-text('했어요') >> nth=0"); await lp.waitForSelector("text=오늘 기록");
 ok(true, "성장 계획 시작과 오늘 기록");
 await shot(lp, "09-leader-grow");
+ok(!(await lp.isVisible("button:has-text('행동 바꾸기')")), "다른 행동으로 바꾸기: 확인 전엔 바꾸기 버튼 숨김");
+await lp.click("#change-habit summary");
+ok(await lp.isVisible("text=기록 1일"), "다른 행동으로 바꾸기: N일째·기록 일수 확인 단계");
+await lp.click("#change-habit >> text=계속하기"); await lp.waitForSelector("text=오늘 어땠나요?");
+ok(!(await lp.isVisible("button:has-text('이 행동으로 시작')")), "계속하기: 지금 행동 유지");
+await lp.goto(`${BASE}/me`);
+const todayCard = lp.locator("#today");
+ok((await todayCard.textContent()).includes("오늘 기록: 했어요") && (await lp.$eval("#today", (el) => el === el.parentElement.querySelector(".card"))), "리더 홈 맨 위 오늘의 행동 카드(기록 상태)");
+await todayCard.locator("button:has-text('못 했어요')").click(); await lp.waitForSelector("#today >> text=오늘 기록: 못 했어요");
+ok(await lp.isVisible("#today button[aria-pressed=true]:has-text('못 했어요')"), "홈에서 바로 기록(못 했어요)");
+await lp.goto(`${BASE}/me/grow`); ok(await lp.isVisible("text=오늘 기록: 못 했어요"), "홈 기록이 성장 계획에 반영");
 await lp.goto(`${BASE}/me/coach`); await lp.fill("input[type=text][name=q]", "팀장이 보고할 때 자꾸 답을 먼저 주게 돼요"); await lp.click("button:has-text('보내기')");
 await lp.waitForSelector(".m.bot >> nth=1", { timeout: 90000 });
 ok(true, "AI 코칭 답변 저장");
 await shot(lp, "10-leader-coach");
+{ const h = await lp.$eval(".m.mine", (el) => el.getBoundingClientRect().height); ok(h < 200, `내 말풍선 높이 ${Math.round(h)}px(화면 높이만큼 늘어나지 않음)`); }
+await lp.screenshot({ path: `${SHOTS}/16-leader-coach.png` });
 
 // HR 성과 리포트: 참여율, 설문 응답률, 리더 3명 미만이라 성공률 가림, 기록 메모 비노출
 await lp.goto(`${BASE}/me/grow`); await lp.fill("textarea[name=note]", `비공개메모-${id}`); await lp.click("button:has-text('했어요') >> nth=0"); await lp.waitForSelector("text=오늘 기록: 했어요");
@@ -161,12 +203,22 @@ ok((await kimPulse.locator("textarea").inputValue()).includes(`m01-${id}@example
 await kimPulse.locator("textarea").fill([1, 2, 3].map((k) => `pulse${k}-${id}@example.com`).join("\n"));
 await kimPulse.locator("button:has-text('저장하고 시작')").click(); await p.waitForSelector("text=팀 펄스를 시작했습니다");
 ok((await p.textContent(".okbox")).includes("팀원 3명에게"), "팀 펄스 시작, 1회차 3명 발송");
+{
+  const card = p.locator("form[data-leader='김도윤']");
+  const t = await card.textContent();
+  ok(t.includes("1회차 진행 중") && t.includes("응답 0 / 3명") && t.includes("다음 회차까지 14일") && !(await card.locator("button:has-text('회차 보내기')").isVisible()), "HR 팀 펄스: 진행 중이면 보내기 대신 회차 상태, 보내기 버튼 숨김");
+  await card.locator("details[data-confirm=stop] summary").click();
+  ok(await card.locator("text=다음 회차가 가지 않습니다").isVisible(), "중지: 화면 안 확인 단계");
+  await card.locator("details[data-confirm=stop] summary").click();
+}
 await p.goto(`${BASE}/hr/outbox`);
 const pulseLinks = (await p.$$eval("tbody tr", (trs) => trs.map((tr) => tr.querySelector(".copy")?.textContent || ""))).filter((l) => l.includes("/p/"));
 ok(pulseLinks.length === 3, `팀 펄스 링크 ${pulseLinks.length}개 발송함에 기록`);
 ok((await p.textContent("tbody")).includes("김도윤님 팀 펄스를 시작합니다"), "팀 펄스 시작 시 리더에게 알림 메일");
 await lp.goto(`${BASE}/me`);
 ok(await lp.isVisible("text=아직 열린 회차가 없어요"), "응답 전: 리더 앱 팀 펄스 가림");
+{ const n = await lp.textContent("#pulse-notice"); ok(n.includes("팀원 3명") && n.includes("1회차") && n.includes("예정") && !n.includes("@"), "리더 홈 팀 펄스 진행 안내(팀원 수·다음 회차, 이메일 없음)"); }
+await lp.screenshot({ path: `${SHOTS}/15-leader-home.png`, fullPage: true });
 for (const [k, link] of pulseLinks.entries()) {
   await rp.goto(local(link));
   for (const g of await rp.$$(".likert")) await (await g.$$("label"))[3 + (k % 2)].click(); // 4, 5, 4점
@@ -180,11 +232,18 @@ await lp.locator("#pulse").scrollIntoViewIfNeeded(); await shot(lp, "13-leader-p
 await p.goto(`${BASE}/hr/pulse`);
 const hrPulse = await p.locator("form[data-leader='김도윤']").textContent();
 ok(hrPulse.includes("응답 3 / 3명") && !hrPulse.includes("4.3"), "HR 팀 펄스: 응답 수만 보이고 점수 비노출");
-await p.locator("form[data-leader='김도윤'] button:has-text('이번 회차 보내기')").click(); await p.waitForSelector("text=2회차를 팀원 3명에게");
-ok(true, "이번 회차 보내기(2회차)");
+ok(hrPulse.includes("1회차 끝남") && hrPulse.includes("다음 회차까지"), "HR 팀 펄스: 응답이 다 모이면 회차 끝남 표시");
+await shot(p, "17-hr-pulse");
+await p.locator("form[data-leader='김도윤'] details[data-confirm=send] summary").click();
+await p.locator("form[data-leader='김도윤'] button:has-text('2회차 보내기')").click(); await p.waitForSelector("text=2회차를 팀원 3명에게");
+ok(true, "확인 단계 거쳐 다음 회차 보내기(2회차)");
 await shot(p, "14-hr-pulse");
 await lp.goto(`${BASE}/me`);
 ok((await lp.textContent("#pulse")).includes("가린 회차 1개"), "응답 전 2회차는 리더 앱에서 가림");
+await p.goto(`${BASE}/hr/pulse`);
+await p.locator("form[data-leader='김도윤'] details[data-confirm=stop] summary").click();
+await p.locator("form[data-leader='김도윤'] button:has-text('멈추기')").click(); await p.waitForSelector("text=팀 펄스를 멈췄습니다");
+await lp.goto(`${BASE}/me`); ok(await lp.isVisible("text=HR이 팀 펄스를 멈췄습니다"), "중지 확인 → 리더 홈에 멈춤 안내");
 await p.goto(`${BASE}/hr/report`);
 ok((await p.textContent("main")).includes("리더 3명 이상이 시작 무렵과 90일 무렵 회차를 모두 채우면 열립니다"), "성과 리포트 90일 전후 팀 펄스: 리더 3명 미만 가림");
 
@@ -202,8 +261,9 @@ ok(!(await p.isVisible("text=코칭 대화 보기")), "대화 기록 정책 꺼�
 // 동의 문구 버전: 대화 기록 정책이 바뀌면 리더에게 다시 동의를 받음
 await p.goto(`${BASE}/hr/settings`); await p.check("input[name=chatLogging]"); await p.click("button:has-text('저장')"); await p.waitForSelector("text=다시 동의합니다");
 await lp.goto(`${BASE}/me`);
-ok((await lp.isVisible("text=확인했어요, 시작하기")) && (await lp.textContent("body")).includes("HR이 볼 수 있게 기록"), "대화 기록 정책 변경 → 리더 재동의 화면");
-await lp.click("text=확인했어요, 시작하기"); await lp.waitForSelector("#pulse");
+ok((await lp.isVisible("text=동의하고 시작하기")) && (await lp.textContent("body")).includes("HR이 볼 수 있게 기록"), "대화 기록 정책 변경 → 리더 재동의 화면");
+await lp.click("text=동의하고 시작하기"); await lp.waitForSelector("#pulse");
+ok((await lp.textContent("#policy summary")).includes("코칭 대화가 HR에 기록됩니다"), "기록 정책 켜짐: 상단 정책 줄에 표시");
 await p.goto(`${BASE}/hr/settings`); await p.uncheck("input[name=chatLogging]"); await p.click("button:has-text('저장')"); await p.waitForSelector("text=다시 동의합니다");
 
 // 로그인 잠금: 5번 틀리면 잠김

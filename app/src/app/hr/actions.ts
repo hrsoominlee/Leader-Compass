@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { Source } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireHR, token } from "@/lib/auth";
-import { appUrl, queueMail } from "@/lib/mail";
+import { anonLine, appUrl, queueMail } from "@/lib/mail";
 import { aiMapping, guessMapping, parseFile, scaleOf, type Mapping, type Row } from "@/lib/importer";
 import { BANK, closeAndAggregate, generateQuestions } from "@/lib/survey";
 import { DIMS, isDim } from "@/lib/dims";
@@ -261,7 +261,7 @@ export async function saveTargets(f: FormData) {
 
 async function mailRater(orgId: string, orgName: string, leaderName: string, to: string, t: string) {
   await queueMail(orgId, to, `[${orgName}] ${leaderName}님 리더십 설문 (약 3분)`,
-    `${leaderName}님의 리더십 성장을 돕기 위한 설문입니다. 답변은 ${"3명 이상"} 모였을 때만 합쳐서 보여 주고, 누가 어떻게 답했는지는 리더와 HR 모두 알 수 없습니다. 결과는 육성에만 쓰고 평가에 쓰지 않습니다.`,
+    `${leaderName}님의 리더십 성장을 돕기 위한 설문입니다. 답변은 ${"3명 이상"} 모였을 때만 합쳐서 보여 줍니다. ${anonLine()} 결과는 육성에만 쓰고 평가에 쓰지 않습니다.`,
     `${appUrl()}/r/${t}`);
 }
 

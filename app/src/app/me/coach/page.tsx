@@ -18,7 +18,7 @@ export default async function Coach() {
       <div className="msgs" style={{ marginBottom: 14 }}>
         <div className="m bot">{u.name}님, 안녕하세요. 받은 진단{u.org.useJd && u.jd ? "와 현재 역할" : ""}을 바탕으로 답해 드려요. 무엇이든 물어보세요.</div>
         {msgs.map((m) => {
-          if (m.role === "me") return <div key={m.id} className="m me">{m.text}</div>;
+          if (m.role === "me") return <div key={m.id} className="m mine">{m.text}</div>;
           const mm = m.text.match(/\n?근거:\s*(.+)\s*$/);
           const body = mm ? m.text.slice(0, mm.index).trim() : m.text;
           const ev = mm ? mm[1].split(/[,·]/).map((x) => x.trim()).filter((x) => x && x !== "없음") : [];

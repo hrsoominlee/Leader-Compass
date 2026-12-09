@@ -17,6 +17,7 @@ export default async function ImportPage({ searchParams }: { searchParams: SP })
       <h1>진단 결과 불러오기</h1>
       <p className="sub">리더가 이미 받은 진단이 있으면 무엇이든 넣을 수 있습니다. 한 리더에게 진단이 여러 개 쌓이면, 리더 앱이 진단 사이를 이어서 해석합니다.</p>
       <Flash {...sp} />
+      <p className="policy" style={{ marginBottom: 14 }}><b>육성 전용:</b> 올린 결과는 리더 성장 코칭에만 씁니다. 평가·보상·승진 판단에 쓰지 않습니다.</p>
       {review.length > 0 && (
         <div className="card" style={{ border: "1.5px solid #F2C94C" }}>
           <h3>확인을 기다리는 결과지 {review.length}건</h3>

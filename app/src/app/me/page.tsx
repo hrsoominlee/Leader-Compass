@@ -3,18 +3,22 @@ import { requireLeader } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { confirmedDiags } from "@/lib/diagnostics";
 import { Flash, type SP } from "@/components/Flash";
-import { askHR } from "./actions";
-import { leaderPulse, PULSE_QUESTIONS, PULSE_SHORT } from "@/lib/pulse";
+import { askHR, logHabit } from "./actions";
+import { leaderPulse, leaderPulseNotice, PULSE_QUESTIONS, PULSE_SHORT } from "@/lib/pulse";
+import { LogButtons, LOG_LABEL } from "@/components/LogButtons";
 
 export default async function MeHome({ searchParams }: { searchParams: SP }) {
   const u = await requireLeader(); const sp = await searchParams;
-  const [todo, ds, habit, asks, pulse] = await Promise.all([
+  const [todo, ds, habit, asks, pulse, notice] = await Promise.all([
     db.surveyTarget.findMany({ where: { leaderId: u.id, selfDoneAt: null, survey: { status: "LIVE" } }, include: { survey: { include: { _count: { select: { questions: true } } } } } }),
     confirmedDiags(u.id),
-    db.habit.findFirst({ where: { leaderId: u.id, active: true } }),
+    db.habit.findFirst({ where: { leaderId: u.id, active: true }, include: { logs: { orderBy: { day: "desc" }, take: 1 } } }),
     db.inquiry.findMany({ where: { leaderId: u.id }, orderBy: { createdAt: "desc" }, take: 3 }),
     leaderPulse(u.orgId, u.id),
+    leaderPulseNotice(u.orgId, u.id),
   ]);
+  const day = habit ? Math.floor((Date.now() - habit.startedAt.getTime()) / 864e5) + 1 : 0;
+  const todayLog = habit?.logs[0]?.day === day ? habit.logs[0] : null;
   const shown = pulse.rounds.filter((r) => r.open);
   const lastR = shown[shown.length - 1];
   const md = (d: Date) => { const k = new Date(d.getTime() + 9 * 36e5); return `${k.getUTCMonth() + 1}/${k.getUTCDate()}`; };
@@ -24,6 +28,15 @@ export default async function MeHome({ searchParams }: { searchParams: SP }) {
       <h1>{u.name}님, 안녕하세요</h1>
       <p className="sub" style={{ marginBottom: 14 }}>{u.title}</p>
       <Flash {...sp} />
+      {habit && (
+        <form action={logHabit} className="card" id="today" style={{ border: "1.5px solid var(--g)" }}>
+          <input type="hidden" name="id" value={habit.id} />
+          <div className="row"><span className="chip">오늘의 행동</span><span className="sub" style={{ fontSize: 13 }}>{Math.min(day, 90)}일째 / 90일</span></div>
+          <h3 style={{ margin: "8px 0 4px" }}>{habit.newB}</h3>
+          <p className="sub" style={{ fontSize: 13, marginBottom: 10 }}>{todayLog ? <>오늘 기록: <b>{LOG_LABEL[todayLog.status]}</b> · 바꾸려면 다시 누르세요.</> : "오늘은 어땠나요? 한 번만 누르면 기록됩니다."}</p>
+          <LogButtons today={todayLog?.status} />
+        </form>
+      )}
       {todo.map((t) => (
         <Link key={t.id} href={`/me/survey/${t.id}`} className="card" style={{ display: "block", textDecoration: "none", color: "inherit", border: "1.5px solid var(--g)" }}>
           <span className="chip">응답 요청 · HR</span>
@@ -63,10 +76,17 @@ export default async function MeHome({ searchParams }: { searchParams: SP }) {
           <Link href="/me/grow" className="btn gh sm" style={{ marginTop: 10 }}>성장 계획 보기</Link>
         </div>
       )}
-      {pulse.rounds.length > 0 && (
+      {(notice || pulse.rounds.length > 0) && (
         <div className="card" id="pulse">
-          <div className="row"><h3 style={{ margin: 0 }}>내 팀 펄스</h3><span className="mute">2주마다 · 팀원 {pulse.min}명 이상</span></div>
-          <p className="mute" style={{ marginTop: 6 }}>팀원이 느끼는 변화를 1~5점으로 합친 평균입니다. 누가 어떻게 답했는지는 보이지 않아요.</p>
+          <div className="row"><h3 style={{ margin: 0 }}>내 팀 펄스</h3>{notice?.on ? <span className="chip">진행 중</span> : <span className="chip gray">멈춤</span>}</div>
+          {notice && (
+            <div className="status" style={{ marginTop: 8 }} id="pulse-notice">
+              {notice.on ? <span>{notice.everyDays}일마다 팀원 {notice.teamSize}명에게 3문항이 갑니다.</span> : <span>HR이 팀 펄스를 멈췄습니다. 지난 결과는 남아 있어요.</span>}
+              {notice.last && <span>{notice.last.no}회차 {md(notice.last.sentAt)} 보냄</span>}
+              {notice.nextAt && <span>다음 회차 {notice.nextAt.getTime() <= Date.now() + 60e3 ? "곧" : `${md(notice.nextAt)} 예정`}</span>}
+            </div>
+          )}
+          <p className="sub" style={{ marginTop: 6, fontSize: 13 }}>팀원이 느끼는 변화를 1~5점으로 합친 평균입니다. 회차가 끝나고 팀원 {pulse.min}명 이상 답해야 열리고, 누가 어떻게 답했는지는 보이지 않아요.</p>
           {shown.length === 0 ? (
             <p className="note" style={{ marginTop: 8 }}>아직 열린 회차가 없어요. 회차가 끝나고 팀원 {pulse.min}명 이상이 답하면 열립니다.</p>
           ) : (

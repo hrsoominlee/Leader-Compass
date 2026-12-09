@@ -7,6 +7,7 @@ export function DiagUpload({ leaders, leaderId, back }: { leaders?: { id: string
     <form className="card" action={uploadDiagnostic}>
       <h3>결과지 올리기</h3>
       <p className="sub">진단 종류는 상관없습니다(호건, MBTI, 버크만, 콘페리, 사내 360 등). PDF를 올리면 AI가 강점·개발 영역·리스크로 요약하고, HR이 확인해야 리더에게 보입니다. 파일 없이 내용만 적어도 됩니다.</p>
+      <p className="policy" style={{ marginTop: 8 }}><b>육성 전용:</b> 결과는 리더 성장 코칭에만 쓰고 평가·보상·승진 판단에 쓰지 않습니다. 올린 결과지는 AI 요약을 위해 Anthropic(미국)으로 보내고, 원본 파일은 저장하지 않습니다.</p>
       <input type="hidden" name="back" value={back} />
       {leaderId ? <input type="hidden" name="leader" value={leaderId} /> : (
         <><label htmlFor="dl">리더</label>

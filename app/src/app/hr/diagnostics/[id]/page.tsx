@@ -33,7 +33,17 @@ export default async function DiagReview({ params, searchParams }: { params: Pro
           {!done && <button className="btn gh" formAction={saveDiagnostic}>임시 저장</button>}
         </div>
       </form>
-      <form action={deleteDiagnostic}><input type="hidden" name="id" value={d.id} /><button className="btn gh sm">이 진단 지우기</button></form>
+      {/* 지우기는 되돌릴 수 없으니 저장 버튼과 떨어진 오른쪽 아래에 두고, 화면 안에서 한 번 더 묻는다. */}
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <details className="confirm" id="delete-diag" style={{ maxWidth: 460 }}>
+          <summary className="btn danger sm" style={{ marginLeft: "auto" }}>이 진단 지우기</summary>
+          <form action={deleteDiagnostic} className="box danger">
+            <input type="hidden" name="id" value={d.id} />
+            <p>{d.leader.name}님의 &lsquo;{d.name}&rsquo; 진단을 지울까요? {done ? "리더 앱에서도 바로 사라지고, " : ""}되돌릴 수 없습니다.</p>
+            <button className="btn danger solid sm">지우기</button>
+          </form>
+        </details>
+      </div>
     </>
   );
 }

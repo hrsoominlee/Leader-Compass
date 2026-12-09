@@ -3,6 +3,10 @@ import { db } from "./db";
 export const appUrl = () => (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
 
 export const mailReady = () => !!process.env.RESEND_API_KEY;
+// 팀원 안내 메일의 익명 문구. 메일이 연결되지 않으면 팀원 링크가 HR 발송함에 남으므로 "HR도 알 수 없다"고 약속하지 않는다.
+export const anonLine = () => mailReady()
+  ? "누가 어떻게 답했는지는 리더와 HR 모두 알 수 없습니다."
+  : "누가 어떻게 답했는지는 리더 화면과 HR 화면 어디에도 보여 주지 않습니다.";
 
 // 발송함에 남기지 않고 바로 보낸다(비밀번호 재설정처럼 HR도 보면 안 되는 메일). 보냈으면 true.
 export async function sendDirect(to: string, subject: string, text: string) {

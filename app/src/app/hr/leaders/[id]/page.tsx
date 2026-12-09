@@ -18,6 +18,7 @@ export default async function Leader({ params, searchParams }: { params: Promise
       <h1>{l.name}</h1>
       <p className="sub">{l.title} · {l.email}</p>
       <Flash {...sp} />
+      <p className="policy" style={{ marginBottom: 14 }}><b>육성 전용:</b> 진단 결과는 {l.name}님의 성장 코칭에만 씁니다. 평가·보상·승진 판단에 쓰지 않습니다. 팀원 코멘트는 리더 본인 앱에서만 보입니다.</p>
       <div className="grid2">
         <div className="card">
           <h2>받은 진단 {ds.length}개</h2>
@@ -29,7 +30,6 @@ export default async function Leader({ params, searchParams }: { params: Promise
                   {d.status === "CONFIRMED" ? <span className="chip ok">확인됨</span> : <span className="chip warn">확인 필요</span>}
                 </Link>
               ))}
-              <p className="mute">팀원 점수와 코멘트는 리더 본인 앱에서만 자세히 보입니다. 결과는 육성에만 씁니다.</p>
             </div>
           )}
           {hr.org.chatLogging && <a className="btn gh sm" style={{ marginTop: 10 }} href={`/hr/leaders/${l.id}/chat`}>코칭 대화 보기 (기록 정책 켜짐)</a>}

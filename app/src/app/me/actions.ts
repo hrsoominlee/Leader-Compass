@@ -82,8 +82,9 @@ export async function logHabit(f: FormData) {
   if (!h) return;
   const day = Math.floor((Date.now() - h.startedAt.getTime()) / 864e5) + 1;
   const status = ["s", "f", "n"].includes(s(f, "status")) ? s(f, "status") : "n";
-  await db.habitLog.upsert({ where: { habitId_day: { habitId: h.id, day } }, create: { habitId: h.id, day, status, note: s(f, "note") }, update: { status, note: s(f, "note") } });
+  await db.habitLog.upsert({ where: { habitId_day: { habitId: h.id, day } }, create: { habitId: h.id, day, status, note: s(f, "note") }, update: { status, ...(f.has("note") ? { note: s(f, "note") } : {}) } });
   revalidatePath("/me/grow");
+  revalidatePath("/me");
 }
 
 export async function stopHabit(f: FormData) {

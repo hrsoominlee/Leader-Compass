@@ -1,5 +1,6 @@
 import { requireLeader } from "@/lib/auth";
 import { Tabs } from "@/components/Tabs";
+import { ConsentText, policyLine } from "@/components/ConsentText";
 import { logout } from "../actions";
 import { consent } from "./actions";
 import { needsConsent } from "@/lib/consent";
@@ -10,16 +11,11 @@ export default async function MeLayout({ children }: { children: React.ReactNode
     return (
       <div className="me">
         <div className="brand"><i />Leader Compass</div>
-        <h1>{u.name}님, 시작하기 전에</h1>
+        <h1>{u.name}님, 시작하기 전에 확인해 주세요</h1>
         <div className="card" style={{ marginTop: 14 }}>
-          <h3>이 앱은 이렇게 씁니다</h3>
-          <ul style={{ paddingLeft: 18, color: "var(--sub)" }} className="stack">
-            <li>{u.org.name}이 준비한 리더십 진단·설문 결과를 바탕으로 코칭합니다.</li>
-            <li>결과와 코칭 내용은 <b>육성에만</b> 씁니다. 평가·보상·승진 판단에 쓰지 않습니다.</li>
-            <li>팀원 응답은 {u.org.minRaters}명 이상 모였을 때만, 누가 답했는지 알 수 없게 합쳐서 보여 드립니다.</li>
-            <li>AI 코칭 대화는 {u.org.chatLogging ? "회사 정책에 따라 HR이 볼 수 있게 기록됩니다." : "회사(HR)에 공유되지 않습니다."}</li>
-          </ul>
-          <form action={consent}><button className="btn full" style={{ marginTop: 16 }}>확인했어요, 시작하기</button></form>
+          <ConsentText org={u.org} />
+          <form action={consent}><button className="btn full" style={{ marginTop: 16 }}>동의하고 시작하기</button></form>
+          <form action={logout}><button className="btn gh full" style={{ marginTop: 8 }}>동의하지 않고 나가기</button></form>
         </div>
       </div>
     );
@@ -27,6 +23,11 @@ export default async function MeLayout({ children }: { children: React.ReactNode
   return (
     <div className="me">
       <div className="top"><div className="brand" style={{ margin: 0 }}><i />Leader Compass</div><form action={logout}><button className="btn gh sm">로그아웃</button></form></div>
+      {/* 모든 화면 공통: 육성 전용 원칙과 대화 기록 정책. 누르면 동의 때 본 안내 전체를 다시 본다. */}
+      <details className={`policy pbar${u.org.chatLogging ? " logged" : ""}`} id="policy">
+        <summary><span>{policyLine(u.org)}</span><span className="more">안내 보기</span></summary>
+        <div className="full"><ConsentText org={u.org} /></div>
+      </details>
       {children}
       <Tabs />
     </div>

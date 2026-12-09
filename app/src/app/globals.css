@@ -83,8 +83,35 @@ td{padding:10px;border-bottom:1px solid #F1F3F5;vertical-align:middle}
 .msgs{display:flex;flex-direction:column;gap:10px}
 .m{max-width:88%;padding:10px 13px;border-radius:14px;white-space:pre-wrap;font-size:14px}
 .m.bot{background:#fff;border:1px solid var(--line);align-self:flex-start}
-.m.me{background:var(--g);color:#fff;align-self:flex-end}
+.m.mine{background:var(--g);color:#fff;align-self:flex-end}
 .quote{font-size:13.5px;color:var(--sub);border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:8px 0}
 .copy{font-family:ui-monospace,monospace;font-size:12px;background:#F1F3F5;border-radius:6px;padding:4px 8px;word-break:break-all;display:block}
 .dl{margin:4px 0 0;padding-left:18px}.dl li{margin:3px 0}.dl.ok li::marker{color:var(--ok)}.dl.warn li::marker{color:var(--warn)}.dl.bad li::marker{color:var(--bad)}
 .evid{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.evid span{font-size:11px;background:var(--gl);color:var(--g);border-radius:99px;padding:2px 8px}
+/* 고정 안내(육성 전용·기록 정책). 성공 알림(.okbox)과 구분한다. 글자 #3D4654 on #EEF1F5 ≈ 8.6:1 */
+.policy{background:#EEF1F5;border:1px solid #DDE2E8;border-radius:10px;padding:10px 12px;font-size:13px;color:#3D4654}
+.policy b{color:var(--ink)}
+.pbar{margin:-4px 0 14px}
+.pbar>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}
+.pbar>summary::-webkit-details-marker{display:none}
+.pbar>summary>span:first-child{text-wrap:balance}
+.pbar>summary .more{margin-left:auto;font-weight:700;color:var(--g);white-space:nowrap;text-decoration:underline}
+.pbar[open]>summary .more{font-size:0}.pbar[open]>summary .more::after{content:"닫기";font-size:13px}
+.pbar>summary:focus-visible,.confirm>summary:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.pbar.logged{background:var(--warnl);border-color:#F8D3B8;color:#9A3412}
+.pbar .full{margin-top:8px;border-top:1px solid #DDE2E8;padding-top:10px}
+.consent h3{margin-top:14px}.consent h3:first-child{margin-top:0}
+.consent ul{padding-left:18px;color:var(--sub);font-size:14px}.consent li+li{margin-top:4px}
+/* 화면 안 확인 단계(details) */
+.confirm>summary{list-style:none;cursor:pointer;display:inline-flex}
+.confirm>summary::-webkit-details-marker{display:none}
+.confirm .box{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
+.confirm .box.danger{border-color:#F3C1BC;background:var(--badl)}
+.confirm .box p{font-size:14px;margin-bottom:10px}
+.linkbtn{background:none;border:0;padding:8px 0;color:var(--sub);font-size:13.5px;text-decoration:underline;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+.btn.danger.solid{background:var(--bad);border-color:var(--bad);color:#fff}
+/* 기록 버튼 3칸 */
+.logbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.logbtns .btn{padding:0 6px;font-size:14px;min-height:44px}
+.logbtns .btn[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+.status{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:#F7F8FA;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px}

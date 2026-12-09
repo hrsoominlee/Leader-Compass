@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { token } from "./auth";
-import { appUrl, queueMail } from "./mail";
+import { anonLine, appUrl, queueMail } from "./mail";
 
 // 팀 펄스: 리더의 팀원이 2주마다 3문항에 답한다(팀원이 느끼는 변화).
 // - 응답은 회차에만 연결하고 응답자와 잇지 않는다. 개별 응답은 어디에도 보여 주지 않는다.
@@ -94,7 +94,7 @@ export async function sendPulseRound(orgId: string, leaderId: string) {
   });
   for (const i of round.invites) {
     await queueMail(orgId, i.email, `[${l.org.name}] ${l.name}님 팀 펄스 (3문항, 1분)`,
-      `${l.name}님이 요즘 행동을 바꿔 보고 있습니다. 지난 2주 동안 느낀 대로 3문항에 답해 주세요. 답은 ${pulseMin(l.org.minRaters)}명 이상 모였을 때만 합쳐서 보여 주고, 누가 어떻게 답했는지는 리더와 HR 모두 알 수 없습니다. 평가에는 쓰지 않습니다.`,
+      `${l.name}님이 요즘 행동을 바꿔 보고 있습니다. 지난 2주 동안 느낀 대로 3문항에 답해 주세요. 답은 ${pulseMin(l.org.minRaters)}명 이상 모였을 때만 합쳐서 보여 줍니다. ${anonLine()} 평가에는 쓰지 않습니다.`,
       `${appUrl()}/p/${i.token}`);
   }
   return round;

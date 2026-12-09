@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 import { leaderProfile } from "@/lib/profile";
 import { HABITS } from "@/lib/habits";
 import { DIM_KEYS } from "@/lib/dims";
-import { logHabit, logHabitAs, startHabit, stopHabit } from "../actions";
+import { logHabit, startHabit, stopHabit } from "../actions";
+import { LogButtons, LOG_LABEL } from "@/components/LogButtons";
 
 export default async function Grow() {
   const u = await requireLeader();
@@ -43,15 +44,11 @@ export default async function Grow() {
       </div>
       <div className="card">
         <h3>오늘 어땠나요?</h3>
-        {today && <p className="okbox" style={{ marginBottom: 10 }}>오늘 기록: {({ s: "했어요", f: "못 했어요", n: "그런 상황이 없었어요" } as Record<string, string>)[today.status]}</p>}
+        {today && <p className="okbox" style={{ marginBottom: 10 }}>오늘 기록: {LOG_LABEL[today.status]}</p>}
         <form action={logHabit} className="stack">
           <input type="hidden" name="id" value={h.id} />
           <textarea name="note" rows={2} placeholder="어떤 장면이었는지 한 줄 (선택)" defaultValue={today?.note} />
-          <div className="row" style={{ justifyContent: "flex-start" }}>
-            <button className="btn" formAction={logHabitAs.bind(null, "s")}>했어요</button>
-            <button className="btn gh" formAction={logHabitAs.bind(null, "f")}>못 했어요</button>
-            <button className="btn gh" formAction={logHabitAs.bind(null, "n")}>상황 없었어요</button>
-          </div>
+          <LogButtons today={today?.status} />
         </form>
       </div>
       <div className="card">
@@ -65,7 +62,18 @@ export default async function Grow() {
         </div>
         <p className="mute" style={{ marginTop: 8 }}>초록: 했어요 · 주황: 못 했어요 · 회색: 상황 없음</p>
       </div>
-      <form action={stopHabit}><input type="hidden" name="id" value={h.id} /><button className="btn gh sm">다른 행동으로 바꾸기</button></form>
+      {/* 바꾸기는 되돌릴 수 없으니 화면 안에서 한 번 더 묻는다. 보조 링크로 맨 아래에 둔다. */}
+      <details className="confirm" id="change-habit">
+        <summary className="linkbtn">다른 행동으로 바꾸기</summary>
+        <form action={stopHabit} className="box">
+          <input type="hidden" name="id" value={h.id} />
+          <p>지금 행동({Math.min(day, 90)}일째, 기록 {h.logs.length}일)을 끝내고 새 행동을 고를까요? 지난 기록은 지워지지 않습니다.</p>
+          <div className="row" style={{ justifyContent: "flex-start", gap: 8 }}>
+            <button className="btn gh">행동 바꾸기</button>
+            <a className="btn" href="/me/grow">계속하기</a>
+          </div>
+        </form>
+      </details>
     </>
   );
 }
