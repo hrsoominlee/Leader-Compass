@@ -1,0 +1,233 @@
+"use server";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import type { Source } from "@prisma/client";
+import { db } from "@/lib/db";
+import { requireHR, token } from "@/lib/auth";
+import { appUrl, queueMail } from "@/lib/mail";
+import { aiMapping, guessMapping, parseFile, scaleOf, type Mapping, type Row } from "@/lib/importer";
+import { BANK, closeAndAggregate, generateQuestions } from "@/lib/survey";
+import { isDim } from "@/lib/dims";
+
+const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const go = (path: string, msg?: string, err?: boolean) => redirect(msg ? `${path}${path.includes("?") ? "&" : "?"}${err ? "e" : "m"}=${encodeURIComponent(msg)}` : path);
+const emails = (t: string) => [...new Set(t.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))];
+
+/* ---------- 리더 ---------- */
+export async function addLeader(f: FormData) {
+  const hr = await requireHR();
+  const name = s(f, "name"), email = s(f, "email").toLowerCase(), title = s(f, "title"), jd = s(f, "jd"), employeeNo = s(f, "empno") || null;
+  if (!name || !email) go("/hr/leaders", "이름과 이메일을 넣어 주세요.", true);
+  if (await db.user.findUnique({ where: { email } })) go("/hr/leaders", "이미 등록된 이메일입니다.", true);
+  const t = token();
+  await db.user.create({ data: { orgId: hr.orgId, name, email, title, jd, employeeNo, role: "LEADER", inviteToken: t } });
+  await queueMail(hr.orgId, email, `[${hr.org.name}] 리더 코칭 서비스 초대`, `${name}님, ${hr.org.name} HR에서 리더 코칭 서비스에 초대했습니다. 아래 링크에서 비밀번호를 정하고 시작해 주세요.`, `${appUrl()}/invite/${t}`);
+  go("/hr/leaders", `${name}님을 초대했습니다.`);
+}
+
+export async function updateLeader(f: FormData) {
+  const hr = await requireHR();
+  const id = s(f, "id");
+  await db.user.updateMany({ where: { id, orgId: hr.orgId, role: "LEADER" }, data: { name: s(f, "name"), title: s(f, "title"), jd: s(f, "jd"), employeeNo: s(f, "empno") || null } });
+  go(`/hr/leaders/${id}`, "저장했습니다.");
+}
+
+export async function resendInvite(f: FormData) {
+  const hr = await requireHR();
+  const u = await db.user.findFirst({ where: { id: s(f, "id"), orgId: hr.orgId } });
+  if (!u) return;
+  const t = token();
+  await db.user.update({ where: { id: u.id }, data: { inviteToken: t } });
+  await queueMail(hr.orgId, u.email, `[${hr.org.name}] 리더 코칭 서비스 초대`, `${u.name}님, 아래 링크에서 비밀번호를 정하고 시작해 주세요.`, `${appUrl()}/invite/${t}`);
+  go(`/hr/leaders/${u.id}`, "초대 메일을 다시 보냈습니다.");
+}
+
+export async function addHrAdmin(f: FormData) {
+  const hr = await requireHR();
+  const name = s(f, "name"), email = s(f, "email").toLowerCase();
+  if (!name || !email) go("/hr/settings", "이름과 이메일을 넣어 주세요.", true);
+  if (await db.user.findUnique({ where: { email } })) go("/hr/settings", "이미 등록된 이메일입니다.", true);
+  const t = token();
+  await db.user.create({ data: { orgId: hr.orgId, name, email, role: "HR", title: "HR 관리자", inviteToken: t } });
+  await queueMail(hr.orgId, email, `[${hr.org.name}] HR 관리자 초대`, `${name}님, 리더 코칭 서비스의 HR 관리자로 초대되었습니다.`, `${appUrl()}/invite/${t}`);
+  go("/hr/settings", `${name}님을 HR 관리자로 초대했습니다.`);
+}
+
+export async function saveSettings(f: FormData) {
+  const hr = await requireHR();
+  const minRaters = Math.max(3, Math.min(10, Number(s(f, "minRaters")) || 3));
+  await db.organization.update({ where: { id: hr.orgId }, data: {
+    leaderPrinciples: s(f, "principles"), chatLogging: s(f, "chatLogging") === "on", useJd: s(f, "useJd") === "on", minRaters,
+  } });
+  go("/hr/settings", "저장했습니다.");
+}
+
+/* ---------- 1. 진단 결과 불러오기 ---------- */
+export async function uploadImport(f: FormData) {
+  const hr = await requireHR();
+  const file = f.get("file") as File | null;
+  if (!file || !file.size) go("/hr/import", "파일을 골라 주세요.", true);
+  if (file!.size > 5 * 1024 * 1024) go("/hr/import", "파일이 너무 큽니다(5MB까지).", true);
+  if (!/\.(csv|xlsx)$/i.test(file!.name)) go("/hr/import", "엑셀(.xlsx)이나 CSV 파일을 올려 주세요. PDF는 곧 지원합니다.", true);
+  let rows: Row[] = [];
+  try { rows = await parseFile(file!.name, await file!.arrayBuffer()); } catch { go("/hr/import", "파일을 읽지 못했습니다. 첫 줄에 열 이름이 있는지 확인해 주세요.", true); }
+  if (!rows.length) go("/hr/import", "파일에 데이터가 없습니다.", true);
+  const cols = Object.keys(rows[0]);
+  const mapping = (await aiMapping(cols, rows)) ?? guessMapping(cols, rows);
+  const b = await db.importBatch.create({ data: { orgId: hr.orgId, fileName: file!.name, title: s(f, "title") || file!.name.replace(/\.\w+$/, ""), mapping, rows } });
+  go(`/hr/import/${b.id}`);
+}
+
+export async function applyImport(f: FormData) {
+  const hr = await requireHR();
+  const b = await db.importBatch.findFirst({ where: { id: s(f, "id"), orgId: hr.orgId } });
+  if (!b) return;
+  const rows = b.rows as Row[];
+  const mapping: Mapping = Object.fromEntries(Object.keys(b.mapping as Mapping).map((c) => [c, s(f, `col:${c}`) || "skip"]));
+  const key = Object.entries(mapping).find(([, v]) => v === "email") ?? Object.entries(mapping).find(([, v]) => v === "empno");
+  if (!key) go(`/hr/import/${b.id}`, "리더를 찾을 열(이메일 또는 사번)을 하나 정해 주세요.", true);
+  const scoreCols = Object.entries(mapping).filter(([, v]) => v.includes(":"));
+  if (!scoreCols.length) go(`/hr/import/${b.id}`, "점수 열을 하나 이상 영역에 맞춰 주세요.", true);
+  const k = scaleOf(rows, mapping);
+  const leaders = await db.user.findMany({ where: { orgId: hr.orgId, role: "LEADER" } });
+  let matched = 0; const missed: string[] = [];
+  await db.leaderScore.deleteMany({ where: { refId: b.id } });
+  await db.leaderComment.deleteMany({ where: { refId: b.id } });
+  for (const r of rows) {
+    const v = (r[key![0]] || "").trim().toLowerCase();
+    const L = leaders.find((l) => (key![1] === "email" ? l.email === v : (l.employeeNo || "").toLowerCase() === v));
+    if (!L) { missed.push(v || "(빈 값)"); continue; }
+    matched++;
+    const byDim: Record<string, { self: number[]; others: number[] }> = {};
+    for (const [c, role] of scoreCols) {
+      const [dim, kind] = role.split(":");
+      const n = Number(r[c]);
+      if (!isDim(dim) || isNaN(n) || r[c] === "") continue;
+      (byDim[dim] ??= { self: [], others: [] })[kind === "self" ? "self" : "others"].push(Math.round(n * k * 10) / 10);
+    }
+    const mean = (a: number[]) => (a.length ? Math.round((a.reduce((p, c) => p + c, 0) / a.length) * 10) / 10 : null);
+    for (const [dim, x] of Object.entries(byDim)) {
+      await db.leaderScore.create({ data: { orgId: hr.orgId, leaderId: L.id, source: "OWN", refId: b.id, label: b.title, dim, self: mean(x.self), others: mean(x.others) } });
+    }
+    for (const [c, role] of Object.entries(mapping)) if (role === "cmt" && r[c]) await db.leaderComment.create({ data: { orgId: hr.orgId, leaderId: L.id, source: "OWN", refId: b.id, text: r[c] } });
+  }
+  await db.importBatch.update({ where: { id: b.id }, data: { mapping, status: "APPLIED" } });
+  revalidatePath("/hr");
+  go(`/hr/import/${b.id}`, `${matched}명에게 반영했습니다.${missed.length ? ` 찾지 못한 리더 ${missed.length}명: ${missed.slice(0, 5).join(", ")}${missed.length > 5 ? " 외" : ""}` : ""}`);
+}
+
+/* ---------- 2·3. 설문 ---------- */
+export async function createSurvey(f: FormData) {
+  const hr = await requireHR();
+  const source = (s(f, "source") === "AI" ? "AI" : "HR") as Source;
+  const leaderIds = f.getAll("leader").map(String);
+  let qs = BANK.slice(0, 5).concat(BANK[BANK.length - 1]);
+  let title = s(f, "title");
+  let note = "";
+  if (source === "AI") {
+    const L = leaderIds.length ? await db.user.findFirst({ where: { id: leaderIds[0], orgId: hr.orgId } }) : null;
+    const jd = s(f, "jd") || L?.jd || "";
+    const r = await generateQuestions(jd, hr.org.leaderPrinciples);
+    qs = r.qs;
+    note = r.ai ? "AI가 문항을 만들었습니다. 읽고 고쳐 주세요." : "AI 연결이 설정되지 않아 기본 문항으로 시작했습니다. 고쳐서 쓰세요.";
+    title ||= `${L?.title || "리더"} 맞춤 문항`;
+  } else {
+    const picked = f.getAll("bank").map(Number).filter((i) => BANK[i]);
+    if (picked.length) qs = picked.map((i) => BANK[i]);
+    title ||= `${hr.org.name} 리더십 설문`;
+  }
+  const sv = await db.survey.create({ data: {
+    orgId: hr.orgId, source, title,
+    questions: { create: qs.map((q, i) => ({ order: i, text: q.text, dim: q.dim, open: !!q.open || q.dim === "cmt" })) },
+  } });
+  const valid = await db.user.findMany({ where: { id: { in: leaderIds }, orgId: hr.orgId, role: "LEADER" } });
+  for (const L of valid) await db.surveyTarget.create({ data: { surveyId: sv.id, leaderId: L.id } });
+  go(`/hr/surveys/${sv.id}`, note || undefined);
+}
+
+async function ownSurvey(id: string) {
+  const hr = await requireHR();
+  const sv = await db.survey.findFirst({ where: { id, orgId: hr.orgId } });
+  if (!sv) redirect("/hr/surveys");
+  return { hr, sv: sv! };
+}
+
+export async function saveQuestions(f: FormData) {
+  const { sv } = await ownSurvey(s(f, "id"));
+  if (sv.status !== "DRAFT") go(`/hr/surveys/${sv.id}`, "배포한 설문은 문항을 바꿀 수 없습니다.", true);
+  const qs = await db.question.findMany({ where: { surveyId: sv.id } });
+  for (const q of qs) {
+    if (s(f, `del:${q.id}`) === "on") { await db.question.delete({ where: { id: q.id } }); continue; }
+    const dim = s(f, `dim:${q.id}`) || q.dim;
+    await db.question.update({ where: { id: q.id }, data: { text: s(f, `q:${q.id}`) || q.text, dim, open: dim === "cmt" } });
+  }
+  const nt = s(f, "newq");
+  if (nt) { const dim = s(f, "newdim") || "grow"; await db.question.create({ data: { surveyId: sv.id, order: qs.length, text: nt, dim, open: dim === "cmt" } }); }
+  await db.survey.update({ where: { id: sv.id }, data: { title: s(f, "title") || sv.title } });
+  go(`/hr/surveys/${sv.id}`, "문항을 저장했습니다.");
+}
+
+export async function saveTargets(f: FormData) {
+  const { hr, sv } = await ownSurvey(s(f, "id"));
+  const ids = f.getAll("leader").map(String);
+  const valid = await db.user.findMany({ where: { id: { in: ids }, orgId: hr.orgId, role: "LEADER" } });
+  const cur = await db.surveyTarget.findMany({ where: { surveyId: sv.id } });
+  if (sv.status === "DRAFT") await db.surveyTarget.deleteMany({ where: { surveyId: sv.id, leaderId: { notIn: valid.map((v) => v.id) } } });
+  for (const L of valid) if (!cur.some((c) => c.leaderId === L.id)) await db.surveyTarget.create({ data: { surveyId: sv.id, leaderId: L.id } });
+  // 팀원 이메일
+  const targets = await db.surveyTarget.findMany({ where: { surveyId: sv.id }, include: { raters: true, leader: true } });
+  for (const t of targets) {
+    const list = emails(s(f, `raters:${t.id}`)).filter((e) => e !== t.leader.email);
+    for (const e of list) if (!t.raters.some((r) => r.email === e)) {
+      const r = await db.rater.create({ data: { targetId: t.id, email: e, token: token() } });
+      if (sv.status === "LIVE") await mailRater(hr.orgId, hr.org.name, t.leader.name, r.email, r.token);
+    }
+  }
+  const due = s(f, "due");
+  if (due) await db.survey.update({ where: { id: sv.id }, data: { dueAt: new Date(due + "T23:59:00+09:00") } });
+  go(`/hr/surveys/${sv.id}`, "저장했습니다.");
+}
+
+async function mailRater(orgId: string, orgName: string, leaderName: string, to: string, t: string) {
+  await queueMail(orgId, to, `[${orgName}] ${leaderName}님 리더십 설문 (약 3분)`,
+    `${leaderName}님의 리더십 성장을 돕기 위한 설문입니다. 답변은 ${"3명 이상"} 모였을 때만 합쳐서 보여 주고, 누가 어떻게 답했는지는 리더와 HR 모두 알 수 없습니다. 결과는 육성에만 쓰고 평가에 쓰지 않습니다.`,
+    `${appUrl()}/r/${t}`);
+}
+
+export async function launchSurvey(f: FormData) {
+  const { hr, sv } = await ownSurvey(s(f, "id"));
+  const full = await db.survey.findUniqueOrThrow({ where: { id: sv.id }, include: { questions: true, targets: { include: { raters: true, leader: true } } } });
+  if (full.questions.filter((q) => !q.open).length < 3) go(`/hr/surveys/${sv.id}`, "5점 척도 문항이 3개 이상 있어야 합니다.", true);
+  if (!full.targets.length) go(`/hr/surveys/${sv.id}`, "받는 리더를 한 명 이상 골라 주세요.", true);
+  const short = full.targets.filter((t) => t.raters.length < hr.org.minRaters);
+  if (short.length) go(`/hr/surveys/${sv.id}`, `팀원을 ${hr.org.minRaters}명 이상 넣어 주세요: ${short.map((t) => t.leader.name).join(", ")}`, true);
+  if (sv.source === "AI" && s(f, "reviewed") !== "on") go(`/hr/surveys/${sv.id}`, "AI가 만든 문항을 확인했다고 체크해 주세요.", true);
+  await db.survey.update({ where: { id: sv.id }, data: { status: "LIVE" } });
+  for (const t of full.targets) {
+    await queueMail(hr.orgId, t.leader.email, `[${hr.org.name}] 리더십 셀프 체크 요청`, `${t.leader.name}님, "${full.title}" 셀프 체크가 도착했습니다. 앱에 로그인해 답해 주세요.`, `${appUrl()}/me`);
+    for (const r of t.raters) await mailRater(hr.orgId, hr.org.name, t.leader.name, r.email, r.token);
+  }
+  go(`/hr/surveys/${sv.id}`, "배포했습니다. 리더와 팀원에게 메일이 나갔습니다.");
+}
+
+export async function remindSurvey(f: FormData) {
+  const { hr, sv } = await ownSurvey(s(f, "id"));
+  const ts = await db.surveyTarget.findMany({ where: { surveyId: sv.id }, include: { raters: true, leader: true } });
+  let n = 0;
+  for (const t of ts) for (const r of t.raters.filter((r) => !r.submittedAt)) { await mailRater(hr.orgId, hr.org.name, t.leader.name, r.email, r.token); n++; }
+  go(`/hr/surveys/${sv.id}`, `아직 답하지 않은 ${n}명에게 다시 보냈습니다.`);
+}
+
+export async function closeSurvey(f: FormData) {
+  const { hr, sv } = await ownSurvey(s(f, "id"));
+  if (sv.status !== "LIVE") return;
+  const r = await closeAndAggregate(sv.id);
+  const ok = r.filter((x) => x.applied).length;
+  go(`/hr/surveys/${sv.id}`, `마감했습니다. ${ok}명에게 결과가 반영되었습니다.${r.length - ok ? ` 팀원 응답이 ${hr.org.minRaters}명 미만인 ${r.length - ok}명은 익명 보호를 위해 반영하지 않았습니다.` : ""}`);
+}
+
+export async function deleteSurvey(f: FormData) {
+  const { sv } = await ownSurvey(s(f, "id"));
+  if (sv.status === "DRAFT") await db.survey.delete({ where: { id: sv.id } });
+  go("/hr/surveys", "삭제했습니다.");
+}

@@ -1,0 +1,233 @@
+// Leader Compass 데이터 구조. 모든 업무 데이터는 회사(Organization) 단위로 나뉜다.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  HR
+  LEADER
+}
+
+enum Source {
+  OWN // 회사 자체 진단 결과 불러오기
+  AI  // AI 맞춤 문항
+  HR  // HR이 직접 만든 문항
+}
+
+enum SurveyStatus {
+  DRAFT
+  LIVE
+  CLOSED
+}
+
+model Organization {
+  id               String   @id @default(cuid())
+  name             String
+  leaderPrinciples String   @default("")
+  chatLogging      Boolean  @default(false)
+  useJd            Boolean  @default(true)
+  minRaters        Int      @default(3)
+  createdAt        DateTime @default(now())
+
+  users    User[]
+  surveys  Survey[]
+  imports  ImportBatch[]
+  scores   LeaderScore[]
+  comments LeaderComment[]
+  outbox   OutboxMail[]
+}
+
+model User {
+  id           String    @id @default(cuid())
+  orgId        String
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  email        String    @unique
+  name         String
+  title        String    @default("")
+  role         Role
+  passwordHash String?
+  inviteToken  String?   @unique
+  consentAt    DateTime?
+  jd           String    @default("")
+  employeeNo   String?
+  createdAt    DateTime  @default(now())
+
+  sessions Session[]
+  targets  SurveyTarget[]
+  scores   LeaderScore[]
+  comments LeaderComment[]
+  chats    ChatMessage[]
+  habits   Habit[]
+
+  @@index([orgId])
+}
+
+model Session {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+}
+
+model Survey {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  source    Source
+  title     String
+  status    SurveyStatus @default(DRAFT)
+  dueAt     DateTime?
+  createdAt DateTime     @default(now())
+  closedAt  DateTime?
+
+  questions Question[]
+  targets   SurveyTarget[]
+
+  @@index([orgId])
+}
+
+model Question {
+  id       String  @id @default(cuid())
+  surveyId String
+  survey   Survey  @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  order    Int
+  text     String
+  dim      String // dir, exec, grow, collab, comm, change, cmt
+  open     Boolean @default(false)
+
+  responses Response[]
+}
+
+model SurveyTarget {
+  id       String    @id @default(cuid())
+  surveyId String
+  survey   Survey    @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  leaderId String
+  leader   User      @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  selfDoneAt DateTime?
+
+  raters    Rater[]
+  responses Response[]
+
+  @@unique([surveyId, leaderId])
+}
+
+// 팀원 응답자. 로그인 없이 개인 링크(token)로 답한다. 이메일은 발송에만 쓰고 결과에 연결하지 않는다.
+model Rater {
+  id          String       @id @default(cuid())
+  targetId    String
+  target      SurveyTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  email       String
+  token       String       @unique
+  submittedAt DateTime?
+
+  responses Response[]
+}
+
+model Response {
+  id         String       @id @default(cuid())
+  targetId   String
+  target     SurveyTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  raterId    String?      // null이면 리더 본인 응답
+  rater      Rater?       @relation(fields: [raterId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  value      Int?
+  text       String?
+
+  @@index([targetId])
+}
+
+// 회사 자체 진단 결과 불러오기
+model ImportBatch {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  fileName  String
+  title     String
+  mapping   Json         // { 열이름: 영역 }
+  rows      Json         // 원본 행(확인 전 보관)
+  status    String       @default("REVIEW") // REVIEW, APPLIED
+  createdAt DateTime     @default(now())
+}
+
+model LeaderScore {
+  id       String       @id @default(cuid())
+  orgId    String
+  org      Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId String
+  leader   User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  source   Source
+  refId    String       // ImportBatch.id 또는 Survey.id
+  label    String
+  dim      String
+  self     Float?
+  others   Float?
+  raters   Int          @default(0)
+  createdAt DateTime    @default(now())
+
+  @@index([leaderId])
+}
+
+model LeaderComment {
+  id       String       @id @default(cuid())
+  orgId    String
+  org      Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId String
+  leader   User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  source   Source
+  refId    String
+  text     String
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  leaderId  String
+  leader    User     @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  role      String   // me, bot
+  text      String
+  createdAt DateTime @default(now())
+}
+
+model Habit {
+  id        String   @id @default(cuid())
+  leaderId  String
+  leader    User     @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  oldB      String
+  newB      String
+  metric    String
+  startedAt DateTime @default(now())
+  active    Boolean  @default(true)
+
+  logs HabitLog[]
+}
+
+model HabitLog {
+  id      String   @id @default(cuid())
+  habitId String
+  habit   Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  day     Int
+  status  String   // s 성공, f 못함, n 상황 없음
+  note    String   @default("")
+
+  @@unique([habitId, day])
+}
+
+// 메일 발송함. 메일 서비스 키가 없으면 여기에만 쌓이고 HR 화면에서 링크를 복사해 보낼 수 있다.
+model OutboxMail {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  to        String
+  subject   String
+  body      String
+  link      String
+  sentAt    DateTime?
+  error     String?
+  createdAt DateTime     @default(now())
+}

@@ -1,0 +1,71 @@
+import { requireLeader } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { leaderProfile } from "@/lib/profile";
+import { HABITS } from "@/lib/habits";
+import { DIM_KEYS } from "@/lib/dims";
+import { logHabit, startHabit, stopHabit } from "../actions";
+
+export default async function Grow() {
+  const u = await requireLeader();
+  const h = await db.habit.findFirst({ where: { leaderId: u.id, active: true }, include: { logs: { orderBy: { day: "asc" } } } });
+  if (!h) {
+    const p = await leaderProfile(u.id);
+    const order = p.dev.length ? [...p.dev.map((d) => d.dim), ...DIM_KEYS.filter((d) => !p.dev.some((x) => x.dim === d))] : DIM_KEYS;
+    const cands = order.flatMap((d) => HABITS[d].map((x) => ({ ...x, dim: d }))).slice(0, 4);
+    return (
+      <>
+        <h1>성장 계획</h1>
+        <p className="sub" style={{ margin: "6px 0 12px" }}>90일 동안 바꿀 행동 하나를 고르세요. {p.empty ? "결과가 들어오면 내 개발 영역에 맞춰 순서가 바뀝니다." : "내 개발 영역 순서로 골랐어요."}</p>
+        {cands.map((c, i) => (
+          <form key={i} action={startHabit} className="card">
+            <input type="hidden" name="old" value={c.old} /><input type="hidden" name="nw" value={c.nw} /><input type="hidden" name="metric" value={c.metric} />
+            <p className="mute" style={{ textDecoration: "line-through" }}>{c.old}</p>
+            <h3 style={{ margin: "4px 0 8px" }}>→ {c.nw}</h3>
+            {i === 0 && !p.empty && <span className="chip">추천</span>}
+            <button className="btn gh sm" style={{ marginTop: 10, display: "flex" }}>이 행동으로 시작</button>
+          </form>
+        ))}
+      </>
+    );
+  }
+  const day = Math.floor((Date.now() - h.startedAt.getTime()) / 864e5) + 1;
+  const today = h.logs.find((l) => l.day === day);
+  const recent = h.logs.filter((l) => l.day > day - 7 && l.status !== "n");
+  const rate = recent.length ? Math.round((recent.filter((l) => l.status === "s").length / recent.length) * 100) : null;
+  return (
+    <>
+      <h1>성장 계획</h1>
+      <div className="card" style={{ marginTop: 12 }}>
+        <span className="chip">{Math.min(day, 90)}일째 / 90일</span>
+        <p className="mute" style={{ marginTop: 8, textDecoration: "line-through" }}>{h.oldB}</p>
+        <h3>→ {h.newB}</h3>
+        <p className="mute">기록 기준: {h.metric}</p>
+      </div>
+      <div className="card">
+        <h3>오늘 어땠나요?</h3>
+        {today && <p className="okbox" style={{ marginBottom: 10 }}>오늘 기록: {({ s: "했어요", f: "못 했어요", n: "그런 상황이 없었어요" } as Record<string, string>)[today.status]}</p>}
+        <form action={logHabit} className="stack">
+          <input type="hidden" name="id" value={h.id} />
+          <textarea name="note" rows={2} placeholder="어떤 장면이었는지 한 줄 (선택)" defaultValue={today?.note} />
+          <div className="row" style={{ justifyContent: "flex-start" }}>
+            <button className="btn" name="status" value="s">했어요</button>
+            <button className="btn gh" name="status" value="f">못 했어요</button>
+            <button className="btn gh" name="status" value="n">상황 없었어요</button>
+          </div>
+        </form>
+      </div>
+      <div className="card">
+        <h3>최근 7일 {rate != null && <span className="chip">성공률 {rate}%</span>}</h3>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 6 }}>
+          {Array.from({ length: 7 }, (_, i) => day - 6 + i).map((d) => {
+            const l = h.logs.find((x) => x.day === d);
+            const bg = !l ? "#EEF0F3" : l.status === "s" ? "var(--g2)" : l.status === "f" ? "#E8590C" : "#CDD3DB";
+            return <div key={d} title={`${d}일째`} style={{ height: 34, borderRadius: 8, background: d < 1 ? "transparent" : bg }} />;
+          })}
+        </div>
+        <p className="mute" style={{ marginTop: 8 }}>초록: 했어요 · 주황: 못 했어요 · 회색: 상황 없음</p>
+      </div>
+      <form action={stopHabit}><input type="hidden" name="id" value={h.id} /><button className="btn gh sm">다른 행동으로 바꾸기</button></form>
+    </>
+  );
+}
