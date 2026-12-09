@@ -42,6 +42,7 @@ Korn Ferry 진단 대신 세 가지 입력을 함께 쓰는 버전. 리더 앱�
 - 빌드: `sh build-b.sh` → `leader-compass-b.html`. A 조각(`parts/p1`, `p3`~`p4`)을 재사용하고, `parts/p2` 대신 `parts-b/b2.html`(데이터·상태), 마지막에 `parts-b/b5.html`(리더 앱·HR 웹 덮어쓰기)을 붙인다.
 - HR 버튼 세 개(모두 함께 사용 가능): "진단 결과 불러오기"(회사 자체 진단 파일 → AI가 항목을 공통 6영역에 맞춤 → HR 확인), "AI로 맞춤 문항 만들기"(JD + 회사 요건 → AI 문항 → HR 검토 필수), "문항 직접 만들어 보내기"(문항 은행 + 직접 작성).
 - 설문은 HR이 배포하면 리더 앱 홈에 "응답 요청"이 뜨고, 팀원 응답 3명 이상일 때만 결과가 열린다. 결과가 둘 이상이면 리더 앱은 영역별로 합친 "종합"을 기본으로 보여 준다(`prof()`).
+- 배포: 아티팩트 slug `55dee12b-edbc-4d12-a888-36edb373e7f6`, 제목 `Leader Compass (가칭) · 시나리오 B 데모`, 공개 범위 `owner`(수민님만). `publish_files`로 `leader-compass-b.html`을 `index.html`로 올리고, `sample` 기능 선언을 유지한다.
 - 상태 키 `lc_b_v1`. 작업 기록과 다음 할 일: `docs/work/2026-12-09-scenario-b.md`.
 
 ## 다음 작업 후보
