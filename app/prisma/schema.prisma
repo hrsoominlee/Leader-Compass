@@ -57,6 +57,7 @@ model User {
   inviteToken  String?   @unique
   inviteExpires DateTime?
   consentAt    DateTime?
+  consentVersion Int     @default(0) // 동의한 문구 버전(lib/consent.ts CONSENT_VERSION). 다르면 다시 동의를 받는다.
   jd           String    @default("")
   employeeNo   String?
   resetToken   String?   @unique
@@ -240,7 +241,7 @@ model OutboxMail {
   to        String
   subject   String
   body      String
-  link      String
+  link      String       // 팀원 응답 링크(/r/, /p/)는 메일 서비스가 연결되어 있으면 저장하지 않는다(빈 문자열)
   sentAt    DateTime?
   error     String?
   createdAt DateTime     @default(now())

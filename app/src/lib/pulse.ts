@@ -100,6 +100,36 @@ export async function sendPulseRound(orgId: string, leaderId: string) {
   return round;
 }
 
+// 리더 앱 홈 카드용: 내 팀 펄스가 진행 중인지, 지난 회차와 다음 회차 예정일. 팀원 이메일·응답은 담지 않는다.
+// 진행 중도 아니고 보낸 회차도 없으면 null(카드를 띄우지 않음).
+export async function leaderPulseNotice(orgId: string, leaderId: string, now = Date.now()) {
+  const l = await db.user.findFirst({
+    where: { id: leaderId, orgId, role: "LEADER" },
+    select: { pulseOn: true, pulseEmails: true, pulseRounds: { orderBy: { sentAt: "desc" }, take: 1, select: { no: true, sentAt: true, invites: { select: { submittedAt: true } } } } },
+  });
+  if (!l) return null;
+  const last = l.pulseRounds[0];
+  if (!l.pulseOn && !last) return null;
+  const next = l.pulseOn ? new Date(last ? Math.max(now, last.sentAt.getTime() + PULSE_EVERY_DAYS * DAY) : now) : null;
+  return {
+    on: l.pulseOn,                    // 지금 진행 중
+    teamSize: l.pulseEmails.length,   // 받는 팀원 수(이메일은 주지 않음)
+    everyDays: PULSE_EVERY_DAYS,
+    last: last ? { no: last.no, sentAt: last.sentAt, asked: last.invites.length, done: last.invites.filter((i) => i.submittedAt).length } : null,
+    nextAt: next,                     // 다음 회차 예정일(진행 중일 때만). 보낼 차례면 오늘.
+  };
+}
+export type PulseNotice = NonNullable<Awaited<ReturnType<typeof leaderPulseNotice>>>;
+
+// 팀 펄스를 시작할 때 리더에게 먼저 알린다(팀원 메일에 리더 이름이 나가므로 리더가 모르는 채 시작되지 않게).
+export async function notifyLeaderPulseStart(orgId: string, leaderId: string) {
+  const l = await db.user.findFirst({ where: { id: leaderId, orgId, role: "LEADER" }, include: { org: true } });
+  if (!l) return null;
+  return queueMail(orgId, l.email, `[${l.org.name}] ${l.name}님 팀 펄스를 시작합니다`,
+    `${l.name}님, HR이 ${l.name}님 팀의 팀 펄스를 시작했습니다. ${PULSE_EVERY_DAYS}일마다 팀원 ${l.pulseEmails.length}명에게 "최근 2주 동안 리더의 변화"를 묻는 3문항이 메일로 갑니다. 팀원 메일에는 ${l.name}님이 행동을 바꿔 보고 있다는 안내가 들어갑니다. 결과는 회차가 끝나고 ${pulseMin(l.org.minRaters)}명 이상 답했을 때만 합쳐서 ${l.name}님 앱에 보이고, HR은 응답 수만 봅니다. 누가 어떻게 답했는지는 보여 주지 않으며 평가에 쓰지 않습니다.`,
+    `${appUrl()}/me`);
+}
+
 // 보낼 차례인 리더 모두에게 보낸다. 지금은 HR 버튼이 부르고, 배포 때 하루 한 번 cron이 orgId 없이 부르면 된다.
 export async function sendDuePulses(orgId?: string, now = Date.now()) {
   const orgs = orgId ? [orgId] : (await db.organization.findMany({ select: { id: true } })).map((o) => o.id);

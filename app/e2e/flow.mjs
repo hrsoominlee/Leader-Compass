@@ -67,6 +67,7 @@ const links = rowsM.map((r) => r[1]);
 // 김도윤 팀원 링크 4개 먼저, 박서연 팀원 링크 4개 뒤
 const raterLinks = [...rowsM.filter((r) => r[1].includes("/r/") && r[0].includes("김도윤")), ...rowsM.filter((r) => r[1].includes("/r/") && r[0].includes("박서연"))].map((r) => r[1]);
 ok(raterLinks.length === 8, `팀원 링크 ${raterLinks.length}개 발송함에 기록`);
+ok(await p.isVisible("text=메일 연결 전 시험용"), "메일 미연결: 발송함에 팀원 링크 익명성 경고");
 await shot(p, "05-outbox");
 
 // 팀원 응답: 리더별 4명 중 김도윤 쪽 3명, 박서연 쪽 2명만 응답
@@ -104,6 +105,13 @@ await p.goto(`${BASE}/hr/surveys`); await p.click("table a"); await p.click("tex
 const closeMsg = await p.textContent(".okbox");
 ok(closeMsg.includes("1명에게 결과가 반영") && closeMsg.includes("반영하지 않았습니다"), "마감: 기준 넘은 리더만 반영, 미달 리더는 익명 보호");
 
+// 팀원 주관식 코멘트는 HR 진단 확인 화면에 보이지 않음(리더 본인 앱에만)
+await p.goto(`${BASE}/hr/leaders`); await p.click("text=김도윤"); await p.waitForURL(/\/hr\/leaders\/.+/); await p.waitForSelector("a[href^='/hr/diagnostics/']");
+const diagHrefs = await p.$$eval("a[href^='/hr/diagnostics/']", (as) => as.map((a) => a.getAttribute("href")));
+let cmtLeak = false;
+for (const h of diagHrefs) { await p.goto(`${BASE}${h}`); if ((await p.textContent("main")).includes("먼저 물어봐 주시면")) cmtLeak = true; }
+ok(diagHrefs.length >= 2 && !cmtLeak, `HR 진단 확인 화면 ${diagHrefs.length}개에 팀원 코멘트 비노출`);
+
 // 어떤 진단이든 결과지로 넣기(여기서는 호건 형식 텍스트). AI가 없으면 HR이 직접 적고 확인한다.
 writeFileSync(`${SHOTS}/hogan.txt`, "Hogan HPI 결과 요약\n야망 85, 사교성 70, 대인 감수성 40, 신중성 35\n");
 await p.goto(`${BASE}/hr/leaders`); await p.click("text=김도윤");
@@ -125,6 +133,7 @@ await lp.goto(`${BASE}/me`); ok(await lp.isVisible("text=결과지를 보내 주
 // 리더 프로필: 진단별 카드
 await lp.goto(`${BASE}/me/profile`);
 ok((await lp.isVisible("h3:has-text('2026 리더십 역량 진단')")) && (await lp.isVisible("h3:has-text('Hogan HPI')")) && (await lp.isVisible("text=진단을 함께 보면")), "리더 프로필에 진단별 결과와 종합 칸");
+ok((await lp.textContent("main, body")).includes("먼저 물어봐 주시면"), "팀원 코멘트는 리더 본인 프로필에만 보임");
 await shot(lp, "08-leader-profile");
 await lp.goto(`${BASE}/me/grow`); await lp.click("button:has-text('이 행동으로 시작') >> nth=0");
 await lp.click("button:has-text('했어요') >> nth=0"); await lp.waitForSelector("text=오늘 기록");
@@ -155,6 +164,7 @@ ok((await p.textContent(".okbox")).includes("팀원 3명에게"), "팀 펄스 �
 await p.goto(`${BASE}/hr/outbox`);
 const pulseLinks = (await p.$$eval("tbody tr", (trs) => trs.map((tr) => tr.querySelector(".copy")?.textContent || ""))).filter((l) => l.includes("/p/"));
 ok(pulseLinks.length === 3, `팀 펄스 링크 ${pulseLinks.length}개 발송함에 기록`);
+ok((await p.textContent("tbody")).includes("김도윤님 팀 펄스를 시작합니다"), "팀 펄스 시작 시 리더에게 알림 메일");
 await lp.goto(`${BASE}/me`);
 ok(await lp.isVisible("text=아직 열린 회차가 없어요"), "응답 전: 리더 앱 팀 펄스 가림");
 for (const [k, link] of pulseLinks.entries()) {
@@ -188,6 +198,13 @@ ok(!(await op.isVisible(`text=${l1}`)), "다른 회사 HR은 이 회사 리더�
 // 대화 기록 정책: 끔 상태 대화는 HR이 못 봄
 await p.goto(`${BASE}/hr/leaders`); await p.click("text=김도윤"); 
 ok(!(await p.isVisible("text=코칭 대화 보기")), "대화 기록 정책 꺼짐: HR에 대화 보기 없음");
+
+// 동의 문구 버전: 대화 기록 정책이 바뀌면 리더에게 다시 동의를 받음
+await p.goto(`${BASE}/hr/settings`); await p.check("input[name=chatLogging]"); await p.click("button:has-text('저장')"); await p.waitForSelector("text=다시 동의합니다");
+await lp.goto(`${BASE}/me`);
+ok((await lp.isVisible("text=확인했어요, 시작하기")) && (await lp.textContent("body")).includes("HR이 볼 수 있게 기록"), "대화 기록 정책 변경 → 리더 재동의 화면");
+await lp.click("text=확인했어요, 시작하기"); await lp.waitForSelector("#pulse");
+await p.goto(`${BASE}/hr/settings`); await p.uncheck("input[name=chatLogging]"); await p.click("button:has-text('저장')"); await p.waitForSelector("text=다시 동의합니다");
 
 // 로그인 잠금: 5번 틀리면 잠김
 const xp = await (await b.newContext()).newPage();

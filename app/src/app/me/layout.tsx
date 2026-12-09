@@ -2,10 +2,11 @@ import { requireLeader } from "@/lib/auth";
 import { Tabs } from "@/components/Tabs";
 import { logout } from "../actions";
 import { consent } from "./actions";
+import { needsConsent } from "@/lib/consent";
 
 export default async function MeLayout({ children }: { children: React.ReactNode }) {
   const u = await requireLeader();
-  if (!u.consentAt) {
+  if (needsConsent(u)) {
     return (
       <div className="me">
         <div className="brand"><i />Leader Compass</div>

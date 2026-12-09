@@ -16,10 +16,14 @@ export async function sendDirect(to: string, subject: string, text: string) {
   return !!res?.ok;
 }
 
+// 팀원 응답 링크(설문 /r/, 팀 펄스 /p/)인지. HR이 이 링크를 가지면 대리 응답·응답 여부 확인이 가능하다.
+export const isRaterLink = (link: string) => /\/(r|p)\/[^/]+$/.test(link);
+
 // 메일을 발송함에 넣고, 메일 서비스 키(RESEND_API_KEY)가 있으면 바로 보낸다.
-// 키가 없으면 HR 화면의 발송함에서 링크를 복사해 직접 전달할 수 있다.
+// 키가 없으면 HR 화면의 발송함에서 링크를 복사해 직접 전달할 수 있다(시험용).
+// 팀원 응답 링크는 메일 서비스가 연결되어 있으면 발송함에 저장하지 않는다(link는 빈 문자열, 메일 본문에만 들어감).
 export async function queueMail(orgId: string, to: string, subject: string, body: string, link: string) {
-  const m = await db.outboxMail.create({ data: { orgId, to, subject, body, link } });
+  const m = await db.outboxMail.create({ data: { orgId, to, subject, body, link: mailReady() && isRaterLink(link) ? "" : link } });
   const key = process.env.RESEND_API_KEY;
   if (!key) return m;
   try {

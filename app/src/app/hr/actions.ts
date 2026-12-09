@@ -9,7 +9,7 @@ import { aiMapping, guessMapping, parseFile, scaleOf, type Mapping, type Row } f
 import { BANK, closeAndAggregate, generateQuestions } from "@/lib/survey";
 import { DIMS, isDim } from "@/lib/dims";
 import { summarizeFile, summaryFromScores } from "@/lib/diagnostics";
-import { pulseMin, sendDuePulses, sendPulseRound } from "@/lib/pulse";
+import { notifyLeaderPulseStart, pulseMin, sendDuePulses, sendPulseRound } from "@/lib/pulse";
 
 const s = (f: FormData, k: string, max = 5000) => String(f.get(k) ?? "").trim().slice(0, max);
 const go = (path: string, msg?: string, err?: boolean) => redirect(msg ? `${path}${path.includes("?") ? "&" : "?"}${err ? "e" : "m"}=${encodeURIComponent(msg)}` : path);
@@ -61,9 +61,15 @@ export async function addHrAdmin(f: FormData) {
 export async function saveSettings(f: FormData) {
   const hr = await requireHR();
   const minRaters = Math.max(3, Math.min(10, Number(s(f, "minRaters")) || 3));
+  const chatLogging = s(f, "chatLogging") === "on";
   await db.organization.update({ where: { id: hr.orgId }, data: {
-    leaderPrinciples: s(f, "principles"), chatLogging: s(f, "chatLogging") === "on", useJd: s(f, "useJd") === "on", minRaters,
+    leaderPrinciples: s(f, "principles"), chatLogging, useJd: s(f, "useJd") === "on", minRaters,
   } });
+  // 대화 기록 정책이 바뀌면 리더가 동의한 조건이 달라지므로 이 회사 리더 모두에게 다시 동의를 받는다.
+  if (chatLogging !== hr.org.chatLogging) {
+    await db.user.updateMany({ where: { orgId: hr.orgId, role: "LEADER" }, data: { consentVersion: 0 } });
+    go("/hr/settings", "저장했습니다. 대화 기록 정책이 바뀌어 리더들이 다음 접속 때 다시 동의합니다.");
+  }
   go("/hr/settings", "저장했습니다.");
 }
 
@@ -117,7 +123,7 @@ export async function applyImport(f: FormData) {
     }
     const cm = Object.entries(mapping).filter(([c, role]) => role === "cmt" && r[c]).map(([c]) => r[c]);
     for (const text of cm) await db.leaderComment.create({ data: { orgId: hr.orgId, leaderId: L.id, source: "OWN", refId: b.id, text } });
-    const sm = summaryFromScores(Object.entries(byDim).map(([dim, x]) => ({ label: DIMS[dim as keyof typeof DIMS], self: mean(x.self), others: mean(x.others) })), cm);
+    const sm = summaryFromScores(Object.entries(byDim).map(([dim, x]) => ({ label: DIMS[dim as keyof typeof DIMS], self: mean(x.self), others: mean(x.others) })));
     await db.diagnostic.deleteMany({ where: { leaderId: L.id, refId: b.id } });
     await db.diagnostic.create({ data: { orgId: hr.orgId, leaderId: L.id, name: b.title, takenOn: b.createdAt.toISOString().slice(0, 7), kind: "BULK", refId: b.id, fileName: b.fileName, ...sm, status: "CONFIRMED", confirmedAt: new Date() } });
   }
@@ -309,6 +315,7 @@ export async function pulseAction(leaderId: string, mode: "save" | "start" | "st
     if (mode === "start" && list.length < min) go("/hr/pulse", `${l!.name}: 팀원을 ${min}명 이상 넣어 주세요. 익명 보호를 위해 필요합니다.`, true);
     await db.user.update({ where: { id: l!.id }, data: { pulseEmails: list, ...(mode === "start" ? { pulseOn: true } : {}) } });
     if (mode === "start") {
+      if (!l!.pulseOn) await notifyLeaderPulseStart(hr.orgId, l!.id);
       const sent = await sendPulseRound(hr.orgId, l!.id);
       go("/hr/pulse", `${l!.name}님 팀 펄스를 시작했습니다. 1회차를 팀원 ${sent?.invites.length ?? 0}명에게 보냈습니다.`);
     }

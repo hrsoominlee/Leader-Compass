@@ -5,14 +5,15 @@ import { db } from "@/lib/db";
 import { requireLeader } from "@/lib/auth";
 import { readAnswers } from "@/components/QuestionForm";
 import { aiText } from "@/lib/ai";
-import { confirmedDiags, diagText } from "@/lib/diagnostics";
+import { commentText, confirmedDiags, diagText } from "@/lib/diagnostics";
+import { CONSENT_VERSION } from "@/lib/consent";
 import { queueMail, appUrl } from "@/lib/mail";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 export async function consent() {
   const u = await requireLeader();
-  await db.user.update({ where: { id: u.id }, data: { consentAt: new Date() } });
+  await db.user.update({ where: { id: u.id }, data: { consentAt: new Date(), consentVersion: CONSENT_VERSION } });
   redirect("/me");
 }
 
@@ -34,8 +35,9 @@ export async function sendChat(f: FormData) {
   const q = s(f, "q").slice(0, 2000);
   if (!q) return;
   await db.chatMessage.create({ data: { leaderId: u.id, role: "me", text: q, logged: u.org.chatLogging } });
-  const [ds, hist, habit] = await Promise.all([
+  const [ds, cmt, hist, habit] = await Promise.all([
     confirmedDiags(u.id),
+    commentText(u.orgId, u.id),
     db.chatMessage.findMany({ where: { leaderId: u.id }, orderBy: { createdAt: "desc" }, take: 8 }),
     db.habit.findFirst({ where: { leaderId: u.id, active: true }, include: { logs: true } }),
   ]);
@@ -53,6 +55,7 @@ export async function sendChat(f: FormData) {
 ${u.org.useJd && u.jd ? `직무기술서(JD): ${u.jd}` : ""}
 ${u.org.leaderPrinciples ? `회사가 리더에게 바라는 점: ${u.org.leaderPrinciples}` : ""}
 ${diagText(ds)}
+${cmt}
 ${habit ? `지금 90일 행동 과제: "${habit.oldB}" → "${habit.newB}", 기록 ${habit.logs.length}일, 성공 ${habit.logs.filter((l) => l.status === "s").length}일` : ""}`;
   const convo = hist.reverse().map((m) => `${m.role === "me" ? "리더" : "코치"}: ${m.text}`).join("\n\n");
   const a = await aiText(system, `지금까지의 대화\n${convo}\n\n리더의 마지막 질문에 답하세요.`, 1400);

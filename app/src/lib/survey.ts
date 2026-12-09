@@ -79,7 +79,7 @@ export async function closeAndAggregate(surveyId: string) {
     texts.sort(() => Math.random() - 0.5);
     for (const text of texts) await db.leaderComment.create({ data: { orgId: sv.orgId, leaderId: t.leaderId, source: sv.source, refId: sv.id, text } });
     const sc = await db.leaderScore.findMany({ where: { leaderId: t.leaderId, refId: sv.id } });
-    const sm = summaryFromScores(sc.map((x) => ({ label: DIMS[x.dim as keyof typeof DIMS] ?? x.dim, self: x.self, others: x.others })), texts);
+    const sm = summaryFromScores(sc.map((x) => ({ label: DIMS[x.dim as keyof typeof DIMS] ?? x.dim, self: x.self, others: x.others })));
     await db.diagnostic.deleteMany({ where: { leaderId: t.leaderId, refId: sv.id } });
     await db.diagnostic.create({ data: { orgId: sv.orgId, leaderId: t.leaderId, name: sv.title, takenOn: new Date().toISOString().slice(0, 7), kind: "SURVEY", refId: sv.id, ...sm, status: "CONFIRMED", confirmedAt: new Date() } });
   }

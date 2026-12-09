@@ -8,7 +8,8 @@ const EX = ["다음 주에 성과가 낮은 팀장과 면담이 있어요. 어�
 
 export default async function Coach() {
   const u = await requireLeader();
-  const msgs = await db.chatMessage.findMany({ where: { leaderId: u.id }, orderBy: { createdAt: "asc" }, take: 60 });
+  // 최신 60개를 가져와 화면에는 오래된 것부터 보여 준다.
+  const msgs = (await db.chatMessage.findMany({ where: { leaderId: u.id }, orderBy: { createdAt: "desc" }, take: 60 })).reverse();
   return (
     <>
       <h1>AI 코칭</h1>

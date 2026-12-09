@@ -41,8 +41,10 @@ export async function summarizeFile(fileName: string, buf: ArrayBuffer, hint: st
 }
 
 // 점수형 결과(엑셀 일괄, 앱 설문)는 점수로 바로 요약한다.
+// 팀원 주관식 코멘트는 여기(Diagnostic.detail, HR 진단 확인 화면에 보임)에 넣지 않는다.
+// 코멘트는 LeaderComment에만 두고 리더 본인 화면과 리더 코칭 프롬프트(commentText)에서만 쓴다.
 export type ScoreItem = { label: string; self: number | null; others: number | null };
-export function summaryFromScores(items: ScoreItem[], comments: string[]): DiagSummary {
+export function summaryFromScores(items: ScoreItem[]): DiagSummary {
   const xs = items.filter((x) => x.others != null).sort((a, b) => b.others! - a.others!);
   const flat = xs.length < 2 || xs[0].others! - xs[xs.length - 1].others! < 0.3; // 영역 간 차이가 거의 없으면 강점·개발 영역을 나누지 않는다
   const hi = flat ? [] : xs.slice(0, 2).filter((x) => x.others! > xs[xs.length - 1].others!);
@@ -52,12 +54,18 @@ export function summaryFromScores(items: ScoreItem[], comments: string[]): DiagS
     strengths: hi.map((x) => `${x.label} (팀원 ${x.others}점)`),
     devAreas: [...lo.map((x) => `${x.label} (팀원 ${x.others}점)`), ...gap.filter((g) => !lo.includes(g)).map((x) => `${x.label}: 본인 ${x.self}점, 팀원 ${x.others}점으로 본인 생각과 차이`)],
     risks: [],
-    detail: [flat ? "영역 사이 점수 차이가 크지 않음." : "", xs.map((x) => `${x.label} 본인 ${x.self ?? "-"} / 팀원 ${x.others}`).join(", "), comments.length ? `팀원 코멘트(익명): ${comments.slice(0, 6).map((c) => `"${c}"`).join(" ")}` : ""].filter(Boolean).join("\n"),
+    detail: [flat ? "영역 사이 점수 차이가 크지 않음." : "", xs.map((x) => `${x.label} 본인 ${x.self ?? "-"} / 팀원 ${x.others}`).join(", ")].filter(Boolean).join("\n"),
   };
 }
 
 export const confirmedDiags = (leaderId: string) =>
   db.diagnostic.findMany({ where: { leaderId, status: "CONFIRMED" }, orderBy: [{ takenOn: "desc" }, { createdAt: "desc" }] });
+
+// 리더 본인 코칭용 팀원 코멘트(익명). 리더 본인 요청(sendChat)에서만 부른다. HR 화면에는 쓰지 않는다.
+export async function commentText(orgId: string, leaderId: string, n = 6) {
+  const cm = await db.leaderComment.findMany({ where: { orgId, leaderId }, orderBy: { id: "desc" }, take: n, select: { text: true } });
+  return cm.length ? `팀원 코멘트(익명, 리더 본인만 봄): ${cm.map((c) => `"${c.text.replace(/\s+/g, " ").slice(0, 200)}"`).join(" ")}` : "";
+}
 
 type D = Awaited<ReturnType<typeof confirmedDiags>>[number];
 
