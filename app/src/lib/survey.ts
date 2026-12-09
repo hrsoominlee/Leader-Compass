@@ -1,3 +1,4 @@
+import { summaryFromScores } from "./diagnostics";
 import { db } from "./db";
 import { aiJson } from "./ai";
 import { DIMS, isDim } from "./dims";
@@ -77,6 +78,10 @@ export async function closeAndAggregate(surveyId: string) {
     const texts = t.responses.filter((r) => r.raterId && done.has(r.raterId) && r.text?.trim()).map((r) => r.text!.trim());
     texts.sort(() => Math.random() - 0.5);
     for (const text of texts) await db.leaderComment.create({ data: { orgId: sv.orgId, leaderId: t.leaderId, source: sv.source, refId: sv.id, text } });
+    const sc = await db.leaderScore.findMany({ where: { leaderId: t.leaderId, refId: sv.id } });
+    const sm = summaryFromScores(sc.map((x) => ({ label: DIMS[x.dim as keyof typeof DIMS] ?? x.dim, self: x.self, others: x.others })), texts);
+    await db.diagnostic.deleteMany({ where: { leaderId: t.leaderId, refId: sv.id } });
+    await db.diagnostic.create({ data: { orgId: sv.orgId, leaderId: t.leaderId, name: sv.title, takenOn: new Date().toISOString().slice(0, 7), kind: "SURVEY", refId: sv.id, ...sm, status: "CONFIRMED", confirmedAt: new Date() } });
   }
   await db.survey.update({ where: { id: sv.id }, data: { status: "CLOSED", closedAt: new Date() } });
   return result;

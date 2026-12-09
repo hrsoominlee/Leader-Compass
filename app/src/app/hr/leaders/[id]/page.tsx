@@ -2,16 +2,17 @@ import { notFound } from "next/navigation";
 import { requireHR } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { appUrl, mailReady } from "@/lib/mail";
-import { leaderProfile } from "@/lib/profile";
+import { KIND_LABEL } from "@/lib/diagnostics";
+import { DiagUpload } from "@/components/DiagUpload";
+import Link from "next/link";
 import { Flash, type SP } from "@/components/Flash";
-import { SourceChip } from "@/components/SourceChip";
 import { resendInvite, updateLeader } from "../../actions";
 
 export default async function Leader({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const hr = await requireHR(); const { id } = await params; const sp = await searchParams;
   const l = await db.user.findFirst({ where: { id, orgId: hr.orgId, role: "LEADER" } });
   if (!l) notFound();
-  const p = await leaderProfile(l.id);
+  const ds = await db.diagnostic.findMany({ where: { leaderId: l.id }, orderBy: { createdAt: "desc" } });
   return (
     <>
       <h1>{l.name}</h1>
@@ -19,16 +20,19 @@ export default async function Leader({ params, searchParams }: { params: Promise
       <Flash {...sp} />
       <div className="grid2">
         <div className="card">
-          <h2>요약</h2>
-          {p.empty ? <p className="sub">아직 반영된 결과가 없습니다.</p> : (
+          <h2>받은 진단 {ds.length}개</h2>
+          {ds.length === 0 ? <p className="sub">아직 없습니다. 결과지를 올리거나 설문을 보내면 여기에 쌓입니다.</p> : (
             <div className="stack">
-              <div className="chips">{p.sources.map((s) => <SourceChip key={s} s={s} />)}</div>
-              <div><span className="mute">강점</span><div className="chips">{p.strong.map((x) => <span key={x.dim} className="chip ok">{x.label}</span>)}</div></div>
-              <div><span className="mute">개발 영역</span><div className="chips">{p.dev.map((x) => <span key={x.dim} className="chip warn">{x.label}</span>)}</div></div>
-              <p className="mute">점수와 팀원 코멘트는 리더 본인 앱에서만 자세히 보입니다. 결과는 육성에만 씁니다.</p>
-              {hr.org.chatLogging && <a className="btn gh sm" href={`/hr/leaders/${l.id}/chat`}>코칭 대화 보기 (기록 정책 켜짐)</a>}
+              {ds.map((d) => (
+                <Link key={d.id} href={`/hr/diagnostics/${d.id}`} className="row" style={{ textDecoration: "none", color: "inherit", borderBottom: "1px solid var(--line)", paddingBottom: 8 }}>
+                  <span><b>{d.name}</b> <span className="mute">{d.takenOn} · {KIND_LABEL[d.kind]}</span></span>
+                  {d.status === "CONFIRMED" ? <span className="chip ok">확인됨</span> : <span className="chip warn">확인 필요</span>}
+                </Link>
+              ))}
+              <p className="mute">팀원 점수와 코멘트는 리더 본인 앱에서만 자세히 보입니다. 결과는 육성에만 씁니다.</p>
             </div>
           )}
+          {hr.org.chatLogging && <a className="btn gh sm" style={{ marginTop: 10 }} href={`/hr/leaders/${l.id}/chat`}>코칭 대화 보기 (기록 정책 켜짐)</a>}
           {!l.passwordHash && (
             <div style={{ marginTop: 14 }}>
               <p className="mute">아직 초대를 수락하지 않았습니다.{l.inviteToken && !mailReady() && <> 링크를 직접 전달해도 됩니다.<span className="copy">{appUrl()}/invite/{l.inviteToken}</span></>}</p>
@@ -46,6 +50,7 @@ export default async function Leader({ params, searchParams }: { params: Promise
           <button className="btn" style={{ marginTop: 14 }}>저장</button>
         </form>
       </div>
+      <div style={{ marginTop: 14 }}><DiagUpload leaderId={l.id} back={`/hr/leaders/${l.id}`} /></div>
     </>
   );
 }

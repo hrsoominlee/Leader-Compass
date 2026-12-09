@@ -5,7 +5,8 @@ import { db } from "@/lib/db";
 import { requireLeader } from "@/lib/auth";
 import { readAnswers } from "@/components/QuestionForm";
 import { aiText } from "@/lib/ai";
-import { leaderProfile, profileText } from "@/lib/profile";
+import { confirmedDiags, diagText } from "@/lib/diagnostics";
+import { queueMail, appUrl } from "@/lib/mail";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -33,23 +34,27 @@ export async function sendChat(f: FormData) {
   const q = s(f, "q").slice(0, 2000);
   if (!q) return;
   await db.chatMessage.create({ data: { leaderId: u.id, role: "me", text: q, logged: u.org.chatLogging } });
-  const [p, hist, habit] = await Promise.all([
-    leaderProfile(u.id),
+  const [ds, hist, habit] = await Promise.all([
+    confirmedDiags(u.id),
     db.chatMessage.findMany({ where: { leaderId: u.id }, orderBy: { createdAt: "desc" }, take: 8 }),
     db.habit.findFirst({ where: { leaderId: u.id, active: true }, include: { logs: true } }),
   ]);
   const system = `너는 리더 본인이 쓰는 리더십 코칭 앱의 AI 코치다. 아래 리더 데이터만을 근거로 이 사람에게 맞춘 코칭을 한다.
 규칙
 - 존댓말로, ${u.name}님에게 직접 말하듯 쓴다.
-- 데이터의 구체적인 점수나 코멘트를 1~3개 근거로 들고, 누구에게나 할 수 있는 일반론은 쓰지 않는다. 데이터가 없으면 그 사실을 짧게 말하고 상황 질문으로 돕는다.
+- 어떤 질문이든 답한다. 아래 "받은 진단"의 구체적인 내용을 1~3개 근거로 들고, 누구에게나 할 수 있는 일반론은 쓰지 않는다.
+- 이 리더가 받지 않은 진단에 대해서는 추측하지 않는다. 다른 진단을 더 받으라고 권하지 않는다. 진단이 없으면 그 사실을 짧게 말하고 상황 질문으로 돕는다.
+- 진단 회사의 해석 매뉴얼이나 일반적인 유형 설명을 끌어오지 않고, 요약에 적힌 내용 안에서만 해석한다.
+- 행동이 잘 안 될 때 의지 탓을 하지 않는다. 상황(선행 사건)과 결과를 바꾸는 쪽으로 제안한다.
 - 구성: 상황을 이 사람의 패턴과 연결하는 1~2문장, 바로 할 행동 2~4개(번호), "이렇게 말해 보세요:" 한두 문장, "피할 것:" 한 개.
 - 마크다운 기호(#, **, 표, -)는 쓰지 않는다. 450~750자.
+- 맨 끝 줄에 "근거: " 뒤로 실제로 근거로 쓴 진단 이름을 위 목록에 적힌 그대로 쉼표로 적는다. JD를 썼으면 "JD"도 적는다. 아무것도 안 썼으면 "근거: 없음".
 - 결과는 육성 목적이다. 인사 평가, 의학·법률 판단은 하지 않는다. 자해·위기 신호가 보이면 코칭을 멈추고 전문 상담을 안내한다.
 
 리더: ${u.name} / ${u.title}
 ${u.org.useJd && u.jd ? `직무기술서(JD): ${u.jd}` : ""}
 ${u.org.leaderPrinciples ? `회사가 리더에게 바라는 점: ${u.org.leaderPrinciples}` : ""}
-${profileText(p)}
+${diagText(ds)}
 ${habit ? `지금 90일 행동 과제: "${habit.oldB}" → "${habit.newB}", 기록 ${habit.logs.length}일, 성공 ${habit.logs.filter((l) => l.status === "s").length}일` : ""}`;
   const convo = hist.reverse().map((m) => `${m.role === "me" ? "리더" : "코치"}: ${m.text}`).join("\n\n");
   const a = await aiText(system, `지금까지의 대화\n${convo}\n\n리더의 마지막 질문에 답하세요.`, 1400);
@@ -78,4 +83,14 @@ export async function stopHabit(f: FormData) {
   const u = await requireLeader();
   await db.habit.updateMany({ where: { id: s(f, "id"), leaderId: u.id }, data: { active: false } });
   redirect("/me/grow");
+}
+
+export async function askHR(f: FormData) {
+  const u = await requireLeader();
+  const text = s(f, "text").slice(0, 1000);
+  if (!text) redirect("/me");
+  await db.inquiry.create({ data: { orgId: u.orgId, leaderId: u.id, text } });
+  const hrs = await db.user.findMany({ where: { orgId: u.orgId, role: "HR" } });
+  for (const h of hrs) await queueMail(u.orgId, h.email, `[Leader Compass] ${u.name}님의 진단 문의`, `${u.name}님이 진단에 대해 문의했습니다. 관리자 화면에서 답해 주세요.`, `${appUrl()}/hr`);
+  redirect("/me?m=" + encodeURIComponent("HR에 보냈어요. 답이 오면 여기에 보입니다."));
 }

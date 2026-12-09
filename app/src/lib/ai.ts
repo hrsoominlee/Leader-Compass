@@ -29,3 +29,17 @@ export async function aiJson<T>(system: string, user: string, maxTokens = 1500):
   if (!m) return null;
   try { return JSON.parse(m[0]) as T; } catch { return null; }
 }
+
+// 파일(PDF 등)을 함께 보내는 호출. content는 Anthropic 메시지 블록 배열.
+export async function aiJsonWith<T>(system: string, content: Anthropic.ContentBlockParam[], maxTokens = 2000): Promise<T | null> {
+  if (!aiReady()) return null;
+  try {
+    const res = await getClient().messages.create({ model: model(), max_tokens: maxTokens, system, messages: [{ role: "user", content }] });
+    const t = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+    const m = t.match(/\{[\s\S]*\}/);
+    return m ? (JSON.parse(m[0]) as T) : null;
+  } catch (e) {
+    console.error("AI 호출 실패", e);
+    return null;
+  }
+}

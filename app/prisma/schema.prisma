@@ -40,6 +40,8 @@ model Organization {
   scores   LeaderScore[]
   comments LeaderComment[]
   outbox   OutboxMail[]
+  diagnostics Diagnostic[]
+  inquiries   Inquiry[]
 }
 
 model User {
@@ -66,6 +68,10 @@ model User {
   comments LeaderComment[]
   chats    ChatMessage[]
   habits   Habit[]
+  diagnostics Diagnostic[]
+  inquiries   Inquiry[]
+  synth       String @default("") // 진단이 둘 이상일 때 AI가 만든 종합 해석
+  synthKey    String @default("") // 종합 해석을 만든 진단 목록(바뀌면 다시 만든다)
 
   @@index([orgId])
 }
@@ -244,4 +250,44 @@ model LoginAttempt {
   at    DateTime @default(now())
 
   @@index([email, at])
+}
+
+// 리더가 받은 진단 하나. 진단 종류(호건, MBTI, 콘페리, 사내 360, 앱 설문 등)는 가리지 않는다.
+// 결과지를 올리면 AI가 강점·개발 영역·리스크로 요약하고, HR이 확인(CONFIRMED)해야 리더에게 보인다.
+model Diagnostic {
+  id          String       @id @default(cuid())
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId    String
+  leader      User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  name        String       // 진단 이름(예: Hogan HPI, MBTI, 2026 사내 360)
+  takenOn     String       @default("") // 받은 시기(예: 2026-03)
+  kind        String       // FILE 결과지 / BULK 여러 리더 엑셀 / SURVEY 앱 설문
+  refId       String?      // ImportBatch.id 또는 Survey.id
+  fileName    String       @default("")
+  strengths   String[]
+  devAreas    String[]
+  risks       String[]
+  detail      String       @default("") // 결과지에 적힌 주요 내용 요약(코칭 근거)
+  status      String       @default("REVIEW") // REVIEW, CONFIRMED
+  createdAt   DateTime     @default(now())
+  confirmedAt DateTime?
+
+  @@index([orgId])
+  @@index([leaderId])
+}
+
+// 리더가 진단에 대해 HR에 묻는 글
+model Inquiry {
+  id         String       @id @default(cuid())
+  orgId      String
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId   String
+  leader     User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  text       String
+  answer     String?
+  createdAt  DateTime     @default(now())
+  answeredAt DateTime?
+
+  @@index([orgId])
 }

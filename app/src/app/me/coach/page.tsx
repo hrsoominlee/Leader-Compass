@@ -15,8 +15,14 @@ export default async function Coach() {
       <p className={u.org.chatLogging ? "alert" : "okbox"} style={{ margin: "8px 0 12px" }}>{u.org.chatLogging ? "회사 정책에 따라 이 대화는 HR에 기록됩니다." : "이 대화는 회사(HR)에 공유되지 않습니다."}</p>
       {!aiReady() && <p className="alert" style={{ marginBottom: 12 }}>AI 코치가 아직 연결되지 않았습니다. 관리자 설정이 끝나면 답변합니다.</p>}
       <div className="msgs" style={{ marginBottom: 14 }}>
-        <div className="m bot">{u.name}님, 안녕하세요. 내 리더십 결과{u.org.useJd && u.jd ? "와 현재 역할" : ""}을 바탕으로 코칭해 드려요. 요즘 어떤 상황이 고민이세요?</div>
-        {msgs.map((m) => <div key={m.id} className={`m ${m.role === "me" ? "me" : "bot"}`}>{m.text}</div>)}
+        <div className="m bot">{u.name}님, 안녕하세요. 받은 진단{u.org.useJd && u.jd ? "와 현재 역할" : ""}을 바탕으로 코칭해 드려요. 요즘 어떤 상황이 고민이세요?</div>
+        {msgs.map((m) => {
+          if (m.role === "me") return <div key={m.id} className="m me">{m.text}</div>;
+          const mm = m.text.match(/\n?근거:\s*(.+)\s*$/);
+          const body = mm ? m.text.slice(0, mm.index).trim() : m.text;
+          const ev = mm ? mm[1].split(/[,·]/).map((x) => x.trim()).filter((x) => x && x !== "없음") : [];
+          return <div key={m.id} className="m bot">{body}{ev.length > 0 && <div className="evid">{ev.map((x) => <span key={x}>근거 · {x}</span>)}</div>}</div>;
+        })}
       </div>
       {msgs.length === 0 && <div className="stack" style={{ marginBottom: 12 }}>{EX.map((q) => <form key={q} action={sendChat}><input type="hidden" name="q" value={q} /><button className="btn gh sm" style={{ textAlign: "left", height: "auto", padding: "8px 12px" }}>{q}</button></form>)}</div>}
       <form action={sendChat} className="row" style={{ flexWrap: "nowrap" }}>

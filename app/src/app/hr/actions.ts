@@ -7,7 +7,8 @@ import { requireHR, token } from "@/lib/auth";
 import { appUrl, queueMail } from "@/lib/mail";
 import { aiMapping, guessMapping, parseFile, scaleOf, type Mapping, type Row } from "@/lib/importer";
 import { BANK, closeAndAggregate, generateQuestions } from "@/lib/survey";
-import { isDim } from "@/lib/dims";
+import { DIMS, isDim } from "@/lib/dims";
+import { summarizeFile, summaryFromScores } from "@/lib/diagnostics";
 
 const s = (f: FormData, k: string, max = 5000) => String(f.get(k) ?? "").trim().slice(0, max);
 const go = (path: string, msg?: string, err?: boolean) => redirect(msg ? `${path}${path.includes("?") ? "&" : "?"}${err ? "e" : "m"}=${encodeURIComponent(msg)}` : path);
@@ -113,11 +114,70 @@ export async function applyImport(f: FormData) {
     for (const [dim, x] of Object.entries(byDim)) {
       await db.leaderScore.create({ data: { orgId: hr.orgId, leaderId: L.id, source: "OWN", refId: b.id, label: b.title, dim, self: mean(x.self), others: mean(x.others) } });
     }
-    for (const [c, role] of Object.entries(mapping)) if (role === "cmt" && r[c]) await db.leaderComment.create({ data: { orgId: hr.orgId, leaderId: L.id, source: "OWN", refId: b.id, text: r[c] } });
+    const cm = Object.entries(mapping).filter(([c, role]) => role === "cmt" && r[c]).map(([c]) => r[c]);
+    for (const text of cm) await db.leaderComment.create({ data: { orgId: hr.orgId, leaderId: L.id, source: "OWN", refId: b.id, text } });
+    const sm = summaryFromScores(Object.entries(byDim).map(([dim, x]) => ({ label: DIMS[dim as keyof typeof DIMS], self: mean(x.self), others: mean(x.others) })), cm);
+    await db.diagnostic.deleteMany({ where: { leaderId: L.id, refId: b.id } });
+    await db.diagnostic.create({ data: { orgId: hr.orgId, leaderId: L.id, name: b.title, takenOn: b.createdAt.toISOString().slice(0, 7), kind: "BULK", refId: b.id, fileName: b.fileName, ...sm, status: "CONFIRMED", confirmedAt: new Date() } });
   }
   await db.importBatch.update({ where: { id: b.id }, data: { mapping: cols.map((c) => [c, mapping[c]]), status: "APPLIED" } });
   revalidatePath("/hr");
   go(`/hr/import/${b.id}`, `${matched}명에게 반영했습니다.${missed.length ? ` 찾지 못한 리더 ${missed.length}명: ${missed.slice(0, 5).join(", ")}${missed.length > 5 ? " 외" : ""}` : ""}`);
+}
+
+/* ---------- 1-1. 결과지 하나 올리기(어떤 진단이든) ---------- */
+const lines = (t: string) => t.split("\n").map((x) => x.replace(/^[-•·\s]+/, "").trim()).filter(Boolean).slice(0, 6);
+
+export async function uploadDiagnostic(f: FormData) {
+  const hr = await requireHR();
+  const back = s(f, "back") || "/hr/import";
+  const L = await db.user.findFirst({ where: { id: s(f, "leader"), orgId: hr.orgId, role: "LEADER" } });
+  if (!L) go(back, "리더를 골라 주세요.", true);
+  const name = s(f, "name", 80);
+  const file = f.get("file") as File | null;
+  const hasFile = !!file && file.size > 0;
+  if (!hasFile && !name) go(back, "진단 이름을 적거나 결과지 파일을 올려 주세요.", true);
+  if (hasFile && file!.size > 10 * 1024 * 1024) go(back, "파일이 너무 큽니다(10MB까지).", true);
+  if (hasFile && !/\.(pdf|xlsx|csv|txt)$/i.test(file!.name)) go(back, "PDF, 엑셀(.xlsx), CSV, 텍스트(.txt) 파일을 올려 주세요.", true);
+  let sm = null;
+  if (hasFile) { try { sm = await summarizeFile(file!.name, await file!.arrayBuffer(), name); } catch { sm = null; } }
+  const d = await db.diagnostic.create({ data: {
+    orgId: hr.orgId, leaderId: L!.id, kind: "FILE", fileName: hasFile ? file!.name : "",
+    name: name || sm?.name || file!.name.replace(/\.\w+$/, ""), takenOn: s(f, "takenOn", 20) || sm?.takenOn || "",
+    strengths: sm?.strengths ?? [], devAreas: sm?.devAreas ?? [], risks: sm?.risks ?? [], detail: sm?.detail ?? "",
+  } });
+  go(`/hr/diagnostics/${d.id}`, hasFile ? (sm ? "AI가 요약했습니다. 결과지와 맞는지 확인해 주세요." : "AI 요약을 만들지 못했습니다. 결과지를 보고 직접 적어 주세요.") : "결과지 내용을 적어 주세요.", hasFile && !sm);
+}
+
+export async function saveDiagnostic(f: FormData) { await writeDiagnostic(f, false); }
+export async function confirmDiagnostic(f: FormData) { await writeDiagnostic(f, true); }
+async function writeDiagnostic(f: FormData, confirm: boolean) {
+  const hr = await requireHR();
+  const d = await db.diagnostic.findFirst({ where: { id: s(f, "id"), orgId: hr.orgId } });
+  if (!d) return;
+  const data = { name: s(f, "name", 80) || d.name, takenOn: s(f, "takenOn", 20), strengths: lines(s(f, "strengths")), devAreas: lines(s(f, "devAreas")), risks: lines(s(f, "risks")), detail: s(f, "detail", 1500) };
+  if (confirm && !data.strengths.length && !data.devAreas.length) go(`/hr/diagnostics/${d.id}`, "강점이나 개발 영역을 하나 이상 적어 주세요.", true);
+  await db.diagnostic.update({ where: { id: d.id }, data: { ...data, ...(confirm ? { status: "CONFIRMED", confirmedAt: new Date() } : {}) } });
+  revalidatePath("/hr");
+  go(`/hr/diagnostics/${d.id}`, confirm ? "확인했습니다. 이제 리더 앱에 보입니다." : "저장했습니다.");
+}
+
+export async function deleteDiagnostic(f: FormData) {
+  const hr = await requireHR();
+  const d = await db.diagnostic.findFirst({ where: { id: s(f, "id"), orgId: hr.orgId } });
+  if (!d) return;
+  await db.diagnostic.delete({ where: { id: d.id } });
+  go(`/hr/leaders/${d.leaderId}`, "진단을 지웠습니다.");
+}
+
+export async function answerInquiry(f: FormData) {
+  const hr = await requireHR();
+  const q = await db.inquiry.findFirst({ where: { id: s(f, "id"), orgId: hr.orgId }, include: { leader: true } });
+  const a = s(f, "answer", 2000);
+  if (!q || !a) go("/hr", "답을 적어 주세요.", true);
+  await db.inquiry.update({ where: { id: q!.id }, data: { answer: a, answeredAt: new Date() } });
+  await queueMail(hr.orgId, q!.leader.email, `[${hr.org.name}] 진단 문의에 HR이 답했습니다`, `${q!.leader.name}님, 보내 주신 진단 문의에 HR이 답했습니다. 앱 홈에서 확인해 주세요.`, `${appUrl()}/me`);
+  go("/hr", "답을 보냈습니다.");
 }
 
 /* ---------- 2·3. 설문 ---------- */

@@ -101,9 +101,27 @@ await p.goto(`${BASE}/hr/surveys`); await p.click("table a"); await p.click("tex
 const closeMsg = await p.textContent(".okbox");
 ok(closeMsg.includes("1명에게 결과가 반영") && closeMsg.includes("반영하지 않았습니다"), "마감: 기준 넘은 리더만 반영, 미달 리더는 익명 보호");
 
-// 리더 프로필(진단 + AI 문항 합침), 성장 계획, 코칭
+// 어떤 진단이든 결과지로 넣기(여기서는 호건 형식 텍스트). AI가 없으면 HR이 직접 적고 확인한다.
+writeFileSync(`${SHOTS}/hogan.txt`, "Hogan HPI 결과 요약\n야망 85, 사교성 70, 대인 감수성 40, 신중성 35\n");
+await p.goto(`${BASE}/hr/leaders`); await p.click("text=김도윤");
+await p.fill("#dn", "Hogan HPI"); await p.fill("#dt", "2026-03"); await p.setInputFiles("#df", `${SHOTS}/hogan.txt`);
+await p.click("text=올리고 요약 확인하기"); await p.waitForURL(/\/hr\/diagnostics\/.+/);
+await p.fill("#s", "목표를 높게 잡고 밀어붙이는 편"); await p.fill("#v", "팀원 감정 신호를 놓치기 쉬움"); await p.fill("#r", "압박 상황에서 결론을 서두름");
+await p.click("text=확인했어요. 리더에게 보이기"); await p.waitForSelector("text=이제 리더 앱에 보입니다");
+ok(await p.isVisible("text=확인됨 · 리더 앱에 보임"), "결과지(호건) 올리기 → HR 확인");
+await shot(p, "11-hr-diag-review");
+
+// 리더: 받은 진단 목록(엑셀 일괄 + 앱 설문 + 호건) 3개, 진단 문의
+await lp.goto(`${BASE}/me`);
+ok(await lp.isVisible("text=받은 진단 3개"), "리더 홈에 받은 진단 목록 3개");
+await lp.click("text=진단에 대해 HR에 묻기"); await lp.fill("textarea[name=text]", "작년에 받은 MBTI 결과도 넣을 수 있나요?"); await lp.click("text=HR에 보내기");
+await lp.waitForSelector("text=HR에 보냈어요");
+await p.goto(`${BASE}/hr`); await p.fill("textarea[name=answer]", "네, 결과지를 보내 주시면 올려 드릴게요."); await p.click("text=답 보내기"); await p.waitForSelector("text=답을 보냈습니다");
+await lp.goto(`${BASE}/me`); ok(await lp.isVisible("text=결과지를 보내 주시면"), "진단 문의 → HR 답 → 리더 홈에 표시");
+
+// 리더 프로필: 진단별 카드
 await lp.goto(`${BASE}/me/profile`);
-ok((await lp.isVisible("text=자체 진단")) && (await lp.isVisible("text=AI 맞춤 문항")), "리더 프로필에 두 결과 합쳐짐");
+ok((await lp.isVisible("h3:has-text('2026 리더십 역량 진단')")) && (await lp.isVisible("h3:has-text('Hogan HPI')")) && (await lp.isVisible("text=진단을 함께 보면")), "리더 프로필에 진단별 결과와 종합 칸");
 await shot(lp, "08-leader-profile");
 await lp.goto(`${BASE}/me/grow`); await lp.click("button:has-text('이 행동으로 시작') >> nth=0");
 await lp.click("button:has-text('했어요') >> nth=0"); await lp.waitForSelector("text=오늘 기록");

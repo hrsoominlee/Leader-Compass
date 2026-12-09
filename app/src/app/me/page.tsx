@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { requireLeader } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { leaderProfile } from "@/lib/profile";
+import { confirmedDiags } from "@/lib/diagnostics";
 import { Flash, type SP } from "@/components/Flash";
-import { SourceChip } from "@/components/SourceChip";
+import { askHR } from "./actions";
 
 export default async function MeHome({ searchParams }: { searchParams: SP }) {
   const u = await requireLeader(); const sp = await searchParams;
-  const [todo, p, habit] = await Promise.all([
+  const [todo, ds, habit, asks] = await Promise.all([
     db.surveyTarget.findMany({ where: { leaderId: u.id, selfDoneAt: null, survey: { status: "LIVE" } }, include: { survey: { include: { _count: { select: { questions: true } } } } } }),
-    leaderProfile(u.id),
+    confirmedDiags(u.id),
     db.habit.findFirst({ where: { leaderId: u.id, active: true } }),
+    db.inquiry.findMany({ where: { leaderId: u.id }, orderBy: { createdAt: "desc" }, take: 3 }),
   ]);
-  const low = p.dev[0];
+  const dev = ds.find((d) => d.devAreas.length);
   return (
     <>
       <h1>{u.name}님, 안녕하세요</h1>
@@ -27,23 +28,38 @@ export default async function MeHome({ searchParams }: { searchParams: SP }) {
         </Link>
       ))}
       <div className="card">
-        <div className="row"><h3 style={{ margin: 0 }}>내 리더십 데이터</h3><span className="mute">육성 전용</span></div>
-        {p.empty ? <p className="sub" style={{ marginTop: 8 }}>아직 결과가 없어요. HR이 진단 결과를 올리거나 설문이 마감되면 여기에 나타납니다.</p> : (
+        <div className="row"><h3 style={{ margin: 0 }}>받은 진단 {ds.length}개</h3><span className="mute">육성 전용</span></div>
+        {ds.length === 0 ? <p className="sub" style={{ marginTop: 8 }}>아직 HR이 확인한 진단이 없어요. 진단 결과가 올라오거나 설문이 마감되면 여기에 나타납니다.</p> : (
           <>
-            <div className="chips" style={{ marginTop: 8 }}>{p.sources.map((s) => <SourceChip key={s} s={s} />)}</div>
-            {p.sources.length > 1 && <p className="mute" style={{ marginTop: 6 }}>받은 결과 {p.sources.length}개를 합쳐서 코칭합니다.</p>}
+            <div className="stack" style={{ marginTop: 8 }}>
+              {ds.map((d) => <Link key={d.id} href="/me/profile" className="row" style={{ textDecoration: "none", color: "inherit" }}><b>{d.name}</b><span className="mute">{d.takenOn}</span></Link>)}
+            </div>
+            {ds.length > 1 && <p className="mute" style={{ marginTop: 8 }}>진단 {ds.length}개를 함께 보고 코칭합니다.</p>}
           </>
         )}
+        <details style={{ marginTop: 10 }}>
+          <summary className="mute" style={{ cursor: "pointer" }}>진단에 대해 HR에 묻기</summary>
+          <form action={askHR} style={{ marginTop: 8 }}>
+            <textarea name="text" rows={3} required placeholder="예: 작년에 받은 진단이 안 보여요." aria-label="문의 내용" />
+            <button className="btn gh sm" style={{ marginTop: 8 }}>HR에 보내기</button>
+          </form>
+        </details>
+        {asks.map((q) => (
+          <div key={q.id} className="quote" style={{ marginTop: 8 }}>
+            <span className="mute">내 문의</span> {q.text}<br />
+            {q.answer ? <><b>HR 답</b> {q.answer}</> : <span className="mute">HR 답을 기다리는 중</span>}
+          </div>
+        ))}
       </div>
-      {low && (
+      {dev && (
         <div className="card" style={{ border: "1.5px solid #CFE5DD" }}>
           <span className="chip">이번 주 코칭 포인트</span>
-          <p style={{ marginTop: 8 }}>팀원은 &quot;{low.label}&quot;을(를) {low.others}점으로 가장 낮게 봅니다{low.self != null && <>(본인 {low.self}점)</>}. {habit ? <>지금 하고 있는 &quot;{habit.newB}&quot;를 이번 주에도 이어가 보세요.</> : <>성장 계획에서 이 영역의 행동 하나를 골라 90일 동안 바꿔 보세요.</>}</p>
-          <Link href={habit ? "/me/grow" : "/me/grow"} className="btn gh sm" style={{ marginTop: 10 }}>성장 계획 보기</Link>
+          <p style={{ marginTop: 8 }}>{dev.name}에서 개발 영역으로 나온 &quot;{dev.devAreas[0]}&quot;. {habit ? <>지금 하고 있는 &quot;{habit.newB}&quot;를 이번 주에도 이어가 보세요.</> : <>성장 계획에서 이와 관련된 행동 하나를 골라 90일 동안 바꿔 보세요.</>}</p>
+          <Link href="/me/grow" className="btn gh sm" style={{ marginTop: 10 }}>성장 계획 보기</Link>
         </div>
       )}
       <Link href="/me/coach" className="card" style={{ display: "block", textDecoration: "none", color: "inherit" }}>
-        <b>지금 고민되는 상황이 있나요?</b><br /><span className="mute">내 결과를 바탕으로 AI 코치가 답해 드려요</span>
+        <b>지금 고민되는 상황이 있나요?</b><br /><span className="mute">받은 진단을 바탕으로 AI 코치가 답해 드려요</span>
       </Link>
     </>
   );
