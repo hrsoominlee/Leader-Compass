@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 · 리더 첫 진입 흐름</title>
+<link rel="stylesheet" href="../mockup.css">
+<link rel="stylesheet" href="../leader.css">
+<link rel="stylesheet" href="../growth/growth.css">
+<link rel="stylesheet" href="first-entry.css">
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+// 리더 첫 진입 흐름 시안. 주소 ?s=<화면 id>. 기획: docs/design/2026-12-09-first-entry.md
+// 가상 데이터: 가상 회사 세온물산, 가상 리더 정하린(영업기획팀장), 점수는 모두 가상 값.
+const S = new URLSearchParams(location.search).get('s') || 'c-consent';
+const NAME = '정하린', ORG = '세온물산';
+const pct = (v, a, b) => ((v - a) / (b - a)) * 100;
+const MARK = `<span class="mark"><svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true"><path d="M1 8h26" stroke="#B6BFC9" stroke-width="2" stroke-linecap="round"/><path d="M1 4v8M10 5v6M19 5v6M27 4v8" stroke="#8E99A6" stroke-width="1.5" stroke-linecap="round"/><circle cx="20" cy="8" r="5" fill="#1B6676" stroke="#fff" stroke-width="2"/></svg>Leader Compass</span>`;
+
+const topMark = () => `<header class="ob-top">${MARK}</header>`;
+const topBack = () => `<header class="ob-top back"><a class="bk" href="#" aria-label="이전 단계"></a></header>`;
+const prog = (now, total, name, time) => `<div class="prog3" role="group" aria-label="첫 시작 ${total}단계 중 ${now}단계">
+  <div class="bars" style="grid-template-columns:repeat(${total},1fr)">${Array.from({length: total}, (_, i) => `<i class="${i + 1 < now ? 'done' : i + 1 === now ? 'now' : ''}"></i>`).join('')}</div>
+  <div class="lab t14"><span><span class="strong num">${now}/${total}</span> ${name}</span><span class="sub">${time}</span></div></div>`;
+const act = (inner) => `<div class="actbar">${inner}</div>`;
+const tab = on => `<nav class="tabbar" aria-label="주 메뉴">${[['i-today','오늘'],['i-diag','내 진단'],['i-grow','성장 계획'],['i-chat','AI 코칭']]
+  .map(([i,t],k)=>`<a${k===on?' class="on"':''} href="#"><i class="ic ${i}"></i>${t}</a>`).join('')}</nav>`;
+
+// 척도 자
+const ruler = (ticks, a, b, inner) => `<div class="ruler"><div class="track"></div>${ticks.map(t => `<div class="tick" style="left:${pct(t, a, b)}%"></div>`).join('')}${inner}</div>`;
+const dumbbell = (self, team) => {
+  const lo = Math.min(self, team), hi = Math.max(self, team);
+  return ruler([1,2,3,4,5], 1, 5, `<div class="link" style="left:${pct(lo,1,5)}%;width:${pct(hi,1,5)-pct(lo,1,5)}%"></div><div class="dot compare" style="left:${pct(team,1,5)}%"></div><div class="dot hollow" style="left:${pct(self,1,5)}%"></div>`);
+};
+const ticks15 = `<div class="tickrow t12 sub num" aria-hidden="true">${[1,2,3,4,5].map(x=>`<span class="${x===1?'e0':x===5?'e1':''}" style="left:${pct(x,1,5)}%">${x}</span>`).join('')}</div>`;
+
+/* ───────── 1. 이용 안내·동의 ───────── */
+const ROW_CHAT_OFF = `<li><i class="ic i-lock"></i><span class="t16 strong">AI 코칭 대화</span><span class="t14 sub">HR에 공유되지 않아요. 회사가 정책을 바꾸면 다시 알려 드려요.</span></li>`;
+const ROW_CHAT_ON = (badge='') => `<li class="alert"><i class="ic i-alert"></i><span class="tt"><span class="t16 strong">AI 코칭 대화가 HR에 기록돼요</span>${badge}</span><span class="t14">${ORG} 정책이에요. HR이 대화 내용을 볼 수 있어요.</span></li>`;
+const ROWS = [
+  `<li><i class="ic i-shield"></i><span class="t16 strong">육성에만 써요</span><span class="t14 sub">진단, 기록, 코칭 대화를 평가·보상·승진 판단에 쓰지 않아요.</span></li>`,
+  `<li><i class="ic i-eye"></i><span class="t16 strong">HR이 보는 것</span><span class="t14 sub">확인한 진단, 연습 중인 행동 이름, 최근 7일 기록 여부만. 기록 메모와 성공률은 볼 수 없어요.</span></li>`,
+  ROW_CHAT_OFF,
+  `<li><i class="ic i-people"></i><span class="t16 strong">팀원 응답</span><span class="t14 sub">3명 이상 모였을 때만, 누가 답했는지 모르게 합쳐서 보여 드려요.</span></li>`,
+  `<li><i class="ic i-ai"></i><span class="t16 strong">AI가 만든 답</span><span class="t14 sub">요약과 코칭 답은 AI(Anthropic의 Claude)가 만들어 틀릴 수 있어요. 다른 사람 이름이나 건강·가족 이야기는 적지 말아 주세요.</span></li>`,
+];
+const LEGAL = `<section class="legal" aria-labelledby="lg">
+    <h2 id="lg" class="t18">개인정보 처리</h2>
+    <dl class="dl t14">
+      <div><dt>처리하는 정보</dt><dd>이름, 이메일, 직책, 사번, 직무기술서, 진단 결과, 코칭 대화, 성장 계획과 기록</dd></div>
+      <div><dt>목적</dt><dd>리더 육성 코칭과 성장 계획 기록. 평가·보상·승진 판단에 쓰지 않아요.</dd></div>
+      <div><dt>국외 이전</dt><dd>진단 결과지·점수·코칭 대화·직무 정보는 AI 처리를 위해 Anthropic, PBC(미국)로, 이메일 주소와 메일 내용은 발송을 위해 Resend, Inc.(미국)로 기능을 쓸 때마다 암호화해 보내요.</dd></div>
+      <div><dt>운영·보관 장소</dt><dd>Vercel Inc.(미국 회사, 서울에서 실행), 데이터는 Supabase(서울)</dd></div>
+      <div><dt>보관 기간</dt><dd>결과지 원본은 HR 확인 뒤 바로, 늦어도 30일 안에 지워요. 나머지는 계약 기간 동안 보관하고, 계약이 끝나면 30일 안에 지워요.</dd></div>
+      <div><dt>거부·철회</dt><dd>동의하지 않으면 앱을 쓸 수 없고, 인사상 불이익은 없어요. 열람·삭제·동의 철회는 ${ORG} 인재개발팀에 요청해 주세요.</dd></div>
+    </dl>
+    <a class="t14 link" href="#">개인정보 처리방침 전문</a>
+  </section>`;
+const consentBtns = (err) => act(`${err ? `<div class="note err" role="alert"><i class="ic s20 i-alert"></i><span class="t14">동의를 저장하지 못했어요. 연결을 확인하고 다시 눌러 주세요.</span></div>` : ''}
+  <button class="btn primary lg wide">동의하고 시작하기</button><button class="btn text lg wide">동의하지 않고 나가기</button>`);
+const consent = (logOn, err) => {
+  const rows = logOn ? [ROW_CHAT_ON(), ROWS[0], ROWS[1], ROWS[3], ROWS[4]] : ROWS;
+  return { flow: 1, html: topMark() + `<main>${prog(1, 3, '이용 안내', '약 3분')}
+  <div class="lead"><h1 class="t22">${NAME}님, 시작하기 전에 확인해 주세요</h1>
+    <p class="t16 sub">${ORG}이 리더 육성을 위해 준비했어요.</p></div>
+  <ul class="pr">${rows.join('')}</ul>${LEGAL}</main>` + consentBtns(err) };
+};
+
+const SCREENS = {};
+SCREENS['c-consent'] = () => consent(false, false);
+SCREENS['c-consent-log'] = () => consent(true, false);
+SCREENS['c-consent-error'] = () => consent(false, true);
+SCREENS['c-reconsent'] = () => ({ flow: 1, html: topMark() + `<main>
+  <div class="lead"><h1 class="t22">회사 정책이 바뀌었어요</h1>
+    <p class="t16 sub">12월 8일부터 적용돼요. 확인하고 계속 써 주세요.</p></div>
+  <ul class="pr">${ROW_CHAT_ON('<span class="badge warn">바뀜</span>').replace('</li>', '<span class="t14 was">전에는 HR에 공유되지 않았어요.</span></li>')}</ul>
+  <section class="same" aria-labelledby="sm"><h2 id="sm" class="t14 strong sub">그대로인 것</h2>
+    <ul class="t14"><li><i class="ic s16 i-check"></i>육성에만 써요</li><li><i class="ic s16 i-check"></i>HR이 보는 것: 확인한 진단, 행동 이름, 최근 7일 기록 여부</li>
+    <li><i class="ic s16 i-check"></i>팀원 응답은 3명 이상일 때만 합쳐서</li><li><i class="ic s16 i-check"></i>개인정보 처리 항목과 국외 이전</li></ul>
+    <a class="t14 link" href="#" style="margin-top:var(--s-8)">전체 안내 다시 보기</a></section>
+  </main>` + act(`<button class="btn primary lg wide">동의하고 계속하기</button><button class="btn text lg wide">동의하지 않고 나가기</button>`) });
+
+/* ───────── 2. 진단 요약 ───────── */
+const SG_LISTEN = `<div class="sg">
+    <div class="what"><span class="bdg"><span class="badge outline">개발 영역</span><span class="badge outline">인식 차이</span></span>
+      <span class="t18">경청·소통</span><span class="t12 sub">사내 360 리더십 서베이 · 2026년 11월</span></div>
+    <div class="fig"><span class="t22 big num">−1.4</span><div class="t12 sub">팀원−본인</div></div>
+    <div class="viz">${dumbbell(4.3, 2.9)}${ticks15}
+      <div class="key t12 sub num"><span><i class="lg-dot hollow"></i>본인 4.3</span><span><i class="lg-dot fill"></i>팀원 2.9 (6명)</span><span>5점 척도</span></div></div>
+  </div>`;
+const SG_GROW = `<div class="sg">
+    <div class="what"><span class="bdg"><span class="badge outline">개발 영역</span></span>
+      <span class="t18">구성원 육성</span><span class="t12 sub">사내 360 · 팀원 평균이 낮은 두 번째 영역</span></div>
+    <div class="fig"><span class="t22 big num">3.4</span><div class="t12 sub">팀원 평균</div></div>
+    <div class="viz">${dumbbell(3.6, 3.4)}
+      <div class="key t12 sub num"><span><i class="lg-dot hollow"></i>본인 3.6</span><span><i class="lg-dot fill"></i>팀원 3.4 (6명)</span><span>5점 척도</span></div></div>
+  </div>`;
+const SG_BOLD = `<div class="sg">
+    <div class="what"><span class="bdg"><span class="badge outline">압박 상황 주의</span></span>
+      <span class="t18">대담성 <span class="t14 mute" style="font-weight:400">Bold</span></span><span class="t12 sub">Hogan HDS · Global 규준 · 2026년 3월</span></div>
+    <div class="fig"><span class="t22 big num data">92</span><div class="t12 sub">백분위</div></div>
+    <div class="viz">${ruler([0,40,70,90,100], 0, 100, `<div class="dot" style="left:92%"></div>`)}
+      <div class="tickrow t12 sub num" aria-hidden="true"><span class="e0" style="left:0">0</span><span style="left:40%">40</span><span style="left:70%">70</span><span style="left:90%">90</span></div>
+      <div class="key t12 sub"><span>결과지 구간 High Risk · 눈금은 구간 경계</span></div></div>
+  </div>`;
+const pairRow = (n, team, self) => `<div class="pair"><span class="t14">${n}</span>${dumbbell(self, team)}<span class="t14 num v">${team.toFixed(1)}</span></div>`;
+const SG_STR = `<div class="sg">
+    <div class="what"><span class="bdg"><span class="badge outline">강점</span></span>
+      <span class="t18">실행 관리, 협업</span><span class="t12 sub">사내 360 · 팀원 평균이 높은 2개 영역</span></div>
+    <div class="fig"></div>
+    <div class="viz">${pairRow('실행 관리', 4.1, 4.2)}${pairRow('협업', 3.9, 3.8)}
+      <div class="key t12 sub num"><span><i class="lg-dot hollow"></i>본인</span><span><i class="lg-dot fill"></i>팀원 6명</span><span>숫자: 팀원 평균, 5점 척도</span></div></div>
+  </div>`;
+const nextBtn = (label='연습할 행동 고르기', dis=false) => act(`<button class="btn primary lg wide"${dis?' disabled':''}>${label}</button>`);
+
+SCREENS['d-multi'] = () => ({ flow: 1, html: topBack() + `<main>${prog(2, 3, '진단 요약', '약 2분')}
+  <div class="lead"><h1 class="t22">결과지가 짚은 4가지</h1><p class="t14 sub">진단 4개 · HR이 결과지와 대조해 확인했어요</p></div>
+  <div class="sig">${SG_LISTEN}${SG_GROW}${SG_BOLD}${SG_STR}</div>
+  <p class="t12 sub fn">개발 영역으로 다음 화면의 행동 후보 순서를 정해요. 전체 점수는 ‘내 진단’ 탭에 있어요.</p>
+  </main>` + nextBtn() });
+
+SCREENS['d-scores-only'] = () => {
+  const rows = [['적응','Adjustment',63,'Above Avg.'],['야망','Ambition',89,'High'],['사교성','Sociability',47,'Below Avg.'],['대인 감수성','Interpersonal Sens.',28,'Below Avg.'],
+    ['신중성','Prudence',71,'Above Avg.'],['탐구성','Inquisitive',66,'Above Avg.'],['학습 접근','Learning Approach',54,'Above Avg.']];
+  return { flow: 1, html: topBack() + `<main>${prog(2, 3, '진단 요약', '약 2분')}
+  <div class="lead"><h1 class="t22">Hogan HPI 결과예요</h1><p class="t14 sub">결과지가 따로 짚은 항목이 없어 점수만 보여 드려요.</p></div>
+  <p class="t12 sub" style="margin-top:var(--s-16)">2026년 3월 · Global 규준 · 백분위 · 결과지 순서</p>
+  <div class="axis-pc" style="margin-top:var(--s-8)"><span></span><div class="tickrow t12 sub num">${[0,25,50,75,100].map(x=>`<span class="${x===0?'e0':x===100?'e1':''}" style="left:${x}%">${x}</span>`).join('')}</div><span></span></div>
+  <div class="pc">${rows.map(([ko,en,v,b])=>`<div class="r"><div class="name"><span class="t14 strong">${ko}</span><span class="t12 sub ell">${en}</span></div>
+    ${ruler([0,25,50,75,100],0,100,`<div class="dot" style="left:${v}%"></div>`)}<div class="val"><span class="t18 num data">${v}</span><span class="t12 sub ell">${b}</span></div></div>`).join('')}</div>
+  <p class="t12 sub fn">높고 낮음이 좋고 나쁨은 아니에요. 행동 후보는 기본 순서로 보여 드려요.</p>
+  </main>` + nextBtn() };
+};
+
+SCREENS['d-anon'] = () => ({ flow: 1, html: topBack() + `<main>${prog(2, 3, '진단 요약', '약 2분')}
+  <div class="lead"><h1 class="t22">결과지가 짚은 1가지</h1><p class="t14 sub">진단 2개 · HR이 결과지와 대조해 확인했어요</p></div>
+  <div class="sig">${SG_BOLD}</div>
+  <div class="masked" style="margin-top:var(--s-16)"><i class="ic s16 i-lock"></i><span>사내 360 팀원 결과: 응답 2명이라 가려 뒀어요. 3명이 되면 강점·개발 영역이 함께 보여요.</span></div>
+  <p class="t12 sub fn">가려진 결과는 행동 후보 순서에도 쓰지 않아요.</p>
+  </main>` + nextBtn() });
+
+SCREENS['d-loading'] = () => ({ flow: 1, html: topBack() + `<main>${prog(2, 3, '진단 요약', '약 2분')}
+  <div class="lead" aria-busy="true"><div class="sk line pulse" style="width:60%;height:24px"></div><div class="sk line pulse" style="width:80%"></div></div>
+  <div style="display:grid;gap:var(--s-16);margin-top:var(--s-32)">${Array.from({length: 4}, () => `<div style="display:grid;gap:var(--s-8);padding-bottom:var(--s-16);border-bottom:var(--line)">
+    <div class="sk line pulse" style="width:30%"></div><div class="sk line pulse" style="width:50%;height:18px"></div><div class="sk line pulse" style="height:8px;margin-top:var(--s-8)"></div></div>`).join('')}</div>
+  <p class="sr" role="status">진단 요약을 불러오는 중이에요</p>
+  </main>` + nextBtn('불러오는 중', true) });
+
+/* ───────── 3a. 행동 고르기 ───────── */
+const cand = (on, rec, nw, old, basis) => `<div class="cand${on ? ' on' : ''}" role="radio" aria-checked="${on}">
+  <span class="rd"></span>${rec ? '<span><span class="badge ink">추천</span></span>' : ''}
+  <span class="t18">${nw}</span>
+  <span class="old t14"><span class="mute">대신할 행동</span><span class="sub">${old}</span></span>
+  ${basis ? `<span class="basis t12"><span class="mute">근거</span><span class="sub num">${basis}</span></span>` : ''}</div>`;
+const OWN = `<a class="own t16 strong" href="#">직접 쓰기<i class="chev"></i></a>`;
+
+SCREENS['p-pick'] = () => ({ flow: 1, html: topBack() + `<main>${prog(3, 3, '행동 고르기', '약 1분')}
+  <div class="lead"><h1 class="t22">연습할 행동 하나를 골라 주세요</h1><p class="t14 sub">경청·소통, 구성원 육성 순서로 골랐어요.</p></div>
+  <div class="cands" role="radiogroup" aria-label="행동 후보">
+    ${cand(true, true, '회의에서 내 의견은 마지막에 말하기', '회의에서 내가 먼저, 가장 많이 말한다', '사내 360 경청·소통 팀원 <span class="v">2.9</span> (6명)')}
+    ${cand(false, false, '상대 말이 끝나면 한 번 요약하고 답하기', '말을 끝까지 듣기 전에 끼어든다', '사내 360 경청·소통 팀원 <span class="v">2.9</span> (6명)')}
+    ${cand(false, false, '답을 주기 전에 질문 먼저 하기', '팀원이 문제를 가져오면 바로 해결책을 준다', '사내 360 구성원 육성 팀원 <span class="v">3.4</span> (6명)')}
+    ${OWN}
+  </div></main>` + act(`<button class="btn primary lg wide">이 행동으로 정하기</button><button class="btn text lg wide">나중에 고르기</button>`) });
+
+SCREENS['p-pick-nodiag'] = () => ({ flow: 1, html: topBack() + `<main>${prog(2, 2, '행동 고르기', '약 1분')}
+  <div class="lead"><h1 class="t22">연습할 행동 하나를 골라 주세요</h1></div>
+  <div class="note info" style="margin-top:var(--s-16)"><i class="ic s20 i-doc"></i><div style="display:grid;gap:var(--s-4)"><span class="t14">HR이 결과지를 확인하고 있어요. 확인 전이라 기본 순서예요.</span><a class="t14 link" href="#">확인 뒤에 고르기</a></div></div>
+  <div class="cands" role="radiogroup" aria-label="행동 후보">
+    ${cand(false, false, '지시할 때 “왜”를 한 문장 붙이기', '이유와 맥락 없이 할 일만 전달한다')}
+    ${cand(false, false, '급할수록 “내가 안 봐도 되는 일”을 하나 정하기', '급하면 모든 보고에 해법부터 준다')}
+    ${cand(false, false, '답을 주기 전에 질문 먼저 하기', '팀원이 문제를 가져오면 바로 해결책을 준다')}
+    ${OWN}
+  </div></main>` + act(`<p class="t12 sub why">하나를 고르면 누를 수 있어요</p><button class="btn primary lg wide" disabled>이 행동으로 정하기</button>`) });
+
+/* ───────── 3b. 상황·기록 방식 ───────── */
+const start = (err) => ({ flow: 1, html: topBack() + `<main>${prog(3, 3, '행동 고르기', '1분 안')}
+  <div class="picked"><span class="t12 sub">고른 행동</span><span class="t18">회의에서 내 의견은 마지막에 말하기</span><a class="t14 link" href="#">다시 고르기</a></div>
+  <div class="form">
+    <div class="field"><label>어떤 상황에서 <span class="req">필수</span></label>
+      <div class="inp">주간회의</div>
+      <div class="chips"><span class="chip on"><i class="ic s16 i-check"></i>주간회의</span><span class="chip">1:1</span><span class="chip">프로젝트 회의</span><span class="chip">보고 회의</span></div></div>
+    <div class="field"><span class="lb">기록 기준 <span class="opt-l">후보에서 채움</span></span>
+      <div class="ro"><span class="t14">안건마다 팀원 2명 이상이 먼저 말했는지</span><a class="t14 link" href="#">고치기</a></div></div>
+    <div class="field"><label>이 상황은 얼마나 자주 오나요? <span class="req">필수</span></label>
+      <div class="choices${err ? ' err' : ''}" role="radiogroup" aria-label="상황 빈도"${err ? ' aria-invalid="true" aria-describedby="e1"' : ''}>
+        <div class="choice${err ? '' : ' on'}"><span class="rd"></span><span class="t16 strong">하루 한 번 이하</span><span class="t14 sub">하루에 한 번, 했어요 · 못 했어요 · 상황 없었어요 중 하나를 눌러요</span></div>
+        <div class="choice"><span class="rd"></span><span class="t16 strong">하루 여러 번</span><span class="t14 sub">상황이 올 때마다 +1로 세요</span></div>
+      </div>
+      ${err ? '<p id="e1" class="t14 errtxt"><i class="ic s16 i-alert"></i>얼마나 자주 오는지 골라 주세요.</p>' : ''}
+      <p class="t12 sub" style="display:flex;gap:var(--s-4);align-items:center"><i class="ic s16 i-lock"></i>관찰을 시작하면 기록 방식은 바꿀 수 없어요.</p>
+    </div>
+    <p class="t12 sub">알림 시각, 얻는 것 같은 선택 칸은 <a class="link" href="#">성장 계획 1단계</a>에서 언제든 채워요.</p>
+  </div></main>` + act(`<button class="btn primary lg wide">관찰 시작하기</button><p class="t12 sub why" style="margin-top:var(--s-4)">오늘이 1일째예요. 처음 7일 이상은 바꾸려 하지 않고 지켜보기만 해요.</p>`) });
+SCREENS['p-start'] = () => start(false);
+SCREENS['p-start-error'] = () => start(true);
+
+/* ───────── 끝. 홈 ───────── */
+const homeTop = `<header class="top"><span class="t14 sub">12월 9일 수요일</span><span class="avatar" aria-label="내 정보">정</span></header>`;
+SCREENS['h-day1'] = () => ({ tab: 0, html: homeTop + `<main>
+  <section class="hero" aria-labelledby="t">
+    <div class="meta t14"><span class="strong">관찰 중</span><span class="num">1일째 · 장면 0/5건</span></div>
+    <div class="pips" style="grid-template-columns:repeat(5,1fr)" role="img" aria-label="장면 5건 중 0건"><i></i><i></i><i></i><i></i><i></i></div>
+    <h1 id="t" class="t22">회의에서 내 의견은 마지막에 말하기</h1>
+    <p class="t14 sit">상황: 주간회의</p>
+    <p class="t16 strong ask">오늘 그 상황에서 어떻게 하셨나요?</p>
+    <p class="t14 sit">바꾸려 하지 말고 있는 그대로 눌러 주세요.</p>
+    <div class="rec3"><button class="rec two">새 행동이<br>나왔어요</button><button class="rec two">예전처럼<br>했어요</button><button class="rec two">상황<br>없었어요</button></div>
+  </section>
+  <section class="block" aria-labelledby="w">
+    <div class="row-between"><h2 id="w" class="t18">관찰 기록</h2><a class="t14 link" href="#">성장 계획</a></div>
+    <div class="week-cells">
+      <div><div class="cell is-today" style="border-radius:50%"></div><span class="t12 strong">오늘</span></div>
+      ${[2,3,4,5,6,7].map(n=>`<div><div class="cell future" style="border-radius:50%"></div><span class="t12 sub num">${n}일</span></div>`).join('')}
+    </div>
+    <p class="t14 sub">7일째가 지나고 장면이 5건 모이면 패턴 찾기가 열려요. 늦어도 12월 29일(화).</p>
+  </section>
+  <section class="block list" aria-label="더 보기">
+    <a class="list-row" href="#"><span class="t16 strong">결과지가 짚은 4가지</span><span class="t14 sub">경청·소통, 구성원 육성 외 2개 · 내 진단</span><i class="chev"></i></a>
+    <a class="list-row" href="#"><span class="t16 strong">AI 코치에게 묻기</span><span class="t14 sub">주간회의 전에 내 의견을 아껴 두는 방법</span><i class="chev"></i></a>
+  </section></main>
+  <div class="toast t14" role="status"><span>관찰을 시작했어요. 오늘 주간회의가 끝나면 눌러 주세요.</span></div>` });
+
+SCREENS['h-later'] = () => ({ tab: 0, html: homeTop + `<main>
+  <section class="hero" aria-labelledby="t">
+    <div class="meta t14"><span class="strong">성장 계획</span><span>약 1분</span></div>
+    <h1 id="t" class="t22" style="margin-top:var(--s-8)">연습할 행동을 아직 고르지 않았어요</h1>
+    <p class="t14 sit">경청·소통에 맞춘 후보 3개가 기다리고 있어요.</p>
+    <button class="go">행동 고르기</button>
+  </section>
+  <section class="block" aria-labelledby="s">
+    <div class="row-between"><h2 id="s" class="t18">결과지가 짚은 4가지</h2><a class="t14 link" href="#">내 진단</a></div>
+    <div class="mini">
+      <div><span class="t16">경청·소통 <span class="t12 sub">개발 영역 · 인식 차이</span></span><span class="t14 num sub">팀원 2.9 / 5</span></div>
+      <div><span class="t16">구성원 육성 <span class="t12 sub">개발 영역</span></span><span class="t14 num sub">팀원 3.4 / 5</span></div>
+      <div><span class="t16">대담성 <span class="t12 sub">압박 상황 주의</span></span><span class="t14 num sub">백분위 92</span></div>
+      <div><span class="t16">실행 관리, 협업 <span class="t12 sub">강점</span></span><span class="t14 num sub">팀원 4.1 · 3.9</span></div>
+    </div>
+  </section>
+  <section class="block list" aria-label="더 보기">
+    <a class="list-row" href="#"><span class="t16 strong">AI 코치에게 묻기</span><span class="t14 sub">어떤 행동부터 연습할지 같이 정하기</span><i class="chev"></i></a>
+  </section></main>` });
+
+const sc = (SCREENS[S] || SCREENS['c-consent'])();
+const app = document.getElementById('app');
+if (sc.flow) app.classList.add('flow');
+app.innerHTML = sc.html + (sc.tab != null ? tab(sc.tab) : '');
+</script>
+</body>
+</html>
