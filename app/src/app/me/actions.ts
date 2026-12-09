@@ -27,8 +27,8 @@ export async function submitSelf(f: FormData) {
   if (!t || t.selfDoneAt || t.survey.status !== "LIVE") redirect("/me");
   const ans = readAnswers(f, t!.survey.questions);
   await db.$transaction([
-    db.response.deleteMany({ where: { targetId: t!.id, raterId: null } }),
-    db.response.createMany({ data: ans.filter((a) => a.value != null || a.text).map((a) => ({ ...a, targetId: t!.id, raterId: null })) }),
+    db.response.deleteMany({ where: { targetId: t!.id, fromRater: false } }),
+    db.response.createMany({ data: ans.filter((a) => a.value != null || a.text).map((a) => ({ ...a, targetId: t!.id, fromRater: false })) }),
     db.surveyTarget.update({ where: { id: t!.id }, data: { selfDoneAt: new Date() } }),
   ]);
   redirect("/me?m=" + encodeURIComponent("응답을 보냈어요. 팀원 응답이 모이고 HR이 마감하면 결과가 열립니다."));
@@ -101,6 +101,6 @@ export async function askHR(f: FormData) {
   if (!text) redirect("/me");
   await db.inquiry.create({ data: { orgId: u.orgId, leaderId: u.id, text } });
   const hrs = await db.user.findMany({ where: { orgId: u.orgId, role: "HR" } });
-  for (const h of hrs) await queueMail(u.orgId, h.email, `[Leader Compass] ${u.name}님의 진단 문의`, `${u.name}님이 진단에 대해 문의했습니다. 관리자 화면에서 답해 주세요.`, `${appUrl()}/hr`);
+  for (const h of hrs) await queueMail(u.orgId, h.email, `[Leader Compass] ${u.name}님의 진단 문의`, `${u.name}님이 진단에 대해 문의했습니다. 관리자 화면에서 답해 주세요.`, `${appUrl()}/hr`, { leaderId: u.id });
   redirect("/me?m=" + encodeURIComponent("HR에 보냈어요. 답이 오면 여기에 보입니다."));
 }

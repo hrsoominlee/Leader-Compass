@@ -30,8 +30,9 @@ export const isRaterLink = (link: string) => /\/(r|p)\/[^/]+$/.test(link);
 // 메일을 발송함에 넣고, 메일 서비스 키(RESEND_API_KEY)가 있으면 바로 보낸다.
 // 키가 없으면 HR 화면의 발송함에서 링크를 복사해 직접 전달할 수 있다(시험용).
 // 팀원 응답 링크는 메일 서비스가 연결되어 있으면 발송함에 저장하지 않는다(link는 빈 문자열, 메일 본문에만 들어감).
-export async function queueMail(orgId: string, to: string, subject: string, body: string, link: string) {
-  const m = await db.outboxMail.create({ data: { orgId, to, subject, body, link: mailReady() && isRaterLink(link) ? "" : link } });
+// tag.leaderId: 어느 리더에 관한 메일인지(리더 삭제 때 함께 지움). tag.team: 팀원에게 가는 메일(팀원 이메일 보관 기간으로 지움).
+export async function queueMail(orgId: string, to: string, subject: string, body: string, link: string, tag: { leaderId?: string; team?: boolean } = {}) {
+  const m = await db.outboxMail.create({ data: { orgId, to, subject, body, link: mailReady() && isRaterLink(link) ? "" : link, leaderId: tag.leaderId ?? null, team: !!tag.team } });
   const key = process.env.RESEND_API_KEY;
   if (!key) return m;
   try {

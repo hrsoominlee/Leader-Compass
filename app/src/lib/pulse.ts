@@ -73,7 +73,7 @@ export async function pulseStatus(orgId: string, now = Date.now()) {
       return {
         id: l.id, name: l.name, title: l.title, on: l.pulseOn, emails: l.pulseEmails,
         // 팀원 이메일을 아직 정하지 않았으면 가장 최근 설문 팀원을 채워 둔다
-        suggest: l.pulseEmails.length ? l.pulseEmails : (l.targets[0]?.raters.map((r) => r.email) ?? []),
+        suggest: l.pulseEmails.length ? l.pulseEmails : (l.targets[0]?.raters.map((r) => r.email).filter(Boolean) ?? []),
         ready,
         last: last ? { no: last.no, sentAt: last.sentAt, asked: last.invites.length, done: last.invites.filter((i) => i.submittedAt).length } : null,
         due: l.pulseOn && ready && (!last || now - last.sentAt.getTime() >= PULSE_EVERY_DAYS * DAY),
@@ -95,7 +95,7 @@ export async function sendPulseRound(orgId: string, leaderId: string) {
   for (const i of round.invites) {
     await queueMail(orgId, i.email, `[${l.org.name}] ${l.name}님 팀 펄스 (3문항, 1분)`,
       `${l.name}님이 요즘 행동을 바꿔 보고 있습니다. 지난 2주 동안 느낀 대로 3문항에 답해 주세요. 답은 ${pulseMin(l.org.minRaters)}명 이상 모였을 때만 합쳐서 보여 줍니다. ${anonLine()} 평가에는 쓰지 않습니다.`,
-      `${appUrl()}/p/${i.token}`);
+      `${appUrl()}/p/${i.token}`, { leaderId: l.id, team: true });
   }
   return round;
 }
@@ -127,7 +127,7 @@ export async function notifyLeaderPulseStart(orgId: string, leaderId: string) {
   if (!l) return null;
   return queueMail(orgId, l.email, `[${l.org.name}] ${l.name}님 팀 펄스를 시작합니다`,
     `${l.name}님, HR이 ${l.name}님 팀의 팀 펄스를 시작했습니다. ${PULSE_EVERY_DAYS}일마다 팀원 ${l.pulseEmails.length}명에게 "최근 2주 동안 리더의 변화"를 묻는 3문항이 메일로 갑니다. 팀원 메일에는 ${l.name}님이 행동을 바꿔 보고 있다는 안내가 들어갑니다. 결과는 회차가 끝나고 ${pulseMin(l.org.minRaters)}명 이상 답했을 때만 합쳐서 ${l.name}님 앱에 보이고, HR은 응답 수만 봅니다. 누가 어떻게 답했는지는 보여 주지 않으며 평가에 쓰지 않습니다.`,
-    `${appUrl()}/me`);
+    `${appUrl()}/me`, { leaderId: l.id });
 }
 
 // 보낼 차례인 리더 모두에게 보낸다. 지금은 HR 버튼이 부르고, 배포 때 하루 한 번 cron이 orgId 없이 부르면 된다.

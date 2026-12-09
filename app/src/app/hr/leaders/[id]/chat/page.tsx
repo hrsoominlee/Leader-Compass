@@ -1,15 +1,17 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requireHR } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { hrViewLeaderChats } from "@/lib/audit";
 
 // 회사 정책이 "대화 기록"일 때만 열린다. 리더 앱에도 기록 중임이 항상 표시된다.
+// 대화는 hrViewLeaderChats로만 읽는다(열람할 때마다 누가·언제 봤는지 기록, lib/audit.ts).
 export default async function LeaderChat({ params }: { params: Promise<{ id: string }> }) {
   const hr = await requireHR(); const { id } = await params;
-  const l = await db.user.findFirst({ where: { id, orgId: hr.orgId, role: "LEADER" } });
-  if (!l) notFound();
-  if (!hr.org.chatLogging) return (<><h1>{l.name} · 코칭 대화</h1><div className="card" style={{ marginTop: 12 }}><p className="sub">회사 정책이 &quot;기록 안 함&quot;이라 대화를 볼 수 없습니다. 설정에서 바꿀 수 있고, 바꾸면 리더 앱에 기록 중임이 표시됩니다.</p></div></>);
-  const msgs = await db.chatMessage.findMany({ where: { leaderId: l.id, logged: true }, orderBy: { createdAt: "asc" }, take: 200 });
+  const v = await hrViewLeaderChats(hr, id);
+  if (!v) notFound();
+  const l = v.leader;
+  if (v.blocked) return (<><h1>{l.name} · 코칭 대화</h1><div className="card" style={{ marginTop: 12 }}><p className="sub">회사 정책이 &quot;기록 안 함&quot;이라 대화를 볼 수 없습니다. 설정에서 바꿀 수 있고, 바꾸면 리더 앱에 기록 중임이 표시됩니다.</p></div></>);
+  const msgs = v.msgs;
   return (
     <>
       <h1>{l.name} · 코칭 대화</h1>

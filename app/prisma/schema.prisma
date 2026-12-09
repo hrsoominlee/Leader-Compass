@@ -29,13 +29,15 @@ enum SurveyStatus {
 }
 
 model Organization {
-  id               String   @id @default(cuid())
+  id               String    @id @default(cuid())
   name             String
-  leaderPrinciples String   @default("")
-  chatLogging      Boolean  @default(false)
-  useJd            Boolean  @default(true)
-  minRaters        Int      @default(3)
-  createdAt        DateTime @default(now())
+  leaderPrinciples String    @default("")
+  chatLogging      Boolean   @default(false)
+  useJd            Boolean   @default(true)
+  minRaters        Int       @default(3)
+  createdAt        DateTime  @default(now())
+  // 이용 계약이 끝난 시각. 이 시각부터 lib/retention.ts ORG_PURGE_AFTER_CONTRACT_END_DAYS가 지나면 하루 1번 작업이 회사 전체를 지운다.
+  contractEndedAt  DateTime?
 
   users       User[]
   surveys     Survey[]
@@ -60,6 +62,7 @@ model Organization {
   supporters      Supporter[]
   supporterBlocks SupporterBlock[]
   supporterLogs   SupporterMailLog[]
+  auditLogs       AuditLog[]
 }
 
 model User {
@@ -93,6 +96,7 @@ model User {
   synthKey    String          @default("") // 종합 해석을 만든 진단 목록(바뀌면 다시 만든다)
   pulseOn     Boolean         @default(false) // 팀 펄스 진행 중(HR이 시작/중지)
   pulseEmails String[] // 팀 펄스를 받는 팀원 이메일(발송에만 쓴다)
+  pulseIdleAt DateTime? // 팀 펄스가 멈춘(또는 시작 전 저장된) 시각. 진행 중이면 null. 보관 기간이 지나면 pulseEmails를 비운다
   pulseRounds PulseRound[]
 
   habitTargets    HabitTarget[]
@@ -165,17 +169,15 @@ model Rater {
   target      SurveyTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
   email       String
   token       String       @unique
-  submittedAt DateTime?
-
-  responses Response[]
+  submittedAt DateTime? // 한 링크에 한 번만 답한다(r/actions.ts가 이 칸을 조건부로 채운 뒤 응답을 쓴다)
 }
 
+// 설문 응답. 팀원 응답은 응답자(Rater)와 잇지 않는다(fromRater만). id는 무작위 uuid라 만든 순서·시각으로 응답자를 짐작할 수 없다.
 model Response {
-  id         String       @id @default(cuid())
+  id         String       @id @default(uuid())
   targetId   String
   target     SurveyTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
-  raterId    String? // null이면 리더 본인 응답
-  rater      Rater?       @relation(fields: [raterId], references: [id], onDelete: Cascade)
+  fromRater  Boolean      @default(false) // false면 리더 본인 응답
   questionId String
   question   Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
   value      Int?
@@ -186,15 +188,18 @@ model Response {
 
 // 회사 자체 진단 결과 불러오기
 model ImportBatch {
-  id        String       @id @default(cuid())
-  orgId     String
-  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  fileName  String
-  title     String
-  mapping   Json // { 열이름: 영역 }
-  rows      Json // 원본 행(확인 전 보관)
-  status    String       @default("REVIEW") // REVIEW, APPLIED
-  createdAt DateTime     @default(now())
+  id            String       @id @default(cuid())
+  orgId         String
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  fileName      String
+  title         String
+  mapping       Json // { 열이름: 영역 }
+  rows          Json // 원본 행(확인 전 보관). 반영하면 바로 비우고, 반영하지 않은 것도 lib/retention.ts 기한이 지나면 비운다
+  status        String       @default("REVIEW") // REVIEW, APPLIED
+  rowsClearedAt DateTime? // 원본 행을 비운 시각(비운 뒤에는 다시 반영할 수 없음)
+  createdAt     DateTime     @default(now())
+
+  @@index([orgId])
 }
 
 model LeaderScore {
@@ -562,9 +567,32 @@ model OutboxMail {
   subject   String
   body      String
   link      String // 팀원 응답 링크(/r/, /p/)는 메일 서비스가 연결되어 있으면 저장하지 않는다(빈 문자열)
+  leaderId  String? // 어느 리더에 관한 메일인지(리더 삭제 때 함께 지움). 관계를 걸지 않는다
+  team      Boolean      @default(false) // 팀원(설문·팀 펄스)에게 간 메일. 팀원 이메일 보관 기간으로 지운다
   sentAt    DateTime?
   error     String?
   createdAt DateTime     @default(now())
+
+  @@index([orgId, leaderId])
+  @@index([createdAt])
+}
+
+// 감사·접근 기록. 누가(행위자 이름을 그때 값으로 저장) 언제 무엇을 했는지. 내용(대화 원문 등)은 담지 않는다.
+// action: CHAT_VIEW(HR이 리더 코칭 대화를 열람, targetId = 리더) / LEADER_DELETE / CONTRACT_END / CONTRACT_END_CANCEL
+// 보관 기간: lib/retention.ts AUDIT_LOG_RETENTION_DAYS. 리더를 지우면 그 리더 대상 CHAT_VIEW도 지운다.
+model AuditLog {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  actorId   String?
+  actorName String
+  actorRole String // HR / LEADER / SYSTEM
+  action    String
+  targetId  String?
+  createdAt DateTime     @default(now())
+
+  @@index([orgId, action, targetId, createdAt])
+  @@index([createdAt])
 }
 
 // 로그인 시도 기록(잠금 판단용)
@@ -575,6 +603,7 @@ model LoginAttempt {
   at    DateTime @default(now())
 
   @@index([email, at])
+  @@index([at])
 }
 
 // 리더가 받은 진단 하나. 진단 종류(호건, MBTI, 콘페리, 사내 360, 앱 설문 등)는 가리지 않는다.

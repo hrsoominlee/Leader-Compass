@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { Source } from "@prisma/client";
 import { db } from "@/lib/db";
-import { requireHR, token } from "@/lib/auth";
+import { endSession, requireHR, token } from "@/lib/auth";
 import { anonLine, appUrl, queueMail } from "@/lib/mail";
 import { aiMapping, guessMapping, parseFile, scaleOf, type Mapping, type Row } from "@/lib/importer";
 import { BANK, closeAndAggregate, generateQuestions } from "@/lib/survey";
@@ -13,6 +13,8 @@ import { addScore, confirmStructured, createEmptyStructured, deleteScore, resolv
 import { purgeDiagnosticFiles } from "@/lib/diag-files";
 import { MVP_INSTRUMENTS } from "@/lib/instruments";
 import { notifyLeaderPulseStart, pulseMin, sendDuePulses, sendPulseRound } from "@/lib/pulse";
+import { deleteLeader, deleteOrganization, setContractEnded } from "@/lib/erase";
+import { ORG_PURGE_AFTER_CONTRACT_END_DAYS } from "@/lib/retention";
 
 const s = (f: FormData, k: string, max = 5000) => String(f.get(k) ?? "").trim().slice(0, max);
 const go = (path: string, msg?: string, err?: boolean) => redirect(msg ? `${path}${path.includes("?") ? "&" : "?"}${err ? "e" : "m"}=${encodeURIComponent(msg)}` : path);
@@ -26,8 +28,8 @@ export async function addLeader(f: FormData) {
   if (!name || !email) go("/hr/leaders", "이름과 이메일을 넣어 주세요.", true);
   if (await db.user.findUnique({ where: { email } })) go("/hr/leaders", "이미 등록된 이메일입니다.", true);
   const t = token();
-  await db.user.create({ data: { orgId: hr.orgId, name, email, title, jd, employeeNo, role: "LEADER", inviteToken: t, inviteExpires: inviteExp() } });
-  await queueMail(hr.orgId, email, `[${hr.org.name}] 리더 코칭 서비스 초대`, `${name}님, ${hr.org.name} HR에서 리더 코칭 서비스에 초대했습니다. 아래 링크에서 비밀번호를 정하고 시작해 주세요.`, `${appUrl()}/invite/${t}`);
+  const nu = await db.user.create({ data: { orgId: hr.orgId, name, email, title, jd, employeeNo, role: "LEADER", inviteToken: t, inviteExpires: inviteExp() } });
+  await queueMail(hr.orgId, email, `[${hr.org.name}] 리더 코칭 서비스 초대`, `${name}님, ${hr.org.name} HR에서 리더 코칭 서비스에 초대했습니다. 아래 링크에서 비밀번호를 정하고 시작해 주세요.`, `${appUrl()}/invite/${t}`, { leaderId: nu.id });
   go("/hr/leaders", `${name}님을 초대했습니다.`);
 }
 
@@ -46,7 +48,7 @@ export async function resendInvite(f: FormData) {
   if (u.passwordHash) go(`/hr/leaders/${u.id}`, "이미 사용 중인 계정입니다. 비밀번호를 잊었다면 본인이 로그인 화면에서 재설정할 수 있습니다.", true);
   const t = token();
   await db.user.update({ where: { id: u.id }, data: { inviteToken: t, inviteExpires: inviteExp() } });
-  await queueMail(hr.orgId, u.email, `[${hr.org.name}] 리더 코칭 서비스 초대`, `${u.name}님, 아래 링크에서 비밀번호를 정하고 시작해 주세요.`, `${appUrl()}/invite/${t}`);
+  await queueMail(hr.orgId, u.email, `[${hr.org.name}] 리더 코칭 서비스 초대`, `${u.name}님, 아래 링크에서 비밀번호를 정하고 시작해 주세요.`, `${appUrl()}/invite/${t}`, { leaderId: u.id });
   go(`/hr/leaders/${u.id}`, "초대 메일을 다시 보냈습니다.");
 }
 
@@ -96,7 +98,9 @@ export async function applyImport(f: FormData) {
   const hr = await requireHR();
   const b = await db.importBatch.findFirst({ where: { id: s(f, "id"), orgId: hr.orgId } });
   if (!b) return;
-  const rows = b.rows as Row[];
+  const rows = (Array.isArray(b.rows) ? b.rows : []) as Row[];
+  // 원본 행은 반영 즉시(또는 보관 기한이 지나면) 비운다(lib/retention.ts). 비운 뒤 다시 반영하면 점수가 지워지므로 막는다.
+  if (b.rowsClearedAt || !rows.length) go(`/hr/import/${b.id}`, "원본 행은 반영한 뒤 지웠습니다. 바꾸려면 파일을 다시 올려 주세요.", true);
   const cols = (b.mapping as [string, string][]).map(([c]) => c);
   const mapping: Mapping = Object.fromEntries(cols.map((c) => [c, s(f, `col:${c}`) || "skip"]));
   const key = Object.entries(mapping).find(([, v]) => v === "email") ?? Object.entries(mapping).find(([, v]) => v === "empno");
@@ -106,8 +110,8 @@ export async function applyImport(f: FormData) {
   const k = scaleOf(rows, mapping);
   const leaders = await db.user.findMany({ where: { orgId: hr.orgId, role: "LEADER" } });
   let matched = 0; const missed: string[] = [];
-  await db.leaderScore.deleteMany({ where: { refId: b.id } });
-  await db.leaderComment.deleteMany({ where: { refId: b.id } });
+  await db.leaderScore.deleteMany({ where: { orgId: hr.orgId, refId: b.id } });
+  await db.leaderComment.deleteMany({ where: { orgId: hr.orgId, refId: b.id } });
   for (const r of rows) {
     const v = (r[key![0]] || "").trim().toLowerCase();
     const L = leaders.find((l) => (key![1] === "email" ? l.email === v : (l.employeeNo || "").toLowerCase() === v));
@@ -131,7 +135,7 @@ export async function applyImport(f: FormData) {
     const dg = await db.diagnostic.create({ data: { orgId: hr.orgId, leaderId: L.id, name: b.title, takenOn: b.createdAt.toISOString().slice(0, 7), kind: "BULK", refId: b.id, fileName: b.fileName, ...sm, status: "CONFIRMED", confirmedAt: new Date() } });
     await writeInhouse360FromLeaderScores(hr.orgId, dg.id); // 구조화 점수 줄(사내 360)
   }
-  await db.importBatch.update({ where: { id: b.id }, data: { mapping: cols.map((c) => [c, mapping[c]]), status: "APPLIED" } });
+  await db.importBatch.update({ where: { id: b.id }, data: { mapping: cols.map((c) => [c, mapping[c]]), status: "APPLIED", rows: [], rowsClearedAt: new Date() } });
   revalidatePath("/hr");
   go(`/hr/import/${b.id}`, `${matched}명에게 반영했습니다.${missed.length ? ` 찾지 못한 리더 ${missed.length}명: ${missed.slice(0, 5).join(", ")}${missed.length > 5 ? " 외" : ""}` : ""}`);
 }
@@ -261,7 +265,7 @@ export async function answerInquiry(f: FormData) {
   const a = s(f, "answer", 2000);
   if (!q || !a) go("/hr", "답을 적어 주세요.", true);
   await db.inquiry.update({ where: { id: q!.id }, data: { answer: a, answeredAt: new Date() } });
-  await queueMail(hr.orgId, q!.leader.email, `[${hr.org.name}] 진단 문의에 HR이 답했습니다`, `${q!.leader.name}님, 보내 주신 진단 문의에 HR이 답했습니다. 앱 홈에서 확인해 주세요.`, `${appUrl()}/me`);
+  await queueMail(hr.orgId, q!.leader.email, `[${hr.org.name}] 진단 문의에 HR이 답했습니다`, `${q!.leader.name}님, 보내 주신 진단 문의에 HR이 답했습니다. 앱 홈에서 확인해 주세요.`, `${appUrl()}/me`, { leaderId: q!.leader.id });
   go("/hr", "답을 보냈습니다.");
 }
 
@@ -329,7 +333,7 @@ export async function saveTargets(f: FormData) {
     const list = emails(s(f, `raters:${t.id}`)).filter((e) => e !== t.leader.email);
     for (const e of list) if (!t.raters.some((r) => r.email === e)) {
       const r = await db.rater.create({ data: { targetId: t.id, email: e, token: token() } });
-      if (sv.status === "LIVE") await mailRater(hr.orgId, hr.org.name, t.leader.name, r.email, r.token);
+      if (sv.status === "LIVE") await mailRater(hr.orgId, hr.org.name, t.leader, r.email, r.token);
     }
   }
   const due = s(f, "due");
@@ -337,10 +341,10 @@ export async function saveTargets(f: FormData) {
   go(`/hr/surveys/${sv.id}`, "저장했습니다.");
 }
 
-async function mailRater(orgId: string, orgName: string, leaderName: string, to: string, t: string) {
-  await queueMail(orgId, to, `[${orgName}] ${leaderName}님 리더십 설문 (약 3분)`,
-    `${leaderName}님의 리더십 성장을 돕기 위한 설문입니다. 답변은 ${"3명 이상"} 모였을 때만 합쳐서 보여 줍니다. ${anonLine()} 결과는 육성에만 쓰고 평가에 쓰지 않습니다.`,
-    `${appUrl()}/r/${t}`);
+async function mailRater(orgId: string, orgName: string, leader: { id: string; name: string }, to: string, t: string) {
+  await queueMail(orgId, to, `[${orgName}] ${leader.name}님 리더십 설문 (약 3분)`,
+    `${leader.name}님의 리더십 성장을 돕기 위한 설문입니다. 답변은 ${"3명 이상"} 모였을 때만 합쳐서 보여 줍니다. ${anonLine()} 결과는 육성에만 쓰고 평가에 쓰지 않습니다.`,
+    `${appUrl()}/r/${t}`, { leaderId: leader.id, team: true });
 }
 
 export async function launchSurvey(f: FormData) {
@@ -353,8 +357,8 @@ export async function launchSurvey(f: FormData) {
   if (sv.source === "AI" && s(f, "reviewed") !== "on") go(`/hr/surveys/${sv.id}`, "AI가 만든 문항을 확인했다고 체크해 주세요.", true);
   await db.survey.update({ where: { id: sv.id }, data: { status: "LIVE" } });
   for (const t of full.targets) {
-    await queueMail(hr.orgId, t.leader.email, `[${hr.org.name}] 리더십 셀프 체크 요청`, `${t.leader.name}님, "${full.title}" 셀프 체크가 도착했습니다. 앱에 로그인해 답해 주세요.`, `${appUrl()}/me`);
-    for (const r of t.raters) await mailRater(hr.orgId, hr.org.name, t.leader.name, r.email, r.token);
+    await queueMail(hr.orgId, t.leader.email, `[${hr.org.name}] 리더십 셀프 체크 요청`, `${t.leader.name}님, "${full.title}" 셀프 체크가 도착했습니다. 앱에 로그인해 답해 주세요.`, `${appUrl()}/me`, { leaderId: t.leaderId });
+    for (const r of t.raters) await mailRater(hr.orgId, hr.org.name, t.leader, r.email, r.token);
   }
   go(`/hr/surveys/${sv.id}`, "배포했습니다. 리더와 팀원에게 메일이 나갔습니다.");
 }
@@ -363,7 +367,7 @@ export async function remindSurvey(f: FormData) {
   const { hr, sv } = await ownSurvey(s(f, "id"));
   const ts = await db.surveyTarget.findMany({ where: { surveyId: sv.id }, include: { raters: true, leader: true } });
   let n = 0;
-  for (const t of ts) for (const r of t.raters.filter((r) => !r.submittedAt)) { await mailRater(hr.orgId, hr.org.name, t.leader.name, r.email, r.token); n++; }
+  for (const t of ts) for (const r of t.raters.filter((r) => !r.submittedAt && r.email)) { await mailRater(hr.orgId, hr.org.name, t.leader, r.email, r.token); n++; }
   go(`/hr/surveys/${sv.id}`, `아직 답하지 않은 ${n}명에게 다시 보냈습니다.`);
 }
 
@@ -391,7 +395,9 @@ export async function pulseAction(leaderId: string, mode: "save" | "start" | "st
   if (mode !== "send" && mode !== "stop") {
     const list = emails(s(f, "emails")).filter((e) => e !== l!.email).slice(0, 50);
     if (mode === "start" && list.length < min) go("/hr/pulse", `${l!.name}: 팀원을 ${min}명 이상 넣어 주세요. 익명 보호를 위해 필요합니다.`, true);
-    await db.user.update({ where: { id: l!.id }, data: { pulseEmails: list, ...(mode === "start" ? { pulseOn: true } : {}) } });
+    // pulseIdleAt: 진행 중이 아닌데 명단만 있는 동안의 시작 시각(팀원 이메일 보관 기간을 센다, lib/retention.ts)
+    const on = mode === "start" || l!.pulseOn;
+    await db.user.update({ where: { id: l!.id }, data: { pulseEmails: list, ...(mode === "start" ? { pulseOn: true } : {}), pulseIdleAt: on ? null : (l!.pulseIdleAt ?? new Date()) } });
     if (mode === "start") {
       if (!l!.pulseOn) await notifyLeaderPulseStart(hr.orgId, l!.id);
       const sent = await sendPulseRound(hr.orgId, l!.id);
@@ -400,7 +406,7 @@ export async function pulseAction(leaderId: string, mode: "save" | "start" | "st
     go("/hr/pulse", `${l!.name}님 팀원 이메일을 저장했습니다.`);
   }
   if (mode === "stop") {
-    await db.user.update({ where: { id: l!.id }, data: { pulseOn: false } });
+    await db.user.update({ where: { id: l!.id }, data: { pulseOn: false, pulseIdleAt: l!.pulseOn ? new Date() : (l!.pulseIdleAt ?? new Date()) } });
     go("/hr/pulse", `${l!.name}님 팀 펄스를 멈췄습니다. 지금까지 결과는 그대로 남습니다.`);
   }
   const sent = await sendPulseRound(hr.orgId, l!.id);
@@ -412,4 +418,45 @@ export async function sendDuePulseAll() {
   const hr = await requireHR();
   const n = await sendDuePulses(hr.orgId);
   go("/hr/pulse", n ? `보낼 차례인 리더 ${n}명의 팀 펄스를 보냈습니다.` : "보낼 차례인 리더가 없습니다.");
+}
+
+/* ---------- 삭제·계약 종료(처리 흐름표 7절 G1) ----------
+   화면은 디자인 확인 뒤(frontend). 모든 액션은 requireHR 다음 회사(orgId)로 거르고, 되돌릴 수 없는 것은 확인 글자를 받는다. */
+const actorOf = (hr: Awaited<ReturnType<typeof requireHR>>) => ({ id: hr.id, name: hr.name, role: hr.role, orgId: hr.orgId });
+
+// 리더와 그 리더의 모든 데이터 삭제. 폼: id(리더), confirm(리더 이름을 그대로 입력)
+export async function deleteLeaderAction(f: FormData) {
+  const hr = await requireHR();
+  const l = await db.user.findFirst({ where: { id: s(f, "id", 40), orgId: hr.orgId, role: "LEADER" }, select: { id: true, name: true } });
+  if (!l) go("/hr/leaders", "리더를 찾을 수 없습니다.", true);
+  if (s(f, "confirm", 100) !== l!.name) go(`/hr/leaders/${l!.id}`, `지우려면 리더 이름(${l!.name})을 그대로 적어 주세요.`, true);
+  const r = await deleteLeader(hr.orgId, l!.id, actorOf(hr));
+  if (!r) go("/hr/leaders", "리더를 지우지 못했습니다.", true);
+  revalidatePath("/hr");
+  go("/hr/leaders", `${l!.name}님과 모든 기록(진단, 코칭 대화, 성장 계획, 설문·팀 펄스 응답, 관련 메일)을 지웠습니다. 되돌릴 수 없습니다.`);
+}
+
+// 이용 계약 종료 기록. 이 시각부터 ORG_PURGE_AFTER_CONTRACT_END_DAYS가 지나면 하루 1번 작업이 회사 전체를 지운다. 폼: confirm(회사 이름)
+export async function endContractAction(f: FormData) {
+  const hr = await requireHR();
+  if (s(f, "confirm", 200) !== hr.org.name) go("/hr/settings", `계약 종료를 기록하려면 회사 이름(${hr.org.name})을 그대로 적어 주세요.`, true);
+  await setContractEnded(hr.orgId, true, actorOf(hr));
+  go("/hr/settings", `계약 종료를 기록했습니다. ${ORG_PURGE_AFTER_CONTRACT_END_DAYS}일 뒤 회사의 모든 데이터를 지웁니다. 그 전에는 취소할 수 있습니다.`);
+}
+
+export async function cancelContractEndAction() {
+  const hr = await requireHR();
+  if (!hr.org.contractEndedAt) go("/hr/settings", "기록된 계약 종료가 없습니다.", true);
+  await setContractEnded(hr.orgId, false, actorOf(hr));
+  go("/hr/settings", "계약 종료 기록을 취소했습니다. 데이터는 지우지 않습니다.");
+}
+
+// 회사 전체 즉시 삭제(계약 종료를 먼저 기록한 회사만). 폼: confirm(회사 이름), confirm2("삭제")
+export async function deleteOrganizationAction(f: FormData) {
+  const hr = await requireHR();
+  if (!hr.org.contractEndedAt) go("/hr/settings", "먼저 계약 종료를 기록해 주세요.", true);
+  if (s(f, "confirm", 200) !== hr.org.name || s(f, "confirm2", 10) !== "삭제") go("/hr/settings", `회사 이름(${hr.org.name})과 "삭제"를 그대로 적어 주세요.`, true);
+  await deleteOrganization(hr.orgId);
+  await endSession();
+  redirect(`/login?m=${encodeURIComponent("회사의 모든 데이터를 지웠습니다.")}`);
 }
