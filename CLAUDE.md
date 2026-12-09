@@ -64,7 +64,7 @@ Leader Compass는 특정 진단 회사와 무관한 독자 서비스다. 고객�
 
 ## 에이전트 작업 흐름
 
-`.claude/agents/`에 소프트웨어 서비스 밸류체인 14단계 에이전트와 총괄(`orchestrator`) 1개가 있다. 단계·스킬·모델 배치와 스킬 검토 기록은 `docs/skills-and-agents.md`.
+`.claude/agents/`에 소프트웨어 서비스 밸류체인 14단계 에이전트와 총괄(`orchestrator`) 1개가 있다. 에이전트마다 판단 스킬(공식 직무 스킬 + `lc-` 전용 기준)과 도구 스킬을 붙였다. 단계·스킬·모델 배치와 스킬 검토 기록은 `docs/skills-and-agents.md`.
 
 - 요청이 한 단계 안이면 해당 에이전트에 바로 맡긴다. 담당 표는 `.claude/agents/orchestrator.md` 1절.
 - 두 단계 이상에 걸치거나 "알아서 진행해" 같은 요청이면 `orchestrator`에 맡긴다. 총괄을 기본 진입점으로 쓰려면 `claude --agent orchestrator`로 연다.
