@@ -43,15 +43,16 @@ export async function summarizeFile(fileName: string, buf: ArrayBuffer, hint: st
 // 점수형 결과(엑셀 일괄, 앱 설문)는 점수로 바로 요약한다.
 export type ScoreItem = { label: string; self: number | null; others: number | null };
 export function summaryFromScores(items: ScoreItem[], comments: string[]): DiagSummary {
-  const xs = items.filter((x) => x.others != null);
-  const hi = [...xs].sort((a, b) => b.others! - a.others!).slice(0, 2);
-  const lo = [...xs].sort((a, b) => a.others! - b.others!).slice(0, 2).filter((x) => !hi.includes(x));
-  const gap = xs.filter((x) => x.self != null && x.self - x.others! >= 0.8);
+  const xs = items.filter((x) => x.others != null).sort((a, b) => b.others! - a.others!);
+  const flat = xs.length < 2 || xs[0].others! - xs[xs.length - 1].others! < 0.3; // 영역 간 차이가 거의 없으면 강점·개발 영역을 나누지 않는다
+  const hi = flat ? [] : xs.slice(0, 2).filter((x) => x.others! > xs[xs.length - 1].others!);
+  const lo = flat ? [] : xs.slice(-2).reverse().filter((x) => !hi.includes(x));
+  const gap = xs.filter((x) => x.self != null && x.self - x.others! >= 0.8).sort((a, b) => (b.self! - b.others!) - (a.self! - a.others!)).slice(0, 2);
   return {
     strengths: hi.map((x) => `${x.label} (팀원 ${x.others}점)`),
-    devAreas: lo.map((x) => `${x.label} (팀원 ${x.others}점)`),
-    risks: gap.map((x) => `${x.label}: 본인 ${x.self}점, 팀원 ${x.others}점으로 본인 생각보다 낮게 보임`),
-    detail: [xs.map((x) => `${x.label} 본인 ${x.self ?? "-"} / 팀원 ${x.others}`).join(", "), comments.length ? `팀원 코멘트(익명): ${comments.slice(0, 6).map((c) => `"${c}"`).join(" ")}` : ""].filter(Boolean).join("\n"),
+    devAreas: [...lo.map((x) => `${x.label} (팀원 ${x.others}점)`), ...gap.filter((g) => !lo.includes(g)).map((x) => `${x.label}: 본인 ${x.self}점, 팀원 ${x.others}점으로 본인 생각과 차이`)],
+    risks: [],
+    detail: [flat ? "영역 사이 점수 차이가 크지 않음." : "", xs.map((x) => `${x.label} 본인 ${x.self ?? "-"} / 팀원 ${x.others}`).join(", "), comments.length ? `팀원 코멘트(익명): ${comments.slice(0, 6).map((c) => `"${c}"`).join(" ")}` : ""].filter(Boolean).join("\n"),
   };
 }
 
