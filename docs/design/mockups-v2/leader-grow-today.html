@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 · 성장 계획 오늘</title>
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="leader.css">
+<style>
+  .steps { display: grid; grid-template-columns: repeat(8, 1fr); gap: var(--s-4); margin-top: var(--s-8); }
+  .steps i { height: 4px; border-radius: 2px; background: var(--n-200); }
+  .steps i.done { background: var(--b-300); }
+  .steps i.now { background: var(--b-700); }
+  .step-now { display: flex; justify-content: space-between; margin-top: var(--s-12); }
+  .task { margin-top: var(--s-32); display: grid; gap: var(--s-8); }
+  .kpi { margin-top: var(--s-32); padding: var(--s-24) 0 0; border-top: var(--line); display: grid; gap: var(--s-12); }
+  .kpi-nums { display: flex; align-items: flex-end; justify-content: space-between; }
+  .bar { position: relative; height: 8px; background: var(--d-100); border-radius: 4px; margin-top: var(--s-8); }
+  .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--d-700); border-radius: 4px; }
+  .bar .goal { position: absolute; top: -6px; width: 2px; height: 20px; background: var(--n-900); }
+  .bar-lab { position: relative; height: 16px; }
+  .bar-lab span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .recorded { display: flex; justify-content: space-between; align-items: center; padding: var(--s-12) var(--s-16); background: var(--surface-quiet); border-radius: var(--r-8); margin-top: var(--s-8); }
+  .recorded .ok { display: inline-flex; align-items: center; gap: var(--s-8); }
+  .recorded .ok .ic { color: var(--d-700); }
+  .grid90 { display: grid; gap: var(--s-4); }
+  .gw { display: grid; grid-template-columns: 36px repeat(7, 1fr) 40px; gap: var(--s-4); align-items: center; }
+  .gw .wk { font-size: var(--t-12); color: var(--n-600); }
+  .gw .pc { font-size: var(--t-12); text-align: right; font-variant-numeric: tabular-nums; color: var(--n-700); }
+  .gw.obs .cell { border-radius: 50%; }
+  .gw.sep { margin-top: var(--s-8); }
+  .legend .cell.round { border-radius: 50%; }
+  .pts-bar { height: 8px; border-radius: 4px; background: var(--n-100); position: relative; }
+  .pts-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--b-600); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top"><span class="title">성장 계획</span><span class="avatar">정</span></header>
+  <main id="main">
+    <div class="steps" role="img" aria-label="8단계 중 6단계">
+      <i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i>
+    </div>
+    <div class="step-now t14"><span><span class="strong">6단계 실행</span> <span class="sub">8단계 중</span></span><a class="link" href="#">단계 모두 보기</a></div>
+
+    <div class="task">
+      <h1 class="t22">회의에서 결론을 말하기 전에 팀원 의견을 먼저 묻기</h1>
+      <p class="t14 sub num">26일째 / 90일 · 4주차 · 연습 상황: 주간회의, 1:1</p>
+    </div>
+
+    <!-- 1순위: 이번 주 성공률 대 목표 -->
+    <section class="kpi" id="kpi" aria-labelledby="wk-t">
+      <h2 id="wk-t" class="t14 strong">이번 주 성공률</h2>
+      <div class="kpi-nums">
+        <div><span class="t40 num data">75</span><span class="unit">%</span></div>
+        <div class="t14 sub num" style="text-align:right">했어요 3일 / 판정 4일<br>관찰 때 27%</div>
+      </div>
+      <div class="bar" role="img" aria-label="75%, 목표 55%"><div class="fill" style="width:75%"></div><div class="goal" style="left:55%"></div></div>
+      <div class="bar-lab t12 sub num"><span style="left:55%">목표 55%</span></div>
+      <div class="recorded t14">
+        <span class="ok"><i class="ic s20 i-check"></i><span><span class="strong">오늘 기록: 했어요</span> <span class="sub">+1점</span></span></span>
+        <a class="link" href="#">바꾸기</a>
+      </div>
+    </section>
+
+    <!-- 2순위: 90일 격자 -->
+    <section class="block" aria-labelledby="g-t">
+      <div class="row-between"><h2 id="g-t" class="t18">90일 기록</h2><span class="t12 sub">줄 끝: 주간 성공률</span></div>
+      <div class="legend t12 sub">
+        <span><i class="cell done"></i>했어요</span><span><i class="cell miss"></i>못 했어요</span><span><i class="cell na"></i>상황 없었어요</span><span><i class="cell"></i>기록 없음</span><span><i class="cell round done"></i>관찰 기간(1~14일)</span>
+      </div>
+      <div class="grid90" id="grid"></div>
+    </section>
+
+    <!-- 3순위 -->
+    <section class="block" aria-labelledby="p-t" style="gap: var(--s-8)">
+      <div class="row-between"><h2 id="p-t" class="t18">포인트</h2><span class="t14 num"><span class="strong">6점</span> <span class="sub">/ 8점</span></span></div>
+      <div class="pts-bar"><i style="width:75%"></i></div>
+      <p class="t14 sub">'원두 한 봉 사기'까지 2점</p>
+    </section>
+
+    <section class="block list" aria-label="더 보기">
+      <a class="list-row" href="#"><span class="t16 strong">내 장면 기록 <span class="sub num" style="font-weight:400">9건</span></span><span class="t14 sub">계기, 한 행동, 바로 생긴 일</span><i class="chev"></i></a>
+      <a class="list-row" href="#"><span class="t16 strong">무너지기 쉬운 상황 대비</span><span class="t14 sub">2개 정해 둠</span><i class="chev"></i></a>
+      <a class="list-row" href="#"><span class="t16 strong">계획 수정 기록</span><span class="t14 sub num">22일째 연습 수준 1 → 2</span><i class="chev"></i></a>
+    </section>
+    <p class="t12 sub" style="margin-top: var(--s-16)">HR에는 과제 이름과 기록 여부만 보여요.</p>
+  </main>
+  <nav class="tabbar" aria-label="주 메뉴"><a href="#"><i class="ic i-today"></i>오늘</a><a href="#"><i class="ic i-diag"></i>내 진단</a><a class="on" href="#"><i class="ic i-grow"></i>성장 계획</a><a href="#"><i class="ic i-chat"></i>AI 코칭</a></nav>
+</div>
+<script>
+const st = new URLSearchParams(location.search).get('state');
+const $ = id => document.getElementById(id);
+// d=했어요 m=못 했어요 n=상황 없었어요 e=기록 없음. 관찰(1~14일) o=새 행동 나옴 x=예전처럼
+let days = 'xxonxexoxxnxox' + 'dmdnmde' + 'dmndd', TODAY = 26;
+if (st === 'empty') { days = 'xxonxexoxxnxox'; TODAY = 15; }
+let h = '';
+for (let w = 1; w <= 13; w++) {
+  const obs = w <= 2;
+  let cells = '', d = 0, f = 0;
+  for (let k = 1; k <= 7; k++) {
+    const n = (w - 1) * 7 + k;
+    if (n > 90) { cells += '<div class="cell void"></div>'; continue; }
+    const s = days[n - 1];
+    let c = 'cell';
+    if (!s) c += n < TODAY ? '' : ' future';
+    else if (s === 'd' || s === 'o') c += ' done';
+    else if (s === 'm' || s === 'x') c += ' miss';
+    else if (s === 'n') c += ' na';
+    if (n === TODAY) c += ' is-today';
+    if (!obs) { if (s === 'd') d++; if (s === 'm') f++; }
+    cells += `<div class="${c}" title="${n}일째"></div>`;
+  }
+  const pc = obs ? '' : (d + f >= 3 ? Math.round(d / (d + f) * 100) + '%' : (d + f > 0 ? '–' : ''));
+  h += `<div class="gw${obs ? ' obs' : ''}${w === 3 ? ' sep' : ''}"><span class="wk num">${obs ? (w === 1 ? '관찰' : '') : w + '주'}</span>${cells}<span class="pc">${pc}</span></div>`;
+}
+$('grid').innerHTML = h;
+
+if (st === 'empty') {
+  document.querySelector('.task .num').textContent = '실행 첫날 · 15일째 / 90일 · 3주차 · 연습 상황: 주간회의, 1:1';
+  $('kpi').innerHTML = `<h2 class="t14 strong">이번 주 성공률</h2>
+    <div class="kpi-nums"><div><span class="t40 num sub">–</span></div><div class="t14 sub num" style="text-align:right">판정 0일<br>관찰 때 27%</div></div>
+    <p class="t14 sub">했어요·못 했어요가 3일 쌓이면 계산돼요. 목표 40%.</p>
+    <a class="btn primary lg block" href="#" style="margin-top: var(--s-8)">오늘 기록하기</a>`;
+  document.querySelector('.pts-bar i').style.width = '0%';
+  document.querySelector('#p-t').parentElement.querySelector('.t14').innerHTML = '<span class="strong">0점</span> <span class="sub">/ 8점</span>';
+}
+if (st === 'error') {
+  $('main').innerHTML = `<section style="padding-top: var(--s-64); display:grid; gap: var(--s-12); justify-items:start">
+    <i class="ic i-alert" style="width:32px;height:32px;color:var(--err-600)"></i>
+    <h1 class="t22">성장 계획을 불러오지 못했어요</h1>
+    <p class="t16 sub">서버와 연결이 끊겼어요. 기록은 저장돼 있으니 잠시 뒤 다시 열어 주세요.</p>
+    <button class="btn primary lg" style="margin-top: var(--s-12)"><i class="ic s20 i-refresh"></i>다시 불러오기</button>
+    <p class="t12 sub" style="margin-top: var(--s-24)">계속 안 되면 HR 담당자(인사팀 오세진)에게 알려 주세요.</p></section>`;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 · 리더 홈</title>
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="leader.css">
+<style>
+  .pts { display: flex; justify-content: space-between; align-items: center; padding: var(--s-12) var(--s-16); background: var(--surface-quiet); border-radius: var(--r-8); }
+  .mini { display: grid; grid-template-columns: 1fr auto; gap: var(--s-8) var(--s-12); align-items: center; margin-top: var(--s-4); }
+  .mini .ruler { grid-column: 1; }
+  .hero-empty { gap: var(--s-12); }
+  .hero-empty .btn { background: var(--n-0); color: var(--b-900); border: 0; margin-top: var(--s-12); }
+  .sk-hero { height: 296px; border-radius: var(--r-12); margin-top: var(--s-8); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="t14 sub">12월 9일 수요일</span>
+    <span class="avatar" aria-label="내 정보">정</span>
+  </header>
+
+  <main id="main">
+    <!-- 1순위: 오늘 기록 -->
+    <section class="hero" id="hero" aria-labelledby="today-title">
+      <div class="meta t14"><span class="strong">오늘의 행동</span><span class="num">26일째 / 90일</span></div>
+      <div class="prog" aria-hidden="true"><i style="width:28.9%"></i></div>
+      <h1 id="today-title" class="t22">회의에서 결론을 말하기 전에 팀원 의견을 먼저 묻기</h1>
+      <p class="t14 sit">연습 상황: 주간회의, 1:1</p>
+      <p class="t16 strong ask">오늘 이 상황에서 해 보셨나요?</p>
+      <div class="rec3">
+        <button class="rec">했어요</button>
+        <button class="rec">못 했어요</button>
+        <button class="rec">상황 없었어요</button>
+      </div>
+    </section>
+    <div id="after-hero"></div>
+
+    <!-- 2순위: 이번 주 -->
+    <section class="block" id="week" aria-labelledby="week-title">
+      <div class="row-between">
+        <h2 id="week-title" class="t18">이번 주</h2>
+        <a class="t14 link" href="#">성장 계획</a>
+      </div>
+      <div class="week-cells">
+        <div><div class="cell done"></div><span class="t12 sub num">22</span></div>
+        <div><div class="cell miss"></div><span class="t12 sub num">23</span></div>
+        <div><div class="cell na"></div><span class="t12 sub num">24</span></div>
+        <div><div class="cell done"></div><span class="t12 sub num">25</span></div>
+        <div><div class="cell is-today"></div><span class="t12 strong num">오늘</span></div>
+        <div><div class="cell future"></div><span class="t12 sub num">27</span></div>
+        <div><div class="cell future"></div><span class="t12 sub num">28</span></div>
+      </div>
+      <div class="legend t12 sub">
+        <span><i class="cell done"></i>했어요</span><span><i class="cell miss"></i>못 했어요</span><span><i class="cell na"></i>상황 없었어요</span><span><i class="cell"></i>기록 없음</span>
+      </div>
+      <div class="figs">
+        <div><span class="t28 big num data">67</span><span class="unit">%</span>
+          <div class="t12 sub">성공률 <span class="num">2/3일</span></div></div>
+        <div><span class="t28 big num sub">55</span><span class="unit">%</span>
+          <div class="t12 sub">이번 주 목표</div></div>
+      </div>
+      <div class="pts t14"><span>포인트 <span class="strong num">5점</span></span><span class="sub">'원두 한 봉 사기'까지 <span class="num">3점</span></span></div>
+    </section>
+
+    <!-- 3순위 -->
+    <section class="block list" aria-label="더 보기">
+      <a class="list-row" href="#" id="cp">
+        <span class="t12 sub">이번 주 코칭 포인트</span>
+        <span class="t16 strong">경청·소통, 팀원이 본 점수가 1.4 낮아요</span>
+        <span class="mini">
+          <span class="ruler"><span class="track"></span><span class="link" style="left:47.5%;width:35%"></span>
+            <span class="dot compare" style="left:47.5%"></span><span class="dot hollow" style="left:82.5%"></span></span>
+          <span class="t12 sub num">본인 4.3 · 팀원 2.9 (6명)</span>
+        </span>
+        <i class="chev"></i>
+      </a>
+      <a class="list-row" href="#">
+        <span class="t16 strong">AI 코치에게 묻기</span>
+        <span class="t14 sub">내일 1:1에서 먼저 꺼낼 질문 정하기</span>
+        <i class="chev"></i>
+      </a>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="주 메뉴">
+    <a class="on" href="#"><i class="ic i-today"></i>오늘</a><a href="#"><i class="ic i-diag"></i>내 진단</a><a href="#"><i class="ic i-grow"></i>성장 계획</a><a href="#"><i class="ic i-chat"></i>AI 코칭</a>
+  </nav>
+</div>
+
+<script>
+// 가상 데이터: 가상 회사 세온물산, 가상 리더 정하린
+const st = new URLSearchParams(location.search).get('state');
+const $ = id => document.getElementById(id);
+if (st === 'empty') {
+  $('hero').outerHTML = `<section class="hero hero-empty" aria-labelledby="e-t">
+    <div class="meta t14"><span class="strong">90일 성장 계획</span><span>아직 시작 전</span></div>
+    <h1 id="e-t" class="t22">90일 동안 바꿀 행동 하나를 골라 보세요</h1>
+    <p class="t14 sit">내 진단에서 고른 후보 3개가 준비돼 있어요. 3분이면 끝나요.</p>
+    <a class="btn lg block" href="#">행동 고르기</a></section>`;
+  $('week').remove();
+}
+if (st === 'loading') {
+  $('hero').outerHTML = '<div class="sk sk-hero pulse" aria-busy="true" aria-label="불러오는 중"></div>';
+  $('week').innerHTML = '<div class="sk line pulse" style="width:30%"></div><div class="sk pulse" style="height:36px"></div><div class="sk line pulse" style="width:70%"></div><div class="sk pulse" style="height:48px;width:50%"></div>';
+  $('cp').innerHTML = '<div class="sk line pulse" style="width:40%"></div><div class="sk line pulse" style="width:85%;height:16px"></div>';
+}
+if (st === 'error') {
+  document.querySelectorAll('.rec')[0].outerHTML = '<button class="rec" style="box-shadow: inset 0 0 0 2px var(--b-300)" aria-pressed="true">했어요</button>';
+  $('after-hero').outerHTML = `<div class="note err t14" role="alert" style="margin-top: var(--s-12)"><i class="ic s20 i-alert"></i>
+    <div style="flex:1"><div class="strong">기록을 저장하지 못했어요</div><div class="sub">인터넷 연결을 확인하고 다시 눌러 주세요.</div></div>
+    <a class="link strong" href="#" style="white-space:nowrap">다시 저장</a></div>`;
+}
+if (st === 'anon') {
+  $('cp').innerHTML = `<span class="t12 sub">이번 주 코칭 포인트</span>
+    <span class="t16 strong">HDS 대담성, 백분위 92</span>
+    <span class="mini"><span class="ruler"><span class="track"></span><span class="tick" style="left:40%"></span><span class="tick" style="left:70%"></span><span class="tick" style="left:90%"></span><span class="dot" style="left:92%"></span></span><span class="t12 sub">결과지 구간 High Risk</span></span>
+    <span class="masked" style="margin-top: var(--s-8)"><i class="ic s16 i-lock"></i>사내 360 팀원 결과: 응답 2명이라 가려 뒀어요 (3명부터)</span>
+    <i class="chev"></i>`;
+  window.scrollTo(0, $('cp').getBoundingClientRect().top - 320);
+}
+</script>
+</body>
+</html>
