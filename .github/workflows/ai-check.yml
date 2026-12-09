@@ -76,7 +76,7 @@ jobs:
             let result = { conclusion: 'failure', title: '보고서 없음', total: 0, passed: 0, failed: 0, keyMissing: false };
             let report = '스크립트가 보고서를 만들지 못했습니다. 실행 로그를 확인해 주세요.';
             try { result = JSON.parse(fs.readFileSync(`${dir}/ai-check-result.json`, 'utf8')); } catch (e) {}
-            // 검사 결과 글은 65,535자 제한: 줄인 보고서(60,000자 안)를 쓰고, 없으면 전체 보고서를 쓴다.
+            // 검사 결과 글은 65,535바이트 제한: 줄인 보고서(60,000바이트 안)를 쓰고, 없으면 전체 보고서를 쓴다.
             try { report = fs.readFileSync(`${dir}/ai-check-report-short.md`, 'utf8'); } catch (e) {
               try { report = fs.readFileSync(`${dir}/ai-check-report.md`, 'utf8'); } catch (e2) {}
             }

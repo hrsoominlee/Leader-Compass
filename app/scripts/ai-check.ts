@@ -19,9 +19,10 @@ import { GEN_FIXTURES, genChecks } from "./survey-checks";
 const FX = path.join(__dirname, "fixtures");
 const REPORT = process.env.AI_CHECK_REPORT || "ai-check-report.md";
 const RESULT = process.env.AI_CHECK_RESULT || "ai-check-result.json";
-// 검사 결과(check run) 글은 65,535자에서 잘린다. 줄인 보고서를 따로 만들어 그 안에 맞춘다(전체 보고서는 artifact·Job summary).
+// 검사 결과(check run) 글은 65,535바이트에서 잘린다(한글 한 글자 3바이트). 줄인 보고서를 따로 만들어 그 안에 맞춘다(전체 보고서는 artifact·Job summary).
 const REPORT_SHORT = process.env.AI_CHECK_REPORT_SHORT || "ai-check-report-short.md";
-const SHORT_LIMIT = Number(process.env.AI_CHECK_SHORT_LIMIT) || 60000; // 시험할 때만 바꾼다
+const SHORT_LIMIT = Number(process.env.AI_CHECK_SHORT_LIMIT) || 60000; // 바이트. 시험할 때만 바꾼다
+const bytes = (s: string) => Buffer.byteLength(s, "utf8");
 
 type Check = { name: string; ok: boolean; note?: string };
 // keep: 줄인 보고서에서도 입력·출력을 남길 항목(새로 넣은 점검)
@@ -503,8 +504,12 @@ async function main() {
   };
   const md = build(0);
   let short = md;
-  for (let lv = 1; short.length > SHORT_LIMIT && lv <= 3; lv++) short = build(lv);
-  if (short.length > SHORT_LIMIT) short = short.slice(0, SHORT_LIMIT - 80) + "\n\n…(길이 제한으로 잘림. 전체는 실행 artifact ai-check-report)\n";
+  for (let lv = 1; bytes(short) > SHORT_LIMIT && lv <= 3; lv++) short = build(lv);
+  if (bytes(short) > SHORT_LIMIT) {
+    const tail = "\n\n…(길이 제한으로 잘림. 전체는 실행 artifact ai-check-report)\n";
+    while (bytes(short) + bytes(tail) > SHORT_LIMIT) short = short.slice(0, Math.floor(short.length * 0.95));
+    short += tail;
+  }
   fs.writeFileSync(REPORT_SHORT, short);
   fs.writeFileSync(REPORT, md);
   const title = failed ? `실패 ${failed}건 / 검사 ${all.length}개` : `모두 통과 (검사 ${all.length}개)`;
