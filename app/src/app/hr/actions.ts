@@ -9,8 +9,9 @@ import { aiMapping, guessMapping, parseFile, scaleOf, type Mapping, type Row } f
 import { BANK, closeAndAggregate, generateQuestions } from "@/lib/survey";
 import { isDim } from "@/lib/dims";
 
-const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const s = (f: FormData, k: string, max = 5000) => String(f.get(k) ?? "").trim().slice(0, max);
 const go = (path: string, msg?: string, err?: boolean) => redirect(msg ? `${path}${path.includes("?") ? "&" : "?"}${err ? "e" : "m"}=${encodeURIComponent(msg)}` : path);
+const inviteExp = () => new Date(Date.now() + 14 * 864e5); // 초대 링크 14일
 const emails = (t: string) => [...new Set(t.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))];
 
 /* ---------- 리더 ---------- */
@@ -20,7 +21,7 @@ export async function addLeader(f: FormData) {
   if (!name || !email) go("/hr/leaders", "이름과 이메일을 넣어 주세요.", true);
   if (await db.user.findUnique({ where: { email } })) go("/hr/leaders", "이미 등록된 이메일입니다.", true);
   const t = token();
-  await db.user.create({ data: { orgId: hr.orgId, name, email, title, jd, employeeNo, role: "LEADER", inviteToken: t } });
+  await db.user.create({ data: { orgId: hr.orgId, name, email, title, jd, employeeNo, role: "LEADER", inviteToken: t, inviteExpires: inviteExp() } });
   await queueMail(hr.orgId, email, `[${hr.org.name}] 리더 코칭 서비스 초대`, `${name}님, ${hr.org.name} HR에서 리더 코칭 서비스에 초대했습니다. 아래 링크에서 비밀번호를 정하고 시작해 주세요.`, `${appUrl()}/invite/${t}`);
   go("/hr/leaders", `${name}님을 초대했습니다.`);
 }
@@ -39,7 +40,7 @@ export async function resendInvite(f: FormData) {
   // 이미 비밀번호를 정한 사람에게 초대 링크를 다시 만들면 HR이 계정을 가로챌 수 있으므로 막는다.
   if (u.passwordHash) go(`/hr/leaders/${u.id}`, "이미 사용 중인 계정입니다. 비밀번호를 잊었다면 본인이 로그인 화면에서 재설정할 수 있습니다.", true);
   const t = token();
-  await db.user.update({ where: { id: u.id }, data: { inviteToken: t } });
+  await db.user.update({ where: { id: u.id }, data: { inviteToken: t, inviteExpires: inviteExp() } });
   await queueMail(hr.orgId, u.email, `[${hr.org.name}] 리더 코칭 서비스 초대`, `${u.name}님, 아래 링크에서 비밀번호를 정하고 시작해 주세요.`, `${appUrl()}/invite/${t}`);
   go(`/hr/leaders/${u.id}`, "초대 메일을 다시 보냈습니다.");
 }
@@ -50,7 +51,7 @@ export async function addHrAdmin(f: FormData) {
   if (!name || !email) go("/hr/settings", "이름과 이메일을 넣어 주세요.", true);
   if (await db.user.findUnique({ where: { email } })) go("/hr/settings", "이미 등록된 이메일입니다.", true);
   const t = token();
-  await db.user.create({ data: { orgId: hr.orgId, name, email, role: "HR", title: "HR 관리자", inviteToken: t } });
+  await db.user.create({ data: { orgId: hr.orgId, name, email, role: "HR", title: "HR 관리자", inviteToken: t, inviteExpires: inviteExp() } });
   await queueMail(hr.orgId, email, `[${hr.org.name}] HR 관리자 초대`, `${name}님, 리더 코칭 서비스의 HR 관리자로 초대되었습니다.`, `${appUrl()}/invite/${t}`);
   go("/hr/settings", `${name}님을 HR 관리자로 초대했습니다.`);
 }

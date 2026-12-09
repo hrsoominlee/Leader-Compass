@@ -16,7 +16,7 @@ export default async function Outbox() {
             {list.length === 0 && <tr><td colSpan={5} className="mute">아직 없습니다.</td></tr>}
             {list.map((m) => (
               <tr key={m.id}><td className="mute">{m.createdAt.toLocaleString("ko-KR")}</td><td>{m.to}</td><td>{m.subject}</td>
-                <td><span className="copy">{m.link}</span></td>
+                <td>{m.sentAt && m.link.includes("/invite/") ? <span className="mute">메일로 보냄</span> : <span className="copy">{m.link}</span>}</td>
                 <td>{m.sentAt ? <span className="chip ok">발송됨</span> : m.error ? <span className="chip bad" title={m.error}>실패</span> : <span className="chip gray">직접 전달</span>}</td></tr>
             ))}
           </tbody>

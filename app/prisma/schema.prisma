@@ -52,6 +52,7 @@ model User {
   role         Role
   passwordHash String?
   inviteToken  String?   @unique
+  inviteExpires DateTime?
   consentAt    DateTime?
   jd           String    @default("")
   employeeNo   String?

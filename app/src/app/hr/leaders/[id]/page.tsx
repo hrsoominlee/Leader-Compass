@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireHR } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { appUrl } from "@/lib/mail";
+import { appUrl, mailReady } from "@/lib/mail";
 import { leaderProfile } from "@/lib/profile";
 import { Flash, type SP } from "@/components/Flash";
 import { SourceChip } from "@/components/SourceChip";
@@ -31,7 +31,7 @@ export default async function Leader({ params, searchParams }: { params: Promise
           )}
           {!l.passwordHash && (
             <div style={{ marginTop: 14 }}>
-              <p className="mute">아직 초대를 수락하지 않았습니다.{l.inviteToken && <> 링크를 직접 전달해도 됩니다.<span className="copy">{appUrl()}/invite/{l.inviteToken}</span></>}</p>
+              <p className="mute">아직 초대를 수락하지 않았습니다.{l.inviteToken && !mailReady() && <> 링크를 직접 전달해도 됩니다.<span className="copy">{appUrl()}/invite/{l.inviteToken}</span></>}</p>
               <form action={resendInvite}><input type="hidden" name="id" value={l.id} /><button className="btn gh sm" style={{ marginTop: 8 }}>초대 메일 다시 보내기</button></form>
             </div>
           )}

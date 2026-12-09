@@ -6,7 +6,7 @@ import { appUrl, sendDirect } from "@/lib/mail";
 
 const LOCK_MIN = 15, LOCK_FAILS = 5;
 
-const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const s = (f: FormData, k: string, max = 300) => String(f.get(k) ?? "").trim().slice(0, max);
 const back = (path: string, e: string) => redirect(`${path}?e=${encodeURIComponent(e)}`);
 
 export async function login(f: FormData) {
@@ -39,7 +39,7 @@ export async function signup(f: FormData) {
 export async function acceptInvite(f: FormData) {
   const t = s(f, "token"), pw = s(f, "password");
   const u = await db.user.findUnique({ where: { inviteToken: t } });
-  if (!u) redirect("/login?e=" + encodeURIComponent("초대 링크가 만료되었습니다. HR 담당자에게 다시 요청해 주세요."));
+  if (!u || (u.inviteExpires && u.inviteExpires < new Date())) redirect("/login?e=" + encodeURIComponent("초대 링크가 만료되었습니다. HR 담당자에게 다시 요청해 주세요."));
   if (pw.length < 8) back(`/invite/${t}`, "비밀번호는 8자 이상으로 정해 주세요.");
   await db.user.update({ where: { id: u!.id }, data: { passwordHash: await hashPw(pw), inviteToken: null } });
   await startSession(u!.id);
