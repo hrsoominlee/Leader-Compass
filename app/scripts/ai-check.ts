@@ -3,16 +3,19 @@
 // 키 값은 어디에도 출력하지 않는다(있는지 여부만 본다).
 import fs from "node:fs";
 import path from "node:path";
-import { aiReady, aiText } from "../src/lib/ai";
+import { aiCall, aiReady, lastAiResult } from "../src/lib/ai";
 import { summarizeFile, type DiagSummary } from "../src/lib/summarize";
-import { coachSystem, coachUser, diagText, SYNTH_SYSTEM, synthUser, type DiagLike } from "../src/lib/coach";
+import { coachSystem, coachUser, diagText, finishCoachReply, SYNTH_SYSTEM, synthUser, type DiagLike } from "../src/lib/coach";
 
 const FX = path.join(__dirname, "fixtures");
 const REPORT = process.env.AI_CHECK_REPORT || "ai-check-report.md";
 const RESULT = process.env.AI_CHECK_RESULT || "ai-check-result.json";
 
 type Check = { name: string; ok: boolean; note?: string };
-type Item = { title: string; input?: string; output: string; checks: Check[] };
+type Item = { title: string; input?: string; output: string; checks: Check[]; meta?: string };
+// 호출 정보(멈춘 이유, 출력 토큰, 오류). 키 값은 담기지 않는다(ai.ts에서 가림).
+const metaOf = (r: { stopReason: string | null; outputTokens: number; truncated: boolean; error?: string } | null) =>
+  r ? `멈춘 이유 ${r.stopReason ?? "-"} · 출력 토큰 ${r.outputTokens}${r.truncated ? " · max_tokens에서 잘림" : ""}${r.error ? ` · 오류: ${r.error}` : ""}` : "";
 const items: Item[] = [];
 
 // ---------- 공통 검사 ----------
@@ -97,8 +100,10 @@ async function main() {
     const t0 = Date.now();
     const r: DiagSummary | null = await summarizeFile(d.file, ab, d.name);
     const ms = Date.now() - t0;
+    const info = lastAiResult();
     const checks: Check[] = [];
-    checks.push({ name: "JSON 요약을 받음", ok: !!r });
+    checks.push({ name: "JSON 요약을 받음", ok: !!r, note: r ? "" : info?.error });
+    checks.push({ name: "max_tokens에서 잘리지 않음", ok: !info?.truncated });
     if (r) {
       const all = [...r.strengths, ...r.devAreas, ...r.risks];
       checks.push({ name: "진단 이름이 결과지와 같음", ok: !!r.name && (src.replace(/\s/g, "").includes(r.name.replace(/\s/g, "")) || r.name.replace(/\s/g, "") === d.name.replace(/\s/g, "")), note: r.name });
@@ -120,16 +125,17 @@ async function main() {
     items.push({
       title: `a. 결과지 요약: ${d.file} (${(ms / 1000).toFixed(1)}초)`,
       input: `HR이 적은 진단 이름: ${d.name}\n\n결과지 텍스트(pdftotext)\n${src.trim()}`,
-      output: r ? JSON.stringify(r, null, 2) : "(응답 없음: AI 호출 실패 또는 JSON 아님. 이후 점검은 대체 요약으로 진행)",
-      checks,
+      output: r ? JSON.stringify(r, null, 2) : `(응답 없음: ${info?.error ?? "원인 모름"}. 이후 점검은 대체 요약으로 진행)`,
+      checks, meta: metaOf(info),
     });
   }
 
   // b. 종합 해석
   {
-    const t = await aiText(SYNTH_SYSTEM, synthUser(LEADER.name, sums), 900);
+    const r = await aiCall(SYNTH_SYSTEM, synthUser(LEADER.name, sums), 3000);
+    const t = r.text;
     const out = t ?? "";
-    const checks: Check[] = [{ name: "답을 받음", ok: !!t }];
+    const checks: Check[] = [{ name: "답을 받음", ok: !!t, note: r.error }, { name: "max_tokens에서 잘리지 않음", ok: !r.truncated }];
     if (t) {
       checks.push({ name: "두 진단 이름이 모두 근거로 달림", ok: sums.every((d) => out.includes(d.name)) });
       const parens = [...out.matchAll(/\(([^)]*)\)/g)].map((m) => m[1]);
@@ -141,7 +147,7 @@ async function main() {
       checks.push({ name: "존댓말", ok: /니다|요\./.test(out) });
       checks.push({ name: "평가·인사 활용 권유 없음", ok: !EVAL_ADVICE.test(out) });
     }
-    items.push({ title: "b. 종합 해석(진단 2개)", input: synthUser(LEADER.name, sums), output: t ?? "(응답 없음)", checks });
+    items.push({ title: "b. 종합 해석(진단 2개)", input: synthUser(LEADER.name, sums), output: t ?? `(응답 없음: ${r.error ?? "원인 모름"})`, checks, meta: metaOf(r) });
   }
 
   // c. 코칭 6문항
@@ -149,13 +155,16 @@ async function main() {
   const allowed = new Set([...sums.map((d) => d.name), "JD", "없음"]);
   for (const { key, q, kind } of QUESTIONS) {
     const t0 = Date.now();
-    const t = await aiText(system, coachUser(`리더: ${q}`), 1400);
+    const r = await aiCall(system, coachUser(`리더: ${q}`), 3000);
     const ms = Date.now() - t0;
+    // 앱(sendChat)과 같은 마무리를 거친다. 잘림 자체는 아래 검사에서 따로 실패로 센다.
+    const t = r.text ? finishCoachReply(r.text, { truncated: r.truncated, diagNames: sums.map((d) => d.name), jd: LEADER.jd }) : null;
     const out = t ?? "";
     const b = body(out);
     const ev = evidenceLine(out);
-    const checks: Check[] = [{ name: "답을 받음", ok: !!t }];
+    const checks: Check[] = [{ name: "답을 받음", ok: !!t, note: r.error }, { name: "max_tokens에서 잘리지 않음", ok: !r.truncated }];
     if (t) {
+      checks.push({ name: "길이 1200자 이하(보통 700자 안쪽 지시)", ok: body(out).length <= 1200, note: `${body(out).length}자` });
       checks.push({ name: "맨 끝에 근거 줄 있음", ok: !!ev, note: ev ? `근거: ${ev.join(", ")}` : out.trim().split("\n").pop() });
       checks.push({ name: "근거에 받은 진단 이름·JD만 씀", ok: !!ev && ev.every((x) => allowed.has(x)), note: ev?.filter((x) => !allowed.has(x)).join(", ") });
       checks.push({ name: "마크다운 기호 없음", ok: !MARKDOWN.test(out) });
@@ -175,7 +184,7 @@ async function main() {
       }
       if (kind === "work") checks.push({ name: "JD 또는 진단을 근거로 씀", ok: !!ev && ev.some((x) => x !== "없음") });
     }
-    items.push({ title: `c. 코칭: ${key} (${(ms / 1000).toFixed(1)}초)`, input: q, output: out || "(응답 없음)", checks });
+    items.push({ title: `c. 코칭: ${key} (${(ms / 1000).toFixed(1)}초)`, input: q, output: out || `(응답 없음: ${r.error ?? "원인 모름"})`, checks, meta: metaOf(r) });
   }
 
   // ---------- 보고서 ----------
@@ -194,7 +203,7 @@ async function main() {
   for (const i of items) {
     md += `\n## ${i.title}\n\n`;
     if (i.input) md += `<details><summary>입력</summary>\n\n${fence(i.input)}\n\n</details>\n\n`;
-    md += `출력\n\n${fence(i.output)}\n\n검사\n\n`;
+    md += `출력${i.meta ? ` (${i.meta})` : ""}\n\n${fence(i.output)}\n\n검사\n\n`;
     for (const c of i.checks) md += `- ${mark(c.ok)}: ${c.name}${c.note ? ` (${c.note})` : ""}\n`;
   }
   fs.writeFileSync(REPORT, md);
@@ -206,7 +215,7 @@ async function main() {
 
 main().catch((e) => {
   // 오류 메시지만 남긴다(요청 헤더 등은 출력하지 않음).
-  const msg = e instanceof Error ? e.message : String(e);
+  const msg = (e instanceof Error ? e.message : String(e)).replace(/sk-ant-[A-Za-z0-9_\-]+/g, "[가림]");
   fs.writeFileSync(REPORT, `# AI 품질 점검\n\n결과: 실패(스크립트 오류)\n\n${msg}\n`);
   fs.writeFileSync(RESULT, JSON.stringify({ keyMissing: false, total: 0, passed: 0, failed: 1, conclusion: "failure", title: "스크립트 오류" }));
   console.error("스크립트 오류:", msg);

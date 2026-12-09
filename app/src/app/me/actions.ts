@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireConsentedLeader, requireLeader } from "@/lib/auth";
 import { readAnswers } from "@/components/QuestionForm";
-import { aiText } from "@/lib/ai";
+import { aiCall } from "@/lib/ai";
 import { commentText, confirmedDiags, diagText } from "@/lib/diagnostics";
-import { coachSystem, coachUser, habitLine } from "@/lib/coach";
+import { coachSystem, coachUser, finishCoachReply, habitLine } from "@/lib/coach";
 import { CONSENT_VERSION } from "@/lib/consent";
 import { queueMail, appUrl } from "@/lib/mail";
 
@@ -47,7 +47,8 @@ export async function sendChat(f: FormData) {
     diagText: diagText(ds), commentText: cmt, habitLine: habitLine(habit),
   });
   const convo = hist.reverse().map((m) => `${m.role === "me" ? "리더" : "코치"}: ${m.text}`).join("\n\n");
-  const a = await aiText(system, coachUser(convo), 1400);
+  const r = await aiCall(system, coachUser(convo), 3000);
+  const a = r.text ? finishCoachReply(r.text, { truncated: r.truncated, diagNames: ds.map((d) => d.name), jd: u.org.useJd ? u.jd : "" }) : null;
   await db.chatMessage.create({ data: { leaderId: u.id, role: "bot", logged: u.org.chatLogging, text: a ?? "지금은 AI 코치에 연결할 수 없습니다. 잠시 뒤 다시 물어봐 주세요. 계속 안 되면 HR 담당자에게 알려 주세요." } });
   revalidatePath("/me/coach");
 }

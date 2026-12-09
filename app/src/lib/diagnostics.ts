@@ -43,7 +43,7 @@ export async function synthesis(leader: { id: string; name: string; synth: strin
   if (ds.length < 2) return null;
   const key = ds.map((d) => `${d.id}:${d.confirmedAt?.getTime() ?? 0}`).sort().join(",");
   if (leader.synthKey === key && leader.synth) return leader.synth;
-  const t = await aiText(SYNTH_SYSTEM, synthUser(leader.name, ds), 900);
+  const t = await aiText(SYNTH_SYSTEM, synthUser(leader.name, ds), 3000);
   if (!t) return null;
   await db.user.update({ where: { id: leader.id }, data: { synth: t, synthKey: key } });
   return t;
