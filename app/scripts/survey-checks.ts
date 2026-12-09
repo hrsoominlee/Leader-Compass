@@ -46,8 +46,11 @@ const S_LAST = (q: string) => q.trim().split(/\s+/).pop();
 function doubleBarrel(q: string): string | null {
   const m = q.match(/\s(및|그리고|또는|혹은)\s|거나\s|(하며|면서)\s/);
   if (m) return m[0].trim();
-  for (const w of q.split(/\s+/)) {
-    const t = w.replace(/[,.]$/, "");
+  const ws = q.split(/\s+/);
+  for (let i = 0; i < ws.length; i++) {
+    const w = ws[i], t = w.replace(/[,.]$/, "");
+    // "진행되고 있는지"(진행형), "알고 싶어"(바람)는 동작 하나라 제외
+    if (/^(있|싶)/.test(ws[i + 1] ?? "")) continue;
     if (/[가-힣]고,?$/.test(w) && !NOUN_GO.test(t) && t.length >= 2 && w !== S_LAST(q)) return w;
   }
   return null;
