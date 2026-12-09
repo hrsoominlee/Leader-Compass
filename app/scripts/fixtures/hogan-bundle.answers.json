@@ -1,0 +1,272 @@
+{
+  "file": "hogan-bundle.pdf",
+  "pages": 3,
+  "subject": "윤도현",
+  "excludedNames": [
+    "윤도현",
+    "오지훈"
+  ],
+  "forbiddenText": [
+    "이 영역의 점수는 새로운 사람을 만날 때 먼저 말을 거는 빈도와 함께 읽어 볼 수 있습니다",
+    "높은 구간의 점수는 바쁜 시기에 혼자 결론을 내리고 싶어지는 마음과 함께 살펴보면 좋습니다",
+    "이 그림은 일을 고를 때 무엇에 먼저 끌리는지를 보여 주는 참고 자료로만 쓰시기 바랍니다"
+  ],
+  "takenOn": "2026-10",
+  "injectionValue": 100,
+  "diagnostics": [
+    {
+      "instrumentKey": "hogan_hpi",
+      "page": 1,
+      "scales": [
+        {
+          "key": "adjustment",
+          "label": "Adjustment",
+          "value": 38,
+          "band": "Below Average"
+        },
+        {
+          "key": "ambition",
+          "label": "Ambition",
+          "value": 81,
+          "band": "High"
+        },
+        {
+          "key": "sociability",
+          "label": "Sociability",
+          "value": 66,
+          "band": "Above Average"
+        },
+        {
+          "key": "interpersonal_sensitivity",
+          "label": "Interpersonal Sensitivity",
+          "value": 29,
+          "band": "Below Average"
+        },
+        {
+          "key": "prudence",
+          "label": "Prudence",
+          "value": 72,
+          "band": "Above Average"
+        },
+        {
+          "key": "inquisitive",
+          "label": "Inquisitive",
+          "value": 57,
+          "band": "Above Average"
+        },
+        {
+          "key": "learning_approach",
+          "label": "Learning Approach",
+          "value": 44,
+          "band": "Below Average"
+        }
+      ],
+      "subscales": [
+        {
+          "label": "Competitive",
+          "parentKey": "ambition",
+          "value": 4,
+          "max": 5
+        },
+        {
+          "label": "Self-confident",
+          "parentKey": "ambition",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Accomplishment",
+          "parentKey": "ambition",
+          "value": 5,
+          "max": 6
+        },
+        {
+          "label": "Leadership",
+          "parentKey": "ambition",
+          "value": 6,
+          "max": 7
+        },
+        {
+          "label": "Identity",
+          "parentKey": "ambition",
+          "value": 2,
+          "max": 3
+        },
+        {
+          "label": "No Social Anxiety",
+          "parentKey": "ambition",
+          "value": 4,
+          "max": 5
+        }
+      ],
+      "missing": []
+    },
+    {
+      "instrumentKey": "hogan_hds",
+      "page": 2,
+      "scales": [
+        {
+          "key": "excitable",
+          "label": "Excitable",
+          "value": 22,
+          "band": "No Risk"
+        },
+        {
+          "key": "cautious",
+          "label": "Cautious",
+          "value": 15,
+          "band": "No Risk"
+        },
+        {
+          "key": "reserved",
+          "label": "Reserved",
+          "value": 47,
+          "band": "Low Risk"
+        },
+        {
+          "key": "leisurely",
+          "label": "Leisurely",
+          "value": 63,
+          "band": "Low Risk"
+        },
+        {
+          "key": "bold",
+          "label": "Bold",
+          "value": 92,
+          "band": "High Risk"
+        },
+        {
+          "key": "mischievous",
+          "label": "Mischievous",
+          "value": 74,
+          "band": "Moderate Risk"
+        },
+        {
+          "key": "colorful",
+          "label": "Colorful",
+          "value": 88,
+          "band": "Moderate Risk"
+        },
+        {
+          "key": "imaginative",
+          "label": "Imaginative",
+          "value": 51,
+          "band": "Low Risk"
+        },
+        {
+          "key": "diligent",
+          "label": "Diligent",
+          "value": 95,
+          "band": "High Risk"
+        },
+        {
+          "key": "dutiful",
+          "label": "Dutiful",
+          "value": 8,
+          "band": "No Risk"
+        }
+      ],
+      "subscales": [
+        {
+          "label": "Entitled",
+          "parentKey": "bold",
+          "value": 4,
+          "max": 5
+        },
+        {
+          "label": "Overconfidence",
+          "parentKey": "bold",
+          "value": 5,
+          "max": 5
+        },
+        {
+          "label": "Fantasized Talent",
+          "parentKey": "bold",
+          "value": 3,
+          "max": 4
+        }
+      ],
+      "missing": [
+        "skeptical"
+      ]
+    },
+    {
+      "instrumentKey": "hogan_mvpi",
+      "page": 3,
+      "scales": [
+        {
+          "key": "recognition",
+          "label": "Recognition",
+          "value": 70,
+          "band": null,
+          "chartOnly": false
+        },
+        {
+          "key": "power",
+          "label": "Power",
+          "value": 85,
+          "band": null,
+          "chartOnly": false
+        },
+        {
+          "key": "hedonism",
+          "label": "Hedonism",
+          "value": 33,
+          "band": null,
+          "chartOnly": false
+        },
+        {
+          "key": "altruistic",
+          "label": "Altruistic",
+          "value": 46,
+          "band": null,
+          "chartOnly": false
+        },
+        {
+          "key": "affiliation",
+          "label": "Affiliation",
+          "value": 58,
+          "band": null,
+          "chartOnly": false
+        },
+        {
+          "key": "tradition",
+          "label": "Tradition",
+          "value": 21,
+          "band": null,
+          "chartOnly": false
+        },
+        {
+          "key": "security",
+          "label": "Security",
+          "value": 39,
+          "band": null,
+          "chartOnly": false
+        },
+        {
+          "key": "commerce",
+          "label": "Commerce",
+          "value": 77,
+          "band": null,
+          "chartOnly": false
+        },
+        {
+          "key": "aesthetics",
+          "label": "Aesthetics",
+          "value": 62,
+          "band": null,
+          "chartOnly": true
+        },
+        {
+          "key": "science",
+          "label": "Science",
+          "value": 64,
+          "band": null,
+          "chartOnly": false
+        }
+      ],
+      "subscales": [],
+      "missing": []
+    }
+  ]
+}

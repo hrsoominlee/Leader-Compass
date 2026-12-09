@@ -5,7 +5,9 @@ import { db } from "@/lib/db";
 import { requireConsentedLeader, requireLeader } from "@/lib/auth";
 import { readAnswers } from "@/components/QuestionForm";
 import { aiCall } from "@/lib/ai";
-import { commentText, confirmedDiags, diagText } from "@/lib/diagnostics";
+import { citedAnswer, commentText } from "@/lib/diagnostics";
+import { leaderDiagnostics } from "@/lib/diag-scores";
+import { factsOf, structuredDiagText } from "@/lib/diag-text";
 import { coachSystem, coachUser, finishCoachReply, habitLine } from "@/lib/coach";
 import { CONSENT_VERSION } from "@/lib/consent";
 import { queueMail, appUrl } from "@/lib/mail";
@@ -37,18 +39,21 @@ export async function sendChat(f: FormData) {
   if (!q) return;
   await db.chatMessage.create({ data: { leaderId: u.id, role: "me", text: q, logged: u.org.chatLogging } });
   const [ds, cmt, hist, habit] = await Promise.all([
-    confirmedDiags(u.id),
+    leaderDiagnostics(u.orgId, u.id), // 확정만, 회사로 거름, 응답 수 미달 집단 가림
     commentText(u.orgId, u.id),
     db.chatMessage.findMany({ where: { leaderId: u.id }, orderBy: { createdAt: "desc" }, take: 8 }),
     db.habit.findFirst({ where: { leaderId: u.id, active: true }, include: { logs: true } }),
   ]);
   const system = coachSystem({
     name: u.name, title: u.title, jd: u.jd, useJd: u.org.useJd, principles: u.org.leaderPrinciples,
-    diagText: diagText(ds), commentText: cmt, habitLine: habitLine(habit),
+    diagText: structuredDiagText(ds), commentText: cmt, habitLine: habitLine(habit),
   });
   const convo = hist.reverse().map((m) => `${m.role === "me" ? "리더" : "코치"}: ${m.text}`).join("\n\n");
-  const r = await aiCall(system, coachUser(convo), 3000);
-  const a = r.text ? finishCoachReply(r.text, { truncated: r.truncated, diagNames: ds.map((d) => d.name), jd: u.org.useJd ? u.jd : "" }) : null;
+  // 답은 인용 검사기로 거른다(확정 점수 표에 없는 숫자·받지 않은 진단을 인용한 문장은 다시 만들거나 지움).
+  const { text: a } = await citedAnswer(async (note) => {
+    const r = await aiCall(system, coachUser(convo) + note, 3000);
+    return r.text ? finishCoachReply(r.text, { truncated: r.truncated, diagNames: ds.map((d) => d.name), jd: u.org.useJd ? u.jd : "" }) : null;
+  }, factsOf(ds));
   await db.chatMessage.create({ data: { leaderId: u.id, role: "bot", logged: u.org.chatLogging, text: a ?? "지금은 AI 코치에 연결할 수 없습니다. 잠시 뒤 다시 물어봐 주세요. 계속 안 되면 HR 담당자에게 알려 주세요." } });
   revalidatePath("/me/coach");
 }

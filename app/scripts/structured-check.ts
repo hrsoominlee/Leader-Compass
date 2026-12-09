@@ -7,10 +7,11 @@ import { db } from "../src/lib/db";
 import { INSTRUMENTS, SCORE_TYPES, detectInstruments, computeBand } from "../src/lib/instruments";
 import { addScore, confirmBlockers, confirmStructured, createEmptyStructured, createStructuredDiagnostics, deleteScore, hrDiagnostic, leaderDiagnostics, legacyDiagnostics, maskRow, normalizeScore, resolveScore, updateScore, writeInhouse360FromLeaderScores, type ScoreInput } from "../src/lib/diag-scores";
 import { computeSignals, type SignalRow } from "../src/lib/diag-signals";
-import { checkCitations, citationFacts } from "../src/lib/citations";
+import { canonicalDiagName, checkCitations, citationFacts } from "../src/lib/citations";
+import { finishCoachReply } from "../src/lib/coach";
 import { purgeDiagnosticFiles, readOriginal, storeOriginal } from "../src/lib/diag-files";
 import { structuredDiagText } from "../src/lib/diag-text";
-import { extractStructured } from "../src/lib/extract";
+import { extractStructured, parseExtraction } from "../src/lib/extract";
 
 let fail = 0, pass = 0;
 const ok = (c: unknown, m: string) => { if (c) { pass++; console.log("✓", m); } else { fail++; console.log("✗ 실패:", m); } };
@@ -39,7 +40,38 @@ async function main() {
   const det = detectInstruments("Hogan Development Survey ... Excitable Skeptical Cautious Reserved Leisurely Bold Mischievous Colorful Imaginative Diligent Dutiful");
   ok(det[0]?.key === "hogan_hds", "감지: HDS 결과지 글자 → hogan_hds");
   ok(detectInstruments("2026 리더십 다면 진단 결과 360").map((x) => x.key).includes("inhouse_360"), "감지: 사내 360");
-  ok((await extractStructured("x.pdf", new ArrayBuffer(0))) === null, "extractStructured는 아직 null(ai-engineer 구현 전)");
+  ok((await extractStructured("x.pdf", new ArrayBuffer(0))) === null, "extractStructured: 빈 파일·AI 미연결이면 null(화면은 빈 표로 엶)");
+
+  /* 2-1. AI 추출 답 검증(parseExtraction, 순수). 가상 Hogan 묶음 결과지 정답으로 만든 가짜 AI 답 */
+  {
+    const fx = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/hogan-bundle.answers.json"), "utf8"));
+    const rawScores = (d: { page: number; scales: { key: string; label: string; value: number; band: string | null; chartOnly?: boolean }[]; subscales: { label: string; parentKey: string; value: number; max: number }[] }) => [
+      ...d.scales.map((s) => ({ scaleKey: s.key, scaleLabel: s.label, scoreType: "percentile", value: s.chartOnly ? 60 : s.value, bandPrinted: s.band, page: d.page, locator: `${d.page}쪽 표`, readFrom: s.chartOnly ? "chart_reading" : "printed_number", confidence: s.chartOnly ? "low" : "high", reasons: s.chartOnly ? ["chart_reading"] : [] })),
+      ...d.subscales.map((s) => ({ scaleKey: null, scaleLabel: s.label, parentScaleKey: s.parentKey, scoreType: "raw_count", value: s.value, max: s.max, page: d.page, locator: "하위척도 표", readFrom: "printed_number", confidence: "high" })),
+    ];
+    const raw = {
+      diagnostics: fx.diagnostics.map((d: { instrumentKey: string }) => ({ instrumentKey: d.instrumentKey, name: `${d.instrumentKey} 윤도현`, takenOn: "2026-10", norm: "Global", scores: rawScores(d as never) })),
+      warnings: ["이 영역의 점수는 새로운 사람을 만날 때 먼저 말을 거는 빈도와 함께 읽어 볼 수 있습니다."],
+    };
+    // 해석 문장을 척도 이름·위치 칸에 넣은 줄, 값 없는 줄, 같은 척도 다른 값(충돌)을 섞는다
+    raw.diagnostics[1].scores.push({ scaleKey: "bold", scaleLabel: "높은 구간의 점수는 바쁜 시기에 혼자 결론을 내리고 싶어지는 마음과 함께 살펴보면 좋습니다", scoreType: "percentile", value: 92 } as never);
+    raw.diagnostics[1].scores.push({ scaleKey: "skeptical", scaleLabel: "Skeptical", scoreType: "percentile", value: null } as never);
+    raw.diagnostics[0].scores.push({ scaleKey: "adjustment", scaleLabel: "Adjustment", scoreType: "percentile", value: 83, page: 1, readFrom: "printed_number", confidence: "high" } as never);
+    const px = parseExtraction(raw, { pageCount: 3 })!;
+    ok(px && px.diagnostics.map((d) => d.instrumentKey).join(",") === "hogan_hpi,hogan_hds,hogan_mvpi", "추출 검증: 묶음 결과지 → 진단 3건");
+    const hdsX = px.diagnostics[1];
+    ok(hdsX.scores.filter((s) => !s.parentScaleKey).length === 10 && !hdsX.scores.some((s) => s.scaleKey === "skeptical"), "추출 검증: 값 없는 척도 줄은 빼고(저장 때 빈 줄로 깖), 해석 문장 줄은 버림");
+    ok(!JSON.stringify(px).includes("바쁜 시기에") && !JSON.stringify(px).includes("먼저 말을 거는"), "추출 검증: 결과지 해석 문장은 어느 칸(경고 포함)에도 남지 않음");
+    const adj = px.diagnostics[0].scores.filter((s) => s.scaleKey === "adjustment");
+    ok(adj.length === 2 && adj.every((s) => s.confidence === "low" && s.confidenceReasons?.includes("conflict")), "추출 검증: 같은 척도 두 값 → 둘 다 신뢰도 낮음(conflict)");
+    const aes = px.diagnostics[2].scores.find((s) => s.scaleKey === "aesthetics")!;
+    ok(aes && normalizeScore("hogan_mvpi", aes, "ai").data.confidenceReasons.includes("chart_reading"), "추출 검증: 막대만 있는 척도 → 그래프 읽기, 신뢰도 낮음");
+    const sub = hdsX.scores.filter((s) => s.parentScaleKey === "bold");
+    ok(sub.length === 3 && sub.every((s) => s.confidence !== "low"), "추출 검증: Bold 하위척도 3개(스키마와 같은 수) 신뢰도 유지");
+    ok(px.diagnostics.every((d) => d.scores.every((s) => s.evidence?.page)), "추출 검증: 근거 쪽 번호 유지");
+    const hint = parseExtraction({ diagnostics: [{ instrumentKey: "generic", name: "누리테크 다면 진단", scores: [{ scaleLabel: "경청·소통", scoreType: "rating", value: 2.8, min: 1, max: 5, raterGroup: "direct_reports", raterCount: 7, page: 1 }] }] }, { hint: "inhouse_360" })!;
+    ok(hint.diagnostics[0].instrumentKey === "inhouse_360" && hint.diagnostics[0].detectedBy === "hr", "추출 검증: HR이 고른 진단 종류 우선");
+  }
 
   /* 3. DB: 회사 두 곳 */
   const tag = crypto.randomBytes(4).toString("hex");
@@ -152,6 +184,15 @@ async function main() {
     ok(checkCitations("점검 설문 경청·소통 팀원 평균은 2.9점(1~5)입니다.", facts).ok, "척도 범위 숫자(1~5) 허용");
     const legacyOnly = citationFacts([{ name: "예전 진단", instrument: "", legacy: true, scores: [] }]);
     ok(!checkCitations("예전 진단에서 경청이 3.2점입니다.", legacyOnly).ok, "이전 방식 진단은 숫자 근거로 인정하지 않음");
+    // 연도를 뗀 진단 이름(리더가 알아보는 이름)은 근거로 인정, 이름 안 숫자("360")는 인용 숫자로 보지 않음
+    const f360 = citationFacts([{ name: "2026 사내 360 피드백", takenOn: "2026-11", instrument: "inhouse_360", legacy: false, scores: [{ scaleLabel: "의견 듣기", value: 2.9, raterCount: 6, min: 1, max: 5 }] }]);
+    const c360 = checkCitations("의견 듣기는 팀원이 덜 보고 있습니다. (사내 360 피드백 의견 듣기 팀원 2.9, 6명)\n근거: 사내 360 피드백", f360);
+    ok(c360.ok && c360.text.endsWith("근거: 2026 사내 360 피드백"), "인용 검사기: 연도 뗀 진단 이름 인정, 근거 줄은 전체 이름으로");
+    ok(canonicalDiagName("「2026 사내 360 피드백」", ["2026 사내 360 피드백"]) === "2026 사내 360 피드백" && canonicalDiagName("360 피드백", ["2026 사내 360 피드백"]) === null, "진단 이름 맞추기: 괄호 표시 허용, 다른 줄임은 불인정");
+    ok(finishCoachReply("답입니다.\n근거: 사내 360 피드백, JD", { truncated: false, diagNames: ["2026 사내 360 피드백"] }).endsWith("근거: 2026 사내 360 피드백, JD"), "코칭 근거 줄: 연도 뗀 이름을 전체 이름으로");
+    ok(checkCitations("MBTI 결과는 받은 진단에 없어 유형을 짐작하지 않습니다.", facts).ok, "인용 검사기: 받지 않은 진단을 '없다'고 밝히는 문장은 남김");
+    ok(!checkCitations("MBTI 결과는 없지만 ENTJ 성향으로 보이며 Bold 97점입니다.", facts).ok, "인용 검사기: 없다고 말해도 없는 숫자를 쓰면 지움");
+    ok(structuredDiagText(L).includes("근거에 쓸 진단 이름(글자 그대로)"), "AI 문맥 글: 근거에 쓸 진단 이름 목록");
     ok(structuredDiagText(L).includes("Bold: 92") && !structuredDiagText(L).includes("예전 호건"), "AI 문맥 글: 확정 점수 표, 대신된 이전 진단 제외");
 
     /* 5. 원본 결과지 임시 보관 */

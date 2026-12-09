@@ -1,9 +1,12 @@
 import { db } from "./db";
 import { aiText } from "./ai";
 import { diagText, SYNTH_SYSTEM, synthUser } from "./coach";
+import { citedAnswer } from "./citations";
+import { leaderDiagnostics } from "./diag-scores";
+import { factsOf, structuredDiagText } from "./diag-text";
 
 export { summarizeFile, type DiagSummary } from "./summarize";
-export { diagText };
+export { diagText, citedAnswer };
 import type { DiagSummary } from "./summarize";
 
 export const ACCEPT = ".pdf,.xlsx,.csv,.txt";
@@ -39,12 +42,17 @@ export async function commentText(orgId: string, leaderId: string, n = 6) {
 type D = Awaited<ReturnType<typeof confirmedDiags>>[number];
 
 // 진단이 둘 이상이면 진단 사이를 잇는 종합 해석을 만든다. 진단 목록이 바뀔 때만 다시 만든다.
-export async function synthesis(leader: { id: string; name: string; synth: string; synthKey: string }, ds: D[]) {
+// 문맥은 확정된 점수 표(구조화 전 진단은 이전 방식 요약)이고, 답은 인용 검사기로 거른다.
+// ds(confirmedDiags)는 화면 호출 모양을 유지하려고 받는다. 실제 문맥은 leaderDiagnostics(회사·확정·가림 적용)로 다시 읽는다.
+export async function synthesis(leader: { id: string; orgId: string; name: string; synth: string; synthKey: string }, ds: D[]) {
   if (ds.length < 2) return null;
-  const key = ds.map((d) => `${d.id}:${d.confirmedAt?.getTime() ?? 0}`).sort().join(",");
+  const sd = await leaderDiagnostics(leader.orgId, leader.id);
+  if (sd.length < 2) return null;
+  const key = "v2|" + sd.map((d) => `${d.id}:${d.confirmedAt?.getTime() ?? 0}`).sort().join(",");
   if (leader.synthKey === key && leader.synth) return leader.synth;
-  const t = await aiText(SYNTH_SYSTEM, synthUser(leader.name, ds), 3000);
-  if (!t) return null;
-  await db.user.update({ where: { id: leader.id }, data: { synth: t, synthKey: key } });
-  return t;
+  const user = synthUser(leader.name, structuredDiagText(sd));
+  const r = await citedAnswer((note) => aiText(SYNTH_SYSTEM, user + note, 3000), factsOf(sd));
+  if (!r.text) return null;
+  await db.user.update({ where: { id: leader.id }, data: { synth: r.text, synthKey: key } });
+  return r.text;
 }

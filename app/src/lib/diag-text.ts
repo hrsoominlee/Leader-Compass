@@ -3,12 +3,15 @@
 import type { LeaderDiag } from "./diag-scores";
 import { RATER_GROUPS, SCORE_TYPES, type ScoreTypeKey } from "./instruments";
 import { SIGNAL_LABEL } from "./diag-signals";
+import { citationFacts, type FactDiag } from "./citations";
 
 const v = (s: LeaderDiag["scores"][number]) => (s.value != null ? String(Math.round(s.value * 100) / 100) : s.valueText ?? "");
 
 export function structuredDiagText(ds: LeaderDiag[]) {
   if (!ds.length) return "받은 진단: 없음";
-  return "받은 진단(HR 확인 완료)\n" + ds.map((d) => {
+  // 근거 괄호·근거 줄에 쓸 이름을 맨 위에 그대로 준다(모델이 "2026 사내 360 피드백"을 "사내 360 피드백"으로 줄이지 않게).
+  const names = `근거에 쓸 진단 이름(글자 그대로): ${ds.map((d) => `「${d.name}」`).join(", ")}`;
+  return "받은 진단(HR 확인 완료)\n" + names + "\n\n" + ds.map((d) => {
     const head = `[${d.name}${d.takenOn ? ` · ${d.takenOn}` : ""}]`;
     if (d.legacy && d.legacySummary) {
       const l = d.legacySummary;
@@ -24,3 +27,12 @@ export function structuredDiagText(ds: LeaderDiag[]) {
     return [`${head} ${d.instrumentName}${d.norm ? ` · 규준 ${d.norm}` : ""}`, ...rows, sig.length ? "주목 항목(결과지 구분 기준)" : "", ...sig].filter(Boolean).join("\n");
   }).join("\n\n");
 }
+
+// 인용 검사기 입력(확정 데이터). 가린 집단은 hidden으로 빠지고, 이전 방식 진단은 이름만 인정된다.
+export function factDiags(ds: LeaderDiag[]): FactDiag[] {
+  return ds.map((d) => ({
+    name: d.name, takenOn: d.takenOn, instrument: d.instrument ?? "", legacy: d.legacy,
+    scores: d.scores.map((s) => ({ scaleLabel: s.scaleLabel, value: s.value, valueText: s.valueText, raterCount: s.raterCount, min: s.min, max: s.max, hidden: s.hidden })),
+  }));
+}
+export const factsOf = (ds: LeaderDiag[]) => citationFacts(factDiags(ds));

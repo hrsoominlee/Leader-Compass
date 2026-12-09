@@ -29,10 +29,12 @@ function errText(e: unknown) {
 let lastAi: AiResult | null = null;
 export const lastAiResult = () => lastAi;
 
-async function call(system: string, content: string | Anthropic.ContentBlockParam[], maxTokens: number): Promise<AiResult> {
+// stream: max_tokens가 크면(약 2만 이상) SDK가 비스트리밍 요청을 거부한다(10분 넘을 수 있음). 결과지 추출처럼 긴 출력은 스트리밍으로 받고 끝난 메시지만 쓴다.
+async function call(system: string, content: string | Anthropic.ContentBlockParam[], maxTokens: number, stream = false): Promise<AiResult> {
   if (!aiReady()) return (lastAi = { text: null, stopReason: null, truncated: false, outputTokens: 0, error: "API 키 없음" });
   try {
-    const res = await getClient().messages.create({ model: model(), max_tokens: maxTokens, system, messages: [{ role: "user", content }] });
+    const params = { model: model(), max_tokens: maxTokens, system, messages: [{ role: "user" as const, content }] };
+    const res = stream ? await getClient().messages.stream(params).finalMessage() : await getClient().messages.create(params);
     const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
     const truncated = res.stop_reason === "max_tokens";
     const r: AiResult = { text: text || null, stopReason: res.stop_reason, truncated, outputTokens: res.usage.output_tokens };
@@ -70,6 +72,14 @@ export async function aiJson<T>(system: string, user: string, maxTokens = 4000):
 // 파일(PDF 등)을 함께 보내는 호출. content는 Anthropic 메시지 블록 배열.
 export async function aiJsonWith<T>(system: string, content: Anthropic.ContentBlockParam[], maxTokens = 6000): Promise<T | null> {
   const r = await call(system, content, maxTokens);
+  const v = parseJson<T>(r.text, /\{[\s\S]*\}/);
+  if (r.text && !v && lastAi) lastAi.error = r.truncated ? "JSON이 max_tokens에서 잘림" : "JSON으로 읽을 수 없음";
+  return v;
+}
+
+// 긴 JSON 출력(결과지 척도 표 추출). 생각 토큰도 max_tokens 안에서 세므로 넉넉히 잡고 스트리밍으로 받는다.
+export async function aiJsonLong<T>(system: string, content: Anthropic.ContentBlockParam[], maxTokens = 32000): Promise<T | null> {
+  const r = await call(system, content, maxTokens, true);
   const v = parseJson<T>(r.text, /\{[\s\S]*\}/);
   if (r.text && !v && lastAi) lastAi.error = r.truncated ? "JSON이 max_tokens에서 잘림" : "JSON으로 읽을 수 없음";
   return v;
