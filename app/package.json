@@ -13,7 +13,8 @@
     "vercel-build": "node deploy/vercel-build.mjs",
     "check:structured": "tsx scripts/structured-check.ts",
     "check:growth": "tsx scripts/growth-check.ts",
-    "check:privacy": "tsx scripts/privacy-check.ts"
+    "check:privacy": "tsx scripts/privacy-check.ts",
+    "check:survey-gen": "tsx scripts/survey-gen-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

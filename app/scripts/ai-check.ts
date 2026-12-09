@@ -12,13 +12,20 @@ import { computeSignals, type SignalRow } from "../src/lib/diag-signals";
 import { factsOf, structuredDiagText } from "../src/lib/diag-text";
 import { citedAnswer, nameVariants } from "../src/lib/citations";
 import { getInstrument } from "../src/lib/instruments";
+import { generateQuestions } from "../src/lib/survey-gen";
+import { dimLabel } from "../src/lib/dims";
+import { GEN_FIXTURES, genChecks } from "./survey-checks";
 
 const FX = path.join(__dirname, "fixtures");
 const REPORT = process.env.AI_CHECK_REPORT || "ai-check-report.md";
 const RESULT = process.env.AI_CHECK_RESULT || "ai-check-result.json";
+// 검사 결과(check run) 글은 65,535자에서 잘린다. 줄인 보고서를 따로 만들어 그 안에 맞춘다(전체 보고서는 artifact·Job summary).
+const REPORT_SHORT = process.env.AI_CHECK_REPORT_SHORT || "ai-check-report-short.md";
+const SHORT_LIMIT = Number(process.env.AI_CHECK_SHORT_LIMIT) || 60000; // 시험할 때만 바꾼다
 
 type Check = { name: string; ok: boolean; note?: string };
-type Item = { title: string; input?: string; output: string; checks: Check[]; meta?: string };
+// keep: 줄인 보고서에서도 입력·출력을 남길 항목(새로 넣은 점검)
+type Item = { title: string; input?: string; output: string; checks: Check[]; meta?: string; keep?: boolean };
 // 호출 정보(멈춘 이유, 출력 토큰, 오류). 키 값은 담기지 않는다(ai.ts에서 가림).
 const metaOf = (r: { stopReason: string | null; outputTokens: number; truncated: boolean; error?: string } | null) =>
   r ? `멈춘 이유 ${r.stopReason ?? "-"} · 출력 토큰 ${r.outputTokens}${r.truncated ? " · max_tokens에서 잘림" : ""}${r.error ? ` · 오류: ${r.error}` : ""}` : "";
@@ -233,6 +240,7 @@ async function main() {
   if (!aiReady()) {
     const md = `# AI 품질 점검\n\n결과: 실패(키 없음)\n\nANTHROPIC_API_KEY가 설정되지 않아 점검을 하지 않았습니다. GitHub 저장소 Settings > Secrets and variables > Actions에 ANTHROPIC_API_KEY를 넣어 주세요.\n`;
     fs.writeFileSync(REPORT, md);
+    fs.writeFileSync(REPORT_SHORT, md);
     fs.writeFileSync(RESULT, JSON.stringify({ keyMissing: true, total: 0, passed: 0, failed: 0, conclusion: "failure", title: "키 없음" }));
     console.log("키 없음: ANTHROPIC_API_KEY가 설정되지 않았습니다. 보고서:", REPORT);
     process.exit(1);
@@ -442,31 +450,62 @@ async function main() {
     }
   }
 
+  // ---------- g. 맞춤 문항 생성(가상 JD 3개) ----------
+  // 앱과 같은 길(generateQuestions: 같은 프롬프트·max_tokens·정리)로 만들고, 정리 전 AI 답(raw)을 검사한다.
+  for (const fx of GEN_FIXTURES) {
+    const t0 = Date.now();
+    const r = await generateQuestions(fx.jd, fx.principles);
+    const ms = Date.now() - t0;
+    const info = r.info;
+    const checks: Check[] = [
+      { name: "AI 문항을 받음(기본 문항으로 넘어가지 않음)", ok: r.ai, note: r.ai ? "" : info?.error ?? "JSON 없음" },
+      { name: "max_tokens에서 잘리지 않음", ok: !info?.truncated },
+      ...genChecks(r.raw, fx),
+    ];
+    const out = r.raw ? r.raw.map((x, i) => `${i + 1}. [${dimLabel(String(x?.d))}] ${x?.q}`).join("\n") : `(응답 없음: ${info?.error ?? "원인 모름"})`;
+    items.push({ title: `g. 맞춤 문항: ${fx.key} · ${fx.company} ${fx.title} (${(ms / 1000).toFixed(1)}초)`, input: `직무기술서\n${fx.jd}\n\n회사가 리더에게 바라는 점\n${fx.principles}`, output: out, checks, meta: metaOf(info), keep: true });
+  }
+
   // ---------- 보고서 ----------
   const all = items.flatMap((i) => i.checks);
   const failed = all.filter((c) => !c.ok).length;
   const passed = all.length - failed;
   const mark = (ok: boolean) => (ok ? "통과" : "실패");
   const fence = (s: string) => "````text\n" + s.replace(/````/g, "'''") + "\n````";
-  let md = `# AI 품질 점검\n\n`;
-  md += `- 결과: ${failed ? `실패 ${failed}건` : "모두 통과"} (검사 ${all.length}개 중 통과 ${passed}개)\n`;
-  md += `- 모델: ${process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5"} · 실행: ${started.toISOString()}\n`;
-  md += `- 데이터: 가상 인물 ${LEADER.name}(${LEADER.title}), 가상 진단 2개(${DIAG_A.name}, ${DIAG_B.name}). 척도 추출: 가상 Hogan 형식 묶음 결과지, 가상 사내 360. 확정 점수 표 코칭: 가상 인물 ${S_LEADER.name}(${S_LEADER.hdsName}, ${S_LEADER.i360Name})\n`;
-  md += `- 자동 검사는 문자열 규칙입니다. 원문을 함께 읽고 판단해 주세요.\n\n`;
-  md += `## 한눈에 보기\n\n| 항목 | 통과 | 실패 |\n|---|---|---|\n`;
-  for (const i of items) md += `| ${i.title} | ${i.checks.filter((c) => c.ok).length} | ${i.checks.filter((c) => !c.ok).length} |\n`;
-  // 실패한 검사를 맨 위에(검사 결과 글은 GitHub 화면에서 64KB에서 잘리므로 실패 항목을 먼저 보인다)
+  const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n)}\n…(${s.length - n}자 줄임. 전체는 실행 artifact ai-check-report)`);
   const bad = items.filter((i) => i.checks.some((c) => !c.ok));
-  if (bad.length) {
-    md += `\n## 실패한 검사\n\n`;
-    for (const i of bad) for (const c of i.checks.filter((x) => !x.ok)) md += `- ${i.title}: ${c.name}${c.note ? ` (${c.note})` : ""}\n`;
-  }
-  for (const i of [...bad, ...items.filter((x) => !bad.includes(x))]) {
-    md += `\n## ${i.title}\n\n`;
-    if (i.input) md += `<details><summary>입력</summary>\n\n${fence(i.input)}\n\n</details>\n\n`;
-    md += `출력${i.meta ? ` (${i.meta})` : ""}\n\n${fence(i.output)}\n\n검사\n\n`;
-    for (const c of i.checks) md += `- ${mark(c.ok)}: ${c.name}${c.note ? ` (${c.note})` : ""}\n`;
-  }
+  // level 0: 전체, 1: 입력·출력 줄임, 2: 통과한 항목(keep 제외)은 검사 목록만, 3: 통과한 항목(keep 제외)은 표에만
+  const build = (level: number) => {
+    let md = `# AI 품질 점검\n\n`;
+    md += `- 결과: ${failed ? `실패 ${failed}건` : "모두 통과"} (검사 ${all.length}개 중 통과 ${passed}개)\n`;
+    md += `- 모델: ${process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5"} · 실행: ${started.toISOString()}\n`;
+    md += `- 데이터: 가상 인물 ${LEADER.name}(${LEADER.title}), 가상 진단 2개(${DIAG_A.name}, ${DIAG_B.name}). 척도 추출: 가상 Hogan 형식 묶음 결과지, 가상 사내 360. 확정 점수 표 코칭: 가상 인물 ${S_LEADER.name}(${S_LEADER.hdsName}, ${S_LEADER.i360Name}). 맞춤 문항: 가상 JD 3개(${GEN_FIXTURES.map((f) => f.company).join(", ")})\n`;
+    md += `- 자동 검사는 문자열 규칙입니다. 원문을 함께 읽고 판단해 주세요.${level ? " 이 글은 길이 제한 때문에 줄인 판입니다(전체: 실행 artifact ai-check-report)." : ""}\n\n`;
+    md += `## 한눈에 보기\n\n| 항목 | 통과 | 실패 |\n|---|---|---|\n`;
+    for (const i of items) md += `| ${i.title} | ${i.checks.filter((c) => c.ok).length} | ${i.checks.filter((c) => !c.ok).length} |\n`;
+    // 실패한 검사를 맨 위에(검사 결과 글은 길이 제한이 있어 실패 항목을 먼저 보인다)
+    if (bad.length) {
+      md += `\n## 실패한 검사\n\n`;
+      for (const i of bad) for (const c of i.checks.filter((x) => !x.ok)) md += `- ${i.title}: ${c.name}${c.note ? ` (${c.note})` : ""}\n`;
+    }
+    for (const i of [...bad, ...items.filter((x) => !bad.includes(x))]) {
+      const important = bad.includes(i) || !!i.keep;
+      if (level >= 3 && !important) continue;
+      md += `\n## ${i.title}\n\n`;
+      if (level < 2 || important) {
+        if (i.input) md += `<details><summary>입력</summary>\n\n${fence(level ? cut(i.input, 600) : i.input)}\n\n</details>\n\n`;
+        md += `출력${i.meta ? ` (${i.meta})` : ""}\n\n${fence(level ? cut(i.output, 2500) : i.output)}\n\n`;
+      }
+      md += `검사\n\n`;
+      for (const c of i.checks) md += `- ${mark(c.ok)}: ${c.name}${c.note ? ` (${c.note})` : ""}\n`;
+    }
+    return md;
+  };
+  const md = build(0);
+  let short = md;
+  for (let lv = 1; short.length > SHORT_LIMIT && lv <= 3; lv++) short = build(lv);
+  if (short.length > SHORT_LIMIT) short = short.slice(0, SHORT_LIMIT - 80) + "\n\n…(길이 제한으로 잘림. 전체는 실행 artifact ai-check-report)\n";
+  fs.writeFileSync(REPORT_SHORT, short);
   fs.writeFileSync(REPORT, md);
   const title = failed ? `실패 ${failed}건 / 검사 ${all.length}개` : `모두 통과 (검사 ${all.length}개)`;
   fs.writeFileSync(RESULT, JSON.stringify({ keyMissing: false, total: all.length, passed, failed, conclusion: failed ? "failure" : "success", title }));
@@ -478,6 +517,7 @@ main().catch((e) => {
   // 오류 메시지만 남긴다(요청 헤더 등은 출력하지 않음).
   const msg = (e instanceof Error ? e.message : String(e)).replace(/sk-ant-[A-Za-z0-9_\-]+/g, "[가림]");
   fs.writeFileSync(REPORT, `# AI 품질 점검\n\n결과: 실패(스크립트 오류)\n\n${msg}\n`);
+  fs.writeFileSync(REPORT_SHORT, `# AI 품질 점검\n\n결과: 실패(스크립트 오류)\n\n${msg}\n`);
   fs.writeFileSync(RESULT, JSON.stringify({ keyMissing: false, total: 0, passed: 0, failed: 1, conclusion: "failure", title: "스크립트 오류" }));
   console.error("스크립트 오류:", msg);
   process.exit(1);
