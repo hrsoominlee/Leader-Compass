@@ -4,25 +4,29 @@ import { db } from "@/lib/db";
 import { METHODS } from "@/lib/methods";
 import { Flash, type SP } from "@/components/Flash";
 import { answerInquiry } from "./actions";
+import { pulseStatus } from "@/lib/pulse";
 
 
 
 export default async function Dashboard({ searchParams }: { searchParams: SP }) {
   const hr = await requireHR(); const sp = await searchParams;
-  const [leaders, live, withData, pending, asks, review] = await Promise.all([
+  const [leaders, live, withData, pending, asks, review, pulse] = await Promise.all([
     db.user.count({ where: { orgId: hr.orgId, role: "LEADER" } }),
     db.survey.count({ where: { orgId: hr.orgId, status: "LIVE" } }),
     db.diagnostic.groupBy({ by: ["leaderId"], where: { orgId: hr.orgId, status: "CONFIRMED" } }),
     db.user.count({ where: { orgId: hr.orgId, role: "LEADER", passwordHash: null } }),
     db.inquiry.findMany({ where: { orgId: hr.orgId, answeredAt: null }, include: { leader: true }, orderBy: { createdAt: "asc" } }),
     db.diagnostic.count({ where: { orgId: hr.orgId, status: "REVIEW" } }),
+    pulseStatus(hr.orgId),
   ]);
+  const pulseDue = pulse.rows.filter((r) => r.due).length;
   return (
     <>
       <h1>대시보드</h1>
       <p className="sub">세 버튼은 함께 쓸 수 있습니다. 한 리더에게 진단이 여러 개 모이면 리더 앱이 진단 사이를 이어서 코칭합니다.</p>
       <Flash {...sp} />
       {review > 0 && <Link href="/hr/import" className="alert" style={{ display: "block", marginBottom: 12 }}>확인을 기다리는 결과지 {review}건이 있습니다. 확인해야 리더에게 보입니다.</Link>}
+      {pulseDue > 0 && <Link href="/hr/pulse" className="alert" style={{ display: "block", marginBottom: 12 }}>팀 펄스 보낼 차례인 리더가 {pulseDue}명 있습니다. 마지막 발송 뒤 14일이 지났습니다.</Link>}
       {asks.map((q) => (
         <form key={q.id} action={answerInquiry} className="card" style={{ border: "1.5px solid #F2C94C" }}>
           <input type="hidden" name="id" value={q.id} />

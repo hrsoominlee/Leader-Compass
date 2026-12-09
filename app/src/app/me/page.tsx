@@ -4,15 +4,20 @@ import { db } from "@/lib/db";
 import { confirmedDiags } from "@/lib/diagnostics";
 import { Flash, type SP } from "@/components/Flash";
 import { askHR } from "./actions";
+import { leaderPulse, PULSE_QUESTIONS, PULSE_SHORT } from "@/lib/pulse";
 
 export default async function MeHome({ searchParams }: { searchParams: SP }) {
   const u = await requireLeader(); const sp = await searchParams;
-  const [todo, ds, habit, asks] = await Promise.all([
+  const [todo, ds, habit, asks, pulse] = await Promise.all([
     db.surveyTarget.findMany({ where: { leaderId: u.id, selfDoneAt: null, survey: { status: "LIVE" } }, include: { survey: { include: { _count: { select: { questions: true } } } } } }),
     confirmedDiags(u.id),
     db.habit.findFirst({ where: { leaderId: u.id, active: true } }),
     db.inquiry.findMany({ where: { leaderId: u.id }, orderBy: { createdAt: "desc" }, take: 3 }),
+    leaderPulse(u.orgId, u.id),
   ]);
+  const shown = pulse.rounds.filter((r) => r.open);
+  const lastR = shown[shown.length - 1];
+  const md = (d: Date) => { const k = new Date(d.getTime() + 9 * 36e5); return `${k.getUTCMonth() + 1}/${k.getUTCDate()}`; };
   const dev = ds.find((d) => d.devAreas.length);
   return (
     <>
@@ -56,6 +61,25 @@ export default async function MeHome({ searchParams }: { searchParams: SP }) {
           <span className="chip">이번 주 코칭 포인트</span>
           <p style={{ marginTop: 8 }}>{dev.name}에서 개발 영역으로 나온 &quot;{dev.devAreas[0]}&quot;. {habit ? <>지금 하고 있는 &quot;{habit.newB}&quot;를 이번 주에도 이어가 보세요.</> : <>성장 계획에서 이와 관련된 행동 하나를 골라 90일 동안 바꿔 보세요.</>}</p>
           <Link href="/me/grow" className="btn gh sm" style={{ marginTop: 10 }}>성장 계획 보기</Link>
+        </div>
+      )}
+      {pulse.rounds.length > 0 && (
+        <div className="card" id="pulse">
+          <div className="row"><h3 style={{ margin: 0 }}>내 팀 펄스</h3><span className="mute">2주마다 · 팀원 {pulse.min}명 이상</span></div>
+          <p className="mute" style={{ marginTop: 6 }}>팀원이 느끼는 변화를 1~5점으로 합친 평균입니다. 누가 어떻게 답했는지는 보이지 않아요.</p>
+          {shown.length === 0 ? (
+            <p className="note" style={{ marginTop: 8 }}>아직 열린 회차가 없어요. 회차가 끝나고 팀원 {pulse.min}명 이상이 답하면 열립니다.</p>
+          ) : (
+            <>
+              {shown.map((r) => (
+                <div key={r.id} className="bar"><span>{r.no}회차 <span className="mute">{md(r.sentAt)}</span></span><span className="t"><span className={`f${(r.avg ?? 0) < 3 ? " lo" : ""}`} style={{ width: `${((r.avg ?? 0) / 5) * 100}%` }} /></span><b>{r.avg?.toFixed(1)}</b></div>
+              ))}
+              <p className="mute" style={{ marginTop: 8 }}>최근 열린 회차({lastR.no}회차) 문항별: {PULSE_SHORT.map((t, i) => `${t} ${lastR.byQ?.[i]?.toFixed(1)}`).join(" · ")}</p>
+              <details style={{ marginTop: 6 }}><summary className="mute" style={{ cursor: "pointer" }}>팀원이 받는 문항</summary><ol style={{ paddingLeft: 18, marginTop: 6 }} className="mute">{PULSE_QUESTIONS.map((q) => <li key={q}>{q}</li>)}</ol></details>
+            </>
+          )}
+          {pulse.rounds.length > shown.length && <p className="mute" style={{ marginTop: 6 }}>가린 회차 {pulse.rounds.length - shown.length}개: 진행 중이거나 응답이 {pulse.min}명 미만입니다.</p>}
+          <p className="mute" style={{ marginTop: 6 }}>육성 전용 · 평가에 쓰지 않습니다.</p>
         </div>
       )}
       <Link href="/me/coach" className="card" style={{ display: "block", textDecoration: "none", color: "inherit" }}>

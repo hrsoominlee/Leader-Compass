@@ -1,5 +1,6 @@
 import { requireHR } from "@/lib/auth";
 import { orgReport, pct, MIN_GROUP, type Week } from "@/lib/report";
+import { orgPulsePrePost, PULSE_SHORT } from "@/lib/pulse";
 
 function Trend({ weeks }: { weeks: Week[] }) {
   const W = 720, H = 200, top = 16, bottom = 36, left = 36, bw = (W - left) / weeks.length;
@@ -31,7 +32,7 @@ function Trend({ weeks }: { weeks: Week[] }) {
 
 export default async function Report() {
   const hr = await requireHR();
-  const r = await orgReport(hr.orgId);
+  const [r, pp] = await Promise.all([orgReport(hr.orgId), orgPulsePrePost(hr.orgId, MIN_GROUP)]);
   const shown = r.weeks.filter((w) => w.rate != null).length;
   const hiddenN = r.weeks.filter((w) => w.hidden).length;
   return (
@@ -58,7 +59,24 @@ export default async function Report() {
 
       <div className="card">
         <h2 style={{ margin: 0 }}>90일 전후 팀 펄스</h2>
-        <p className="note" style={{ marginTop: 10 }}>팀 펄스가 쌓이면 열립니다. 팀원이 느끼는 변화를 시작할 때와 90일 뒤로 나눠 회사 전체 합산으로 비교합니다.</p>
+        <p className="mute" style={{ margin: "6px 0 10px" }}>행동 과제를 시작할 무렵 회차(시작 전후 14일)와 90일 무렵 회차(76~104일)를 리더별로 짝지어 회사 전체로 합칩니다. 1~5점 평균. 두 회차 모두 팀원 {pp.min}명 이상 답한 리더만 셉니다.</p>
+        {pp.hidden || !pp.pre || !pp.post ? (
+          <p className="note">{pp.paired + pp.waiting === 0 ? "팀 펄스가 쌓이면 열립니다. " : ""}{pp.paired > 0 ? `비교할 수 있는 리더가 ${pp.paired}명이라 개인이 드러날 수 있어 가렸습니다. ` : ""}리더 {pp.minLeaders}명 이상이 시작 무렵과 90일 무렵 회차를 모두 채우면 열립니다.{pp.waiting > 0 ? ` 지금 시작 무렵 회차만 있는 리더 ${pp.waiting}명은 90일 무렵 회차를 기다리는 중입니다.` : ""}</p>
+        ) : (
+          <div className="tblwrap">
+            <table>
+              <thead><tr><th>문항</th><th>시작 무렵</th><th>90일 무렵</th><th>차이</th></tr></thead>
+              <tbody>
+                {PULSE_SHORT.map((t, i) => {
+                  const a = pp.pre!.byQ[i], b = pp.post!.byQ[i];
+                  return <tr key={t}><td>{t}</td><td>{a?.toFixed(1)}</td><td>{b?.toFixed(1)}</td><td>{a != null && b != null ? `${b - a >= 0 ? "+" : ""}${(b - a).toFixed(1)}` : "-"}</td></tr>;
+                })}
+                <tr><td><b>3문항 평균</b></td><td><b>{pp.pre.avg?.toFixed(1)}</b></td><td><b>{pp.post.avg?.toFixed(1)}</b></td><td><b>{pp.pre.avg != null && pp.post.avg != null ? `${pp.post.avg - pp.pre.avg >= 0 ? "+" : ""}${(pp.post.avg - pp.pre.avg).toFixed(1)}` : "-"}</b></td></tr>
+              </tbody>
+            </table>
+            <p className="mute" style={{ marginTop: 8 }}>리더 {pp.paired}명 · 팀원 응답 시작 무렵 {pp.preN}명, 90일 무렵 {pp.postN}명{pp.waiting ? ` · 90일 회차 대기 ${pp.waiting}명은 빠짐` : ""}. 비교 집단이 없어 이 차이가 과제 때문이라고 단정할 수 없습니다.</p>
+          </div>
+        )}
       </div>
 
       <h2>설문 응답률</h2>

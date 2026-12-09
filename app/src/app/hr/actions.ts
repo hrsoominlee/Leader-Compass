@@ -9,6 +9,7 @@ import { aiMapping, guessMapping, parseFile, scaleOf, type Mapping, type Row } f
 import { BANK, closeAndAggregate, generateQuestions } from "@/lib/survey";
 import { DIMS, isDim } from "@/lib/dims";
 import { summarizeFile, summaryFromScores } from "@/lib/diagnostics";
+import { pulseMin, sendDuePulses, sendPulseRound } from "@/lib/pulse";
 
 const s = (f: FormData, k: string, max = 5000) => String(f.get(k) ?? "").trim().slice(0, max);
 const go = (path: string, msg?: string, err?: boolean) => redirect(msg ? `${path}${path.includes("?") ? "&" : "?"}${err ? "e" : "m"}=${encodeURIComponent(msg)}` : path);
@@ -294,4 +295,36 @@ export async function deleteSurvey(f: FormData) {
   const { sv } = await ownSurvey(s(f, "id"));
   if (sv.status === "DRAFT") await db.survey.delete({ where: { id: sv.id } });
   go("/hr/surveys", "삭제했습니다.");
+}
+
+/* ---------- 팀 펄스 ---------- */
+// 버튼마다 다른 동작은 formAction에 bind로 넘긴다(button value가 서버 액션에 실리지 않음).
+export async function pulseAction(leaderId: string, mode: "save" | "start" | "stop" | "send", f: FormData) {
+  const hr = await requireHR();
+  const l = await db.user.findFirst({ where: { id: leaderId, orgId: hr.orgId, role: "LEADER" } });
+  if (!l) go("/hr/pulse", "리더를 찾을 수 없습니다.", true);
+  const min = pulseMin(hr.org.minRaters);
+  if (mode !== "send" && mode !== "stop") {
+    const list = emails(s(f, "emails")).filter((e) => e !== l!.email).slice(0, 50);
+    if (mode === "start" && list.length < min) go("/hr/pulse", `${l!.name}: 팀원을 ${min}명 이상 넣어 주세요. 익명 보호를 위해 필요합니다.`, true);
+    await db.user.update({ where: { id: l!.id }, data: { pulseEmails: list, ...(mode === "start" ? { pulseOn: true } : {}) } });
+    if (mode === "start") {
+      const sent = await sendPulseRound(hr.orgId, l!.id);
+      go("/hr/pulse", `${l!.name}님 팀 펄스를 시작했습니다. 1회차를 팀원 ${sent?.invites.length ?? 0}명에게 보냈습니다.`);
+    }
+    go("/hr/pulse", `${l!.name}님 팀원 이메일을 저장했습니다.`);
+  }
+  if (mode === "stop") {
+    await db.user.update({ where: { id: l!.id }, data: { pulseOn: false } });
+    go("/hr/pulse", `${l!.name}님 팀 펄스를 멈췄습니다. 지금까지 결과는 그대로 남습니다.`);
+  }
+  const sent = await sendPulseRound(hr.orgId, l!.id);
+  if (!sent) go("/hr/pulse", `${l!.name}: 팀 펄스를 시작하고 팀원을 ${min}명 이상 넣어야 보낼 수 있습니다.`, true);
+  go("/hr/pulse", `${l!.name}님 ${sent!.no}회차를 팀원 ${sent!.invites.length}명에게 보냈습니다.`);
+}
+
+export async function sendDuePulseAll() {
+  const hr = await requireHR();
+  const n = await sendDuePulses(hr.orgId);
+  go("/hr/pulse", n ? `보낼 차례인 리더 ${n}명의 팀 펄스를 보냈습니다.` : "보낼 차례인 리더가 없습니다.");
 }

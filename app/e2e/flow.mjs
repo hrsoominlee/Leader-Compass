@@ -52,7 +52,10 @@ ok((await p.$$("input[name^='q:']")).length >= 5, "AI 문항 설문 생성(문�
 const raterBoxes = await p.$$("textarea[name^='raters:']");
 for (const [i, tb] of raterBoxes.entries()) await tb.fill([1, 2, 3, 4].map((k) => `m${i}${k}-${id}@example.com`).join(", "));
 await p.click("form:has(textarea[name^='raters:']) button:has-text('저장')"); await p.waitForSelector(".okbox");
-await p.check("input[name=reviewed]"); await p.click("text=배포하기");
+// 저장 뒤 화면이 다시 그려지면서 체크가 풀릴 수 있어, 화면이 멈춘 뒤 체크하고 남아 있는지 확인한다.
+await p.waitForLoadState("networkidle");
+for (let i = 0; i < 5 && !(await p.isChecked("input[name=reviewed]")); i++) { await p.check("input[name=reviewed]"); await p.waitForTimeout(300); }
+await p.click("text=배포하기");
 await p.waitForSelector("text=배포했습니다");
 ok(await p.isVisible("text=배포했습니다"), "설문 배포 " + ((await p.$(".alert")) ? await p.textContent(".alert") : ""));
 await shot(p, "04-survey-live");
@@ -141,6 +144,39 @@ ok(rep.includes("63%") && rep.includes("(5 / 8명)"), "성과 리포트 설문 �
 ok(rep.includes("성공률을 가렸습니다") && !(await p.$("svg[aria-label='주간 성공률 추이']")), "리더 3명 미만: 주간 성공률 가림");
 ok(rep.includes("팀 펄스가 쌓이면 열립니다") && rep.includes("기록함") && !rep.includes(`비공개메모-${id}`), "팀 펄스 자리, 리더별 기록 여부만, 기록 메모 비노출");
 await shot(p, "12-hr-report");
+
+// 팀 펄스: HR이 팀원 3명으로 시작 → 팀원 3명 응답 → 리더 앱 추이, HR에는 응답 수만
+await p.goto(`${BASE}/hr/pulse`);
+const kimPulse = p.locator("form[data-leader='김도윤']");
+ok((await kimPulse.locator("textarea").inputValue()).includes(`m01-${id}@example.com`), "팀 펄스: 최근 설문 팀원 이메일을 채워 둠");
+await kimPulse.locator("textarea").fill([1, 2, 3].map((k) => `pulse${k}-${id}@example.com`).join("\n"));
+await kimPulse.locator("button:has-text('저장하고 시작')").click(); await p.waitForSelector("text=팀 펄스를 시작했습니다");
+ok((await p.textContent(".okbox")).includes("팀원 3명에게"), "팀 펄스 시작, 1회차 3명 발송");
+await p.goto(`${BASE}/hr/outbox`);
+const pulseLinks = (await p.$$eval("tbody tr", (trs) => trs.map((tr) => tr.querySelector(".copy")?.textContent || ""))).filter((l) => l.includes("/p/"));
+ok(pulseLinks.length === 3, `팀 펄스 링크 ${pulseLinks.length}개 발송함에 기록`);
+await lp.goto(`${BASE}/me`);
+ok(await lp.isVisible("text=아직 열린 회차가 없어요"), "응답 전: 리더 앱 팀 펄스 가림");
+for (const [k, link] of pulseLinks.entries()) {
+  await rp.goto(local(link));
+  for (const g of await rp.$$(".likert")) await (await g.$$("label"))[3 + (k % 2)].click(); // 4, 5, 4점
+  await rp.click("text=제출하기"); await rp.waitForSelector("text=응답해 주셔서 감사합니다");
+}
+await rp.goto(local(pulseLinks[0])); ok(await rp.isVisible("text=응답해 주셔서 감사합니다"), "팀원 3명 펄스 응답, 같은 링크 다시 응답 불가");
+await lp.goto(`${BASE}/me`);
+const pulseCard = await lp.textContent("#pulse");
+ok(pulseCard.includes("1회차") && pulseCard.includes("4.3") && !pulseCard.includes("pulse1-"), "리더 앱 팀 펄스 추이(1회차 평균 4.3, 응답자 비노출)");
+await lp.locator("#pulse").scrollIntoViewIfNeeded(); await shot(lp, "13-leader-pulse");
+await p.goto(`${BASE}/hr/pulse`);
+const hrPulse = await p.locator("form[data-leader='김도윤']").textContent();
+ok(hrPulse.includes("응답 3 / 3명") && !hrPulse.includes("4.3"), "HR 팀 펄스: 응답 수만 보이고 점수 비노출");
+await p.locator("form[data-leader='김도윤'] button:has-text('이번 회차 보내기')").click(); await p.waitForSelector("text=2회차를 팀원 3명에게");
+ok(true, "이번 회차 보내기(2회차)");
+await shot(p, "14-hr-pulse");
+await lp.goto(`${BASE}/me`);
+ok((await lp.textContent("#pulse")).includes("가린 회차 1개"), "응답 전 2회차는 리더 앱에서 가림");
+await p.goto(`${BASE}/hr/report`);
+ok((await p.textContent("main")).includes("리더 3명 이상이 시작 무렵과 90일 무렵 회차를 모두 채우면 열립니다"), "성과 리포트 90일 전후 팀 펄스: 리더 3명 미만 가림");
 
 // 다른 회사는 이 데이터를 못 봄
 const op = await (await b.newContext()).newPage();

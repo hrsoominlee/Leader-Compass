@@ -12,6 +12,7 @@ export default async function HRLayout({ children }: { children: React.ReactNode
         <Link href="/hr/leaders">리더</Link>
         <Link href="/hr/import">진단 결과 불러오기</Link>
         <Link href="/hr/surveys">설문</Link>
+        <Link href="/hr/pulse">팀 펄스</Link>
         <Link href="/hr/report">성과 리포트</Link>
         <Link href="/hr/outbox">보낸 메일</Link>
         <Link href="/hr/settings">설정</Link>
