@@ -41,8 +41,18 @@ description: HR SaaS UX/UI 전문 기준. 리더 모바일 앱과 HR 관리자 �
 - 존댓말, 한 문장 한 정보, 버튼은 동사로 끝냄("설문 보내기").
 - 숫자는 단위와 기준을 함께("주간 성공률 4/5일").
 
+## 7. 우수 제품의 정보 구조에서 가져올 것
+
+- 홈은 "할 일 출발점": 오늘·이번 주에 할 일만 위에 두고, 나머지 기능은 한 번 눌러 갈 수 있는 곳에 둡니다(Lattice 홈 개편: 1:1 준비, 피드백, 리뷰를 홈에서 시작).
+- 사람 중심 묶음: 매니저 화면은 "내 팀" 단위로, 팀원별 진행과 추이, 제안 행동을 한곳에(Lattice My Team).
+- 성장 도구 묶음: 리더의 진단, 성장 계획, 기록을 "내 성장" 한곳에 모읍니다(Lattice Performance Toolkit의 묶음 방식).
+- 결과 화면은 비교 기준을 고를 수 있게(회사 전체, 지난 측정, 규준), 최소 인원 미만은 "n/a"로(Culture Amp 결과 화면).
+- 코칭 앱은 대화 입구를 항상 한 번에 닿는 곳(탭)에 두되, 홈의 주인공은 오늘 행동입니다.
+
 ## 출처
 
 - Nielsen, J. 10 Usability Heuristics for User Interface Design. Nielsen Norman Group. https://www.nngroup.com/articles/ten-usability-heuristics/
 - W3C. Web Content Accessibility Guidelines (WCAG) 2.2. https://www.w3.org/TR/WCAG22/
 - 한국형 웹 콘텐츠 접근성 지침 2.2(KWCAG 2.2), 국가표준 KS X OT0003.
+- Lattice. Unveiling Lattice's Elevated Design. https://lattice.com/blog/unveiling-lattices-elevated-design
+- Culture Amp. Guide to understanding survey results. https://support.cultureamp.com/en/articles/7048601-guide-to-understanding-survey-results
