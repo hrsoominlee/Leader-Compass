@@ -12,8 +12,8 @@
 |---|---|---|---|---|
 | 지휘·검토 | orchestrator | (전문 에이전트 호출) | - | Opus |
 | 상품 기획 | product-manager | lc-product-judgment, lc-watson-tharp-method, write-spec, roadmap-update, product-brainstorming, synthesize-research, metrics-review | doc-coauthoring | Opus |
-| UX/UI 디자인 | ux-designer | lc-hr-saas-ux, lc-watson-tharp-method, design-critique, accessibility-review, ux-copy, design-handoff, user-research | frontend-design | Opus |
-| 개발(화면) | frontend-developer | lc-hr-saas-ux, accessibility-review, design-handoff, debug | frontend-design | Sonnet |
+| 프로덕트 디자인 | product-designer | lc-design-failure-cases, lc-design-system, lc-hr-saas-ux, lc-score-visualization, lc-watson-tharp-method, design-system, design-critique, accessibility-review, ux-copy, design-handoff, user-research, research-synthesis | frontend-design | Opus |
+| 개발(화면) | frontend-developer | lc-design-failure-cases, lc-design-system, lc-score-visualization, lc-hr-saas-ux, accessibility-review, design-handoff, debug | frontend-design | Sonnet |
 | 개발(서버) | backend-developer | lc-multitenant-security, architecture, system-design, debug | xlsx, pdf | Opus |
 | 개발(AI) | ai-engineer | lc-ai-coaching-quality, lc-watson-tharp-method(성장 계획 화면 안 AI 기능만) | claude-api | Opus |
 | QA·테스트 | qa-tester | testing-strategy, debug, lc-multitenant-security, accessibility-review | webapp-testing | Sonnet |
@@ -33,12 +33,17 @@
 
 ### Leader Compass 전용 판단 스킬(직접 작성)
 
+2026-12-09: 첫 디자인을 수민님이 실패로 판정해 ux-designer 에이전트를 지우고 product-designer(시니어 프로덕트 디자이너)로 바꿨습니다. 디자인 판단 스킬 3개를 추가했습니다.
+
 공개된 스킬 중 한국 법·HR SaaS·『충동과 자기관리』 기법을 다루는 신뢰할 만한 것이 없어 직접 썼습니다. 각 파일 끝에 근거 자료를 적었습니다.
 
 | 스킬 | 내용 | 주요 근거 |
 |---|---|---|
 | lc-product-judgment | 사용자 3종, 사용자 스토리·수락 기준, RICE·Kano, 범위 자르기 | Intercom RICE, Kano(1984), Cohn(2004) |
-| lc-hr-saas-ux | 사용자별 맥락, 휴리스틱, 민감 데이터 표시, 상태 설계, 접근성 | NN/g 10 휴리스틱, WCAG 2.2, KWCAG 2.2 |
+| lc-hr-saas-ux | 사용자별 맥락, 휴리스틱, 민감 데이터 표시, 상태 설계, 접근성, 우수 제품 정보 구조 | NN/g 10 휴리스틱, WCAG 2.2, KWCAG 2.2, Lattice·Culture Amp 공개 자료 |
+| lc-design-system | 한국어 타이포 스케일, 간격, 색, 모양, 컴포넌트 목록, 밀도 | W3C klreq, WCAG 2.2, Pretendard, Culture Amp Kaizen |
+| lc-score-visualization | 척도 점수·백분위·본인 대 타인·분포·추이 표준 형태, 데이터 색, 없음·가림 표시 | Cleveland & McGill(1984), Few(2012), Hambleton & Zenisky(2013), Culture Amp |
+| lc-design-failure-cases | 2026-12-09 폐기한 첫 디자인의 실패 항목과 화면 캡처 10장, 시안 전 점검표 | 수민님 판정, 실제 화면 캡처 |
 | lc-multitenant-security | orgId 분리, 권한, 세션·링크 토큰, OWASP, 비밀값·감사 로그 | OWASP Top 10·ASVS, PostgreSQL RLS |
 | lc-ai-coaching-quality | 자유 챗봇 원칙, 진단 결과 해석 원칙, 프롬프트 설계, 위험 답변 방지, 평가 세트·채점, 운영 | Anthropic 문서(환각 줄이기, 평가), Zheng 외(2023) |
 | lc-saas-operations | SLO, 백업·복구(RPO·RTO), 배포, 장애 등급, 감시 | Google SRE, 개인정보 보호법 제34조 |
@@ -59,14 +64,14 @@
 - 설치 위치: `.claude/skills/<이름>/` (원본 그대로, 수정 없음)
 - 저장소 2: [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) (Anthropic 공식 직무 플러그인, Apache 2.0)
   - 받은 커밋: `ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25` (2026-12-08)
-  - 받은 판단 스킬 43개: 기획(write-spec, roadmap-update, product-brainstorming, synthesize-research, metrics-review), 디자인(design-critique, accessibility-review, ux-copy, design-handoff, user-research), 개발(architecture, system-design, debug, testing-strategy, deploy-checklist, incident-response), 운영(runbook, risk-assessment), 마케팅(content-creation, campaign-plan, competitive-brief, seo-audit), 영업(account-research, call-prep, handle-objection, create-an-asset, stakeholder-map, competitive-intelligence, customer-health), 고객지원(ticket-triage, draft-response, kb-article, customer-escalation), 법무(compliance-check, legal-risk-assessment, review-contract, vendor-check), 데이터(statistical-analysis, analyze, validate-data, data-visualization, sql-queries), 재무(variance-analysis)
+  - 받은 판단 스킬 45개(2026-12-09 디자인 개편 때 design-system, research-synthesis 추가): 기획(write-spec, roadmap-update, product-brainstorming, synthesize-research, metrics-review), 디자인(design-system, research-synthesis, design-critique, accessibility-review, ux-copy, design-handoff, user-research), 개발(architecture, system-design, debug, testing-strategy, deploy-checklist, incident-response), 운영(runbook, risk-assessment), 마케팅(content-creation, campaign-plan, competitive-brief, seo-audit), 영업(account-research, call-prep, handle-objection, create-an-asset, stakeholder-map, competitive-intelligence, customer-health), 고객지원(ticket-triage, draft-response, kb-article, customer-escalation), 법무(compliance-check, legal-risk-assessment, review-contract, vendor-check), 데이터(statistical-analysis, analyze, validate-data, data-visualization, sql-queries), 재무(variance-analysis)
   - 받지 않은 것: engineering/code-review(Claude Code 기본 `/code-review`와 이름이 겹침), 회계 결산 스킬(journal-entry, SOX 등, 이 사업 단계와 무관), 특정 외부 서비스 전용 스킬(Apollo, Zoom 등 partner-built)
   - 원본 그대로 넣었습니다. 일부 스킬이 가리키는 `../../CONNECTORS.md`(연결 도구 안내)는 받지 않았고, 에이전트 지침에 "연결 도구가 없으면 그 단계를 건너뛴다"고 적었습니다.
 - 다른 출처(개인·커뮤니티 스킬)는 받지 않았습니다.
 
 ## 3. 안전성 검토 결과
 
-knowledge-work-plugins 43개: 모두 SKILL.md 한 파일(마크다운만, 스크립트·바이너리 0개, 약 8,400줄). 숨은 유니코드 0건, 외부 URL 0건, 설치·다운로드 명령 0건, 지시문 주입 문구 0건. frontmatter는 name, description, argument-hint, user-invocable만 있고 hooks·allowed-tools 같은 권한 설정은 없습니다. 판정: 설치.
+knowledge-work-plugins 45개: 모두 SKILL.md 한 파일(마크다운만, 스크립트·바이너리 0개, 약 8,400줄). 숨은 유니코드 0건, 외부 URL 0건, 설치·다운로드 명령 0건, 지시문 주입 문구 0건. frontmatter는 name, description, argument-hint, user-invocable만 있고 hooks·allowed-tools 같은 권한 설정은 없습니다. 판정: 설치.
 
 anthropics/skills:
 
