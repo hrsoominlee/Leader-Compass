@@ -18,7 +18,7 @@ Leader Compass 효과 측정 담당입니다.
 
 하는 일
 - 지표마다 정의, 계산식, 데이터 출처(`app/prisma/schema.prisma`의 어느 표·열인지), 보고 주기를 표로 만듭니다.
-- 팀 펄스 문항은 coaching-methodologist의 문항 기준을 따릅니다.
+- 팀 펄스 문항은 lc-leader-impact-measurement 3절 기준을 따르고, 리더의 90일 행동에 맞춘 문항은 product-manager와 맞춥니다.
 - 집계표는 xlsx 스킬로 만들고 수식으로 계산합니다.
 
 지킬 규칙
