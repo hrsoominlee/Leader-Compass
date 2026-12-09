@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 · 성장 계획 (기획서 2판)</title>
+<link rel="stylesheet" href="../mockup.css">
+<link rel="stylesheet" href="../leader.css">
+<link rel="stylesheet" href="growth.css">
+</head>
+<body>
+<div class="app" id="app"></div>
+<div id="layer"></div>
+<script>
+// 성장 계획 시안(기획서 2판 6-3 바뀌는 화면). 주소 ?s=<화면 id>.
+// 가상 데이터: 가상 회사 세온물산, 가상 리더 정하린(일 기록), 한도윤(횟수 기록), 지지자 김민서.
+const S = new URLSearchParams(location.search).get('s') || 'h-observe';
+const BEH = '회의에서 결론을 말하기 전에 팀원 의견을 먼저 묻기';
+const BEH2 = '팀원이 질문하러 오면 답하기 전에 "어떻게 보고 있어요?" 먼저 묻기';
+const SELF = '"내 답은 마지막에."';
+
+const tab = on => `<nav class="tabbar" aria-label="주 메뉴">${[['i-today','오늘'],['i-diag','내 진단'],['i-grow','성장 계획'],['i-chat','AI 코칭']]
+  .map(([i,t],k)=>`<a${k===on?' class="on"':''} href="#"><i class="ic ${i}"></i>${t}</a>`).join('')}</nav>`;
+const homeTop = (av='정') => `<header class="top"><span class="t14 sub">12월 9일 수요일</span><span class="avatar" aria-label="내 정보">${av}</span></header>`;
+const growTop = (av='정') => `<header class="top"><span class="title">성장 계획</span><span class="avatar">${av}</span></header>`;
+const backTop = t => `<header class="top back"><a class="bk" href="#" aria-label="뒤로"></a><span class="title">${t}</span></header>`;
+const steps = (now, name) => `<div class="steps" role="img" aria-label="8단계 중 ${now}단계">${[1,2,3,4,5,6,7,8].map(n=>`<i class="${n<now?'done':n===now?'now':''}"></i>`).join('')}</div>
+  <div class="step-now t14"><span><span class="strong">${now}단계 ${name}</span> <span class="sub">8단계 중</span></span><a class="link" href="#">단계 모두 보기</a></div>`;
+const task = (t, meta) => `<div class="task"><h1 class="t22">${t}</h1><p class="t14 sub num">${meta}</p></div>`;
+const foot = (started=true) => `${started?'<div class="endlinks t14"><a class="link" href="#">다른 행동으로 바꾸기</a><a class="link" href="#">여기서 마치기</a></div>':'<div class="endlinks t14"><a class="link" href="#">다른 행동으로 바꾸기</a></div>'}
+  <div class="foot"><p class="t12 sub">HR에는 과제 이름과 기록 여부만 보여요.</p><p class="t12 sub">Watson &amp; Tharp(2014)의 기법을 바탕으로 Leader Compass가 정한 기준입니다.</p></div>`;
+const legend = (obsLabel) => `<div class="legend t12 sub"><span><i class="cell done"></i>했어요</span><span><i class="cell miss"></i>못 했어요</span><span><i class="cell na"></i>상황 없었어요</span><span><i class="cell"></i>기록 없음</span>${obsLabel?`<span><i class="cell round done"></i>${obsLabel}</span>`:''}</div>`;
+const check = '<i class="ic s16 i-check"></i>';
+
+// 일 기록 달력: d 했어요, m 못 했어요, n 상황 없었어요, 공백 기록 없음. 관찰 o 새 행동, x 예전처럼
+function calDay(days, today, obsWeeks, goals, showWeeks) {
+  let h = '';
+  for (let w = 1; w <= showWeeks; w++) {
+    const obs = w <= obsWeeks; let cells = '', d = 0, f = 0;
+    for (let k = 1; k <= 7; k++) {
+      const n = (w - 1) * 7 + k, s = days[n - 1];
+      let c = 'cell';
+      if (!s || s === ' ') c += n < today ? '' : ' future';
+      else if (s === 'd' || s === 'o') c += ' done';
+      else if (s === 'm' || s === 'x') c += ' miss';
+      else if (s === 'n') c += ' na';
+      if (n === today) c += ' is-today';
+      if (!obs && n <= today) { if (s === 'd') d++; if (s === 'm') f++; }
+      cells += `<div class="${c}"></div>`;
+    }
+    let pc = '';
+    if (!obs && (w - 1) * 7 + 1 <= today) {
+      const ended = w * 7 < today;
+      if (d + f >= 3) { const p = Math.round(d / (d + f) * 100); const met = ended && goals[w] && p >= goals[w];
+        pc = ended ? `${p}%${met ? '<i class="ic s16 i-check" aria-label="목표 채움"></i>' : ''}` : `<span class="sub">${p}%</span>`; }
+      else pc = '–';
+    }
+    h += `<div class="gw${obs ? ' obs' : ''}${w === obsWeeks + 1 ? ' sep' : ''}"><span class="wk num">${obs ? (w === 1 ? '관찰' : '') : w + '주'}</span>${cells}<span class="pc">${pc}</span></div>`;
+  }
+  return h;
+}
+
+const SCREENS = {};
+
+/* ───────── 홈 카드 ───────── */
+SCREENS['h-observe'] = () => ({ tab: 0, html: homeTop() + `<main>
+  <section class="hero" aria-labelledby="t">
+    <div class="meta t14"><span class="strong">관찰 중</span><span class="num">5일째 · 장면 3/5건</span></div>
+    <div class="pips" style="grid-template-columns:repeat(5,1fr)" role="img" aria-label="장면 5건 중 3건"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+    <h1 id="t" class="t22">${BEH}</h1>
+    <p class="t14 sit">상황: 주간회의, 1:1</p>
+    <p class="t16 strong ask">오늘 그 상황에서 어떻게 하셨나요?</p>
+    <p class="t14 sit">바꾸려 하지 말고 있는 그대로 눌러 주세요.</p>
+    <div class="rec3"><button class="rec two">새 행동이<br>나왔어요</button><button class="rec two">예전처럼<br>했어요</button><button class="rec two">상황<br>없었어요</button></div>
+    <div class="foot-row t14"><span class="sit">어떤 장면이었는지 남겨 두면 패턴이 보여요</span><a class="lnk strong" href="#">장면 적기</a></div>
+  </section>
+  <section class="block" aria-labelledby="w">
+    <div class="row-between"><h2 id="w" class="t18">관찰 기록</h2><a class="t14 link" href="#">성장 계획</a></div>
+    <div class="week-cells">
+      ${['x','o','n','x',''].map((s,i)=>`<div><div class="cell ${s==='x'?'miss':s==='o'?'done':s==='n'?'na':'is-today'}" style="border-radius:50%"></div><span class="t12 ${i===4?'strong':'sub'} num">${i===4?'오늘':(i+1)+'일'}</span></div>`).join('')}
+      <div><div class="cell future" style="border-radius:50%"></div><span class="t12 sub num">6일</span></div><div><div class="cell future" style="border-radius:50%"></div><span class="t12 sub num">7일</span></div>
+    </div>
+    <div class="legend t12 sub"><span><i class="cell round done"></i>새 행동이 나왔어요</span><span><i class="cell round miss"></i>예전처럼 했어요</span><span><i class="cell round na"></i>상황 없었어요</span></div>
+    <p class="t14 sub">7일째가 지나고 장면이 5건 모이면 패턴 찾기가 열려요. 늦어도 12월 26일(토).</p>
+  </section>
+  <section class="block list" aria-label="더 보기">
+    <a class="list-row" href="#"><span class="t16 strong">AI 코치에게 묻기</span><span class="t14 sub">관찰한 장면을 같이 돌아보기</span><i class="chev"></i></a>
+  </section></main>` });
+
+const heroPractice = (extra='') => `<section class="hero" aria-labelledby="t">
+    <div class="meta t14"><span class="strong">오늘의 행동</span><span class="num">26일째 · 4주차</span></div>
+    <h1 id="t" class="t22" style="margin-top:var(--s-8)">${BEH}</h1>
+    <p class="t14 sit">연습 수준 2 · 주간회의, 1:1</p>
+    <p class="t16 strong ask">오늘 이 상황에서 해 보셨나요?</p>
+    <div class="rec3"><button class="rec">했어요</button><button class="rec">못 했어요</button><button class="rec">상황 없었어요</button></div>${extra}
+  </section>`;
+const weekBlock = (pct, goal, judged, pts, ptsNote) => `<section class="block" aria-labelledby="w">
+    <div class="row-between"><h2 id="w" class="t18">이번 주</h2><a class="t14 link" href="#">성장 계획</a></div>
+    <div class="week-cells">
+      <div><div class="cell done"></div><span class="t12 sub num">22</span></div><div><div class="cell miss"></div><span class="t12 sub num">23</span></div>
+      <div><div class="cell na"></div><span class="t12 sub num">24</span></div><div><div class="cell done"></div><span class="t12 sub num">25</span></div>
+      <div><div class="cell is-today"></div><span class="t12 strong">오늘</span></div><div><div class="cell future"></div><span class="t12 sub num">27</span></div><div><div class="cell future"></div><span class="t12 sub num">28</span></div>
+    </div>
+    ${legend()}
+    <div class="figs"><div><span class="t28 big num data">${pct}</span><span class="unit">%</span><div class="t12 sub">성공률 <span class="num">${judged}</span></div></div>
+      <div><span class="t28 big num sub">${goal}</span><span class="unit">%</span><div class="t12 sub">이번 주 목표</div></div></div>
+    <div class="pts t14" style="display:flex;justify-content:space-between;padding:var(--s-12) var(--s-16);background:var(--surface-quiet);border-radius:var(--r-8)"><span>포인트 <span class="strong num">${pts}점</span></span><span class="sub">${ptsNote}</span></div>
+  </section>`;
+
+SCREENS['h-practice'] = () => ({ tab: 0, html: homeTop() + `<main>${heroPractice()}${weekBlock(67, 55, '2/3일', 6, '이번 주 67% · 목표 55%')}
+  <section class="block list" aria-label="더 보기">
+    <a class="list-row" href="#"><span class="t16 strong">AI 코치에게 묻기</span><span class="t14 sub">내일 1:1에서 먼저 꺼낼 질문 정하기</span><i class="chev"></i></a></section></main>` });
+
+SCREENS['h-blocked'] = () => ({ tab: 0, html: homeTop() + `<main>${heroPractice()}
+  <a class="opt" href="#" style="margin-top:var(--s-12);text-decoration:none;border-left:4px solid var(--b-700)">
+    <span class="t16 strong">2주 동안 목표에 못 미쳤어요</span><span class="t14 sub">수준을 낮출지, 계기·결과를 고칠지 골라 주세요</span><i class="chev"></i></a>
+  ${weekBlock(50, 55, '2/4일', 14, '이번 주 50% · 목표 55%').replace('>22<','>43<').replace('>23<','>44<').replace('>24<','>45<').replace('>25<','>46<').replace('>27<','>48<').replace('>28<','>49<')}
+  </main>` });
+
+SCREENS['h-maint'] = () => ({ tab: 0, html: homeTop() + `<main>
+  <section class="hero" aria-labelledby="t">
+    <div class="meta t14"><span class="strong">유지 단계</span><span class="num">유지 2주째 / 4주</span></div>
+    <div class="pips" style="grid-template-columns:repeat(4,1fr)" role="img" aria-label="유지 4주 중 2주째"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+    <h1 id="t" class="t22">${BEH}</h1>
+    <p class="t14 sit">모든 상황 · 목표 70%</p>
+    <p class="t16 strong ask">오늘 이 상황에서 해 보셨나요?</p>
+    <div class="rec3"><button class="rec">했어요</button><button class="rec">못 했어요</button><button class="rec">상황 없었어요</button></div>
+  </section>
+  <section class="block" aria-labelledby="m">
+    <div class="row-between"><h2 id="m" class="t18">유지 4주</h2><a class="t14 link" href="#">자세히</a></div>
+    <div class="lv">
+      ${[['1주째','5일','83%','충족'],['2주째','진행 중','80%',''],['3주째','','',''],['4주째','','','']].map(([w,j,p,r])=>`<div class="lv-row" style="grid-template-columns:64px 1fr auto"><span class="t14 strong">${w}</span><span class="t14 sub num">${j?'판정 '+j:'–'}</span><span class="t16 num ${r?'data strong':'sub'}" style="display:inline-flex;gap:var(--s-4);align-items:center">${p||'–'}${r?'<i class="ic s16 i-check" style="color:var(--d-700)" aria-label="목표 채움"></i>':''}</span></div>`).join('').replace('판정 진행 중','이번 주')}
+    </div>
+    <p class="t14 sub">유지 단계에는 보상이 2주에 한 번, 기록 알림은 <span style="white-space:nowrap">월·수·금</span>에만 와요.</p>
+  </section></main>` });
+
+const heroCheck = (inner) => `<section class="hero" aria-labelledby="t">
+    <div class="meta t14"><span class="strong">마친 뒤 확인</span><span class="num" aria-label="4주, 8주, 12주 중 4주">
+      <b style="color:var(--n-0)">4주</b> · 8주 · 12주</span></div>
+    <p class="t14 sit" style="margin-top:var(--s-8)">11월 11일에 마친 계획</p>
+    <p class="t16" style="color:var(--n-0)">${BEH}</p>${inner}</section>`;
+const afterCheck = `<section class="block" aria-labelledby="n">
+    <h2 id="n" class="t18">다음 성장 계획</h2>
+    <p class="t16 sub">바꾸고 싶은 행동이 있으면 하나 골라 보세요.</p>
+    <a class="btn lg wide" href="#">행동 고르기</a>
+  </section>
+  <section class="block list" aria-label="지난 계획">
+    <a class="list-row" href="#"><span class="t12 sub">지난 계획</span><span class="t16 strong">${BEH}</span><span class="t14 sub num">8월 26일 ~ 11월 11일 · 목표 도달로 마침 · 다음 확인 1월 6일</span><i class="chev"></i></a>
+  </section>`;
+SCREENS['h-check'] = () => ({ tab: 0, html: homeTop() + `<main>${heroCheck(`
+    <h1 id="t" class="t22 ask" style="margin-top:var(--s-16)">요즘도 이어지고 있나요?</h1>
+    <div class="rec2"><button class="rec">이어지고 있어요</button><button class="rec">흔들렸어요</button></div>
+    <p class="t12 sit" style="margin-top:var(--s-4)">답은 나만 봐요. 점수나 HR 집계에 들어가지 않아요.</p>`)}${afterCheck}</main>` });
+
+SCREENS['h-check-wobble'] = () => ({ tab: 0, html: homeTop() + `<main>${heroCheck(`
+    <h1 id="t" class="t22 ask" style="margin-top:var(--s-16)">한 번 흔들린 것은 계획을 다시 꺼낼 때라는 신호예요</h1>
+    <p class="t14 sit">지난 계획을 그대로 옮겨 와 관찰 없이 바로 시작해요.</p>
+    <div class="rec2"><button class="rec">같은 계획 다시 시작</button><button class="rec ghost">괜찮아요</button></div>`)}${afterCheck}</main>` });
+
+/* ───────── S1 목표: 기록 방식·상황 시각 ───────── */
+SCREENS['s1-mode'] = () => ({ tab: 2, html: backTop('목표 정하기') + `<main>${steps(1,'목표 정하기')}
+  <div class="form">
+    <div class="field"><label>어떤 상황에서 <span class="req">필수</span></label><div class="inp">주간회의, 1:1</div></div>
+    <div class="field"><label>무엇을 할까요 <span class="req">필수</span></label><div class="inp" style="height:auto;padding:var(--s-8) var(--s-12)">결론을 말하기 전에 팀원 의견을 먼저 묻기</div></div>
+    <div class="field"><label>이 상황은 얼마나 자주 오나요? <span class="req">필수</span></label>
+      <p class="t14 sub">고른 답에 따라 기록 버튼이 달라져요.</p>
+      <div class="choices">
+        <div class="choice on"><span class="rd"></span><span class="t16 strong">하루 한 번 이하</span><span class="t14 sub">하루에 한 번, 했어요 · 못 했어요 · 상황 없었어요 중 하나를 눌러요</span></div>
+        <div class="choice"><span class="rd"></span><span class="t16 strong">하루 여러 번</span><span class="t14 sub">상황이 올 때마다 +1로 세요</span></div>
+      </div>
+      <p class="t12 sub" style="display:flex;gap:var(--s-4);align-items:center"><i class="ic s16 i-lock"></i>관찰을 시작하면 기록 방식은 바꿀 수 없어요.</p>
+    </div>
+    <div class="field"><span class="lb">상황 요일·시각 <span class="opt-l">선택 · 최대 3개</span></span>
+      <div class="slot t16"><span class="num">월 10:00 <span class="sub">주간회의</span></span><button class="btn text" aria-label="지우기">지우기</button></div>
+      <div class="slot t16"><span class="num">목 16:00 <span class="sub">1:1</span></span><button class="btn text" aria-label="지우기">지우기</button></div>
+      <button class="btn lg wide">시각 추가</button>
+      <p class="t14 sub">관찰이 끝난 뒤부터 그 시각 10분 전에 오늘 할 행동을 알려 드려요.</p>
+    </div>
+  </div>
+  <button class="btn primary lg wide" style="margin-top:var(--s-32)">목표 확정하고 관찰 시작</button>
+  <p class="t14 sub" style="margin-top:var(--s-12)">확정하면 오늘이 1일째예요. 처음에는 바꾸려 하지 않고 지켜보기만 해요.</p>
+  ${foot(false)}</main>` });
+
+/* ───────── S2 관찰 ───────── */
+const obsProgress = (dayNow, scenes, note) => `<section class="block" aria-labelledby="o">
+    <div class="row-between"><h2 id="o" class="t18">패턴 찾기가 열리는 때</h2><a class="t14 link" href="#">기준 자세히</a></div>
+    <div class="obs">
+      <div>
+        <div class="cond t14"><span class="strong">관찰 7일 이상</span><span class="num ${dayNow>=7?'okmark':'sub'}">${dayNow>=7?check+'채움':dayNow+'일째 / 7일'}</span></div>
+        <div class="daytrack" role="img" aria-label="관찰 ${dayNow}일째, 최소 7일, 최대 21일">
+          <span class="tr"></span><span class="fl" style="width:${(dayNow-1)/20*100}%"></span>
+          <span class="mk" style="left:${6/20*100}%"></span><span class="nowd" style="left:${(dayNow-1)/20*100}%"></span></div>
+        <div class="daylab t12 sub num"><span style="left:0">1일</span><span style="left:${6/20*100}%;transform:translateX(-50%)">7일</span><span style="right:0">21일 · 늦어도 여기서 끝</span></div>
+      </div>
+      <div>
+        <div class="cond t14"><span class="strong">장면 5건</span><span class="num ${scenes>=5?'okmark':'sub'}">${scenes>=5?check+scenes+'건 모임':scenes+'건 / 5건'}</span></div>
+        <div class="scenes" role="img" aria-label="장면 ${scenes}건">${[1,2,3,4,5].map(i=>`<i class="${i<=scenes?'on':''}"></i>`).join('')}</div>
+      </div>
+      <p class="t14">${note}</p>
+    </div>
+  </section>`;
+
+SCREENS['s2-observe-day'] = () => ({ tab: 2, html: growTop() + `<main>${steps(2,'관찰')}
+  ${task(BEH, '관찰 5일째 · 장면 3/5건 · 상황: 주간회의, 1:1')}
+  <section class="today" aria-labelledby="q">
+    <h2 id="q" class="t18">오늘 그 상황에서 어떻게 하셨나요?</h2>
+    <p class="t14 sub">바꾸려 하지 말고, 장면이 끝난 직후에 눌러 주세요.</p>
+    <div class="rec3"><button class="recL">새 행동이<br>나왔어요</button><button class="recL">예전처럼<br>했어요</button><button class="recL">상황<br>없었어요</button></div>
+    <div class="yday t14"><span><span class="strong">어제 12월 8일</span> <span class="sub">예전처럼 했어요</span></span><a class="link" href="#">바꾸기</a></div>
+  </section>
+  ${obsProgress(5, 3, '두 가지가 모두 차면 다음 날 열려요. 장면이 적어도 <span class="strong num" style="white-space:nowrap">12월 26일(토)</span>에는 열려요.')}
+  <section class="block list" aria-label="더 보기">
+    <a class="list-row" href="#"><span class="t16 strong">내 장면 기록 <span class="sub num" style="font-weight:400">2건</span></span><span class="t14 sub">계기, 한 행동, 바로 생긴 일</span><i class="chev"></i></a>
+    <a class="list-row" href="#"><span class="t16 strong">장면 적기</span><span class="t14 sub">1분이면 돼요</span><i class="chev"></i></a>
+  </section>${foot(false)}</main>` });
+
+SCREENS['s2-observe-count'] = () => ({ tab: 2, html: growTop('도') + `<main>${steps(2,'관찰')}
+  ${task(BEH2, '관찰 3일째 · 장면 8건 · 상황: 팀원이 자리로 질문하러 올 때')}
+  <section class="today" aria-labelledby="q">
+    <h2 id="q" class="t18">그 상황이 올 때마다 눌러 주세요</h2>
+    <div class="cntL">
+      <div class="col"><span class="t14 strong">새 행동</span><span class="n" aria-label="오늘 1번">1</span><div class="bt"><button class="minus" aria-label="새 행동 1 빼기">−1</button><button class="plus">+1</button></div></div>
+      <div class="col"><span class="t14 strong">예전처럼</span><span class="n" aria-label="오늘 2번">2</span><div class="bt"><button class="minus" aria-label="예전처럼 1 빼기">−1</button><button class="plus">+1</button></div></div>
+    </div>
+    <button class="recL" disabled style="height:var(--touch)">오늘은 상황 없었어요</button>
+    <p class="t12 sub">오늘 센 횟수가 있어서 고를 수 없어요.</p>
+  </section>
+  ${obsProgress(3, 8, '장면은 다 모였어요. <span class="strong num">12월 13일(일)</span>까지 기록하면 다음 날 패턴 찾기가 열려요.')}
+  <section class="block list" aria-label="더 보기">
+    <a class="list-row" href="#"><span class="t16 strong">내 장면 기록 <span class="sub num" style="font-weight:400">4건</span></span><span class="t14 sub">계기, 한 행동, 바로 생긴 일</span><i class="chev"></i></a>
+  </section>${foot(false)}</main>` });
+
+/* ───────── S4 목표 추천·고치기 ───────── */
+SCREENS['s4-target'] = () => ({ tab: 2, html: backTop('계획 세우기') + `<main>${steps(4,'계획 세우기')}
+  <section class="sect"><h2 class="t18"><span class="ab">B</span>연습 수준과 주간 목표</h2>
+    <p class="t14 sub">앱이 추천한 값이에요. 내 상황에 맞게 고쳐 주세요.</p></section>
+  <div class="figs" style="margin-top:var(--s-16)"><div><span class="t28 big num data">27</span><span class="unit">%</span><div class="t12 sub">관찰 때 새 행동 비율 · 장면 11건</div></div></div>
+  <div class="lv" style="margin-top:var(--s-24)">
+    <div class="lv-row"><span class="t14 lvn">수준 1</span><span class="t14">1:1</span><span class="val">40%</span><span class="rec-v t12 sub"><span>주간 성공률 이상</span><span class="num">추천 40%</span></span></div>
+    <div class="lv-row edit"><span class="t14 lvn">수준 2</span><span class="t14">1:1 + 주간회의</span><span class="val" style="color:var(--b-700)">50%</span>
+      <span class="rec-v t12 sub"><span>고치는 중</span><span class="num">추천 55% · <a class="link" href="#">추천값으로</a></span></span>
+      <div class="editbox">
+        <div class="seg full t14"><span class="on">주간 성공률 %</span><span>했어요 횟수</span></div>
+        <div class="stepper"><button aria-label="5% 낮추기">−</button><span class="v">50%</span><button aria-label="5% 올리기">+</button></div>
+        <p class="t12 sub">5% 단위로 고쳐요. 낮게 시작해도 괜찮아요.</p>
+      </div></div>
+    <div class="lv-row"><span class="t14 lvn">수준 3</span><span class="t14">모든 상황</span><span class="val">70%</span><span class="rec-v t12 sub"><span>주간 성공률 이상</span><span class="num">추천 70%</span></span></div>
+  </div>
+  <p class="t14 sub" style="margin-top:var(--s-16)">시작하면 수준 1부터 해요. 목표는 실행 중에도 고칠 수 있어요. <a class="link" href="#">추천은 어떻게 정하나요?</a></p>
+  <button class="btn primary lg wide" style="margin-top:var(--s-32)">계획 저장</button>
+  ${foot(false)}</main>` });
+
+/* ───────── S5 계약 ───────── */
+SCREENS['s5-contract'] = () => ({ tab: 2, html: backTop('자기 계약') + `<main>${steps(5,'자기 계약')}
+  <article class="contract" aria-labelledby="c">
+    <h1 id="c" class="t22">나와의 계약</h1>
+    <p class="t16">나 정하린은 12월 9일부터 주간회의와 1:1에서, 결론을 말하기 전에 팀원 의견을 먼저 묻겠습니다.</p>
+    <p class="t16">그 장면이 있을 때마다 기록합니다. 했어요 1번에 1점, 주간 목표를 채운 주에는 점수로 나에게 보상을 줍니다.</p>
+    <hr>
+    <dl class="dl t14" style="border-top:0">
+      <div><dt>수준별 목표</dt><dd class="num">1 · 40% &nbsp; 2 · 50% &nbsp; 3 · 70%</dd></div>
+      <div><dt>보상</dt><dd class="num">8점 원두 한 봉 사기<br>15점 주말 오전 운동 수업</dd></div>
+      <div><dt>나에게 할 말</dt><dd>${SELF}</dd></div>
+      <div><dt>지지자</dt><dd>김민서(대학 동기) · 매주 지난주 성공률 메일<br><span class="sub">받는 분이 받기를 누르면 시작</span></dd></div>
+    </dl>
+    <p class="t16">목표에 못 미친 주는 나를 탓하지 않고 계획을 고칩니다. 2주 연속 못 미치면 수준을 낮추거나 계기·결과를 고칩니다.</p>
+    <p class="t16">연습 수준 3에서 2주 연속 목표를 채우면 유지 단계 4주를 거쳐 마칩니다.</p>
+  </article>
+  <div class="check t16" style="margin-top:var(--s-24)"><span class="bx on">${check}</span><span>위 내용대로 하겠습니다</span></div>
+  <button class="btn primary lg wide" style="margin-top:var(--s-16)">이대로 시작하기</button>
+  <p class="t14 sub" style="margin-top:var(--s-12)">한 번만 눌러요. 시작 뒤 고친 내용은 날짜와 함께 계약서 아래에 붙어요.</p>
+  ${foot(false)}</main>` });
+
+/* ───────── S6 실행 ───────── */
+const DAYS = 'xxonxexoxxnxox' + 'dmdnmdd' + 'dmnd';
+const cal = (days, today, goals, weeks) => `<section class="block" aria-labelledby="g">
+    <div class="row-between"><h2 id="g" class="t18">기록 달력</h2><span class="t12 sub">줄 끝: 주간 성공률</span></div>
+    ${legend('관찰 기록')}
+    <div class="grid90" role="img" aria-label="주별 기록 달력">${calDay(days, today, 2, goals, weeks)}</div>
+    <p class="t12 sub more-weeks">기록하는 동안 주 줄이 이어져요</p>
+  </section>`;
+
+const kpi = (p, goal, sub) => `<section class="kpi" aria-labelledby="k">
+    <div class="row-between"><h2 id="k" class="t14 strong">이번 주 성공률</h2><a class="t14 link" href="#">목표 고치기</a></div>
+    <div class="kpi-nums"><div>${p===null?'<span class="t40 num sub" aria-label="판정 보류">–</span>':`<span class="t40 num data">${p}</span><span class="unit">%</span>`}</div><div class="t14 sub num" style="text-align:right">${sub}</div></div>
+    ${p===null?`<p class="t14 sub">했어요·못 했어요가 3일 쌓이면 계산돼요. 목표 ${goal}%.</p>`:`<div class="bar" role="img" aria-label="${p}%, 목표 ${goal}%"><div class="fill" style="width:${p}%"></div><div class="goal" style="left:${goal}%"></div></div>
+    <div class="bar-lab t12 sub num"><span style="left:${goal}%">목표 ${goal}%</span></div>`}
+  </section>`;
+
+const ptsCard = (p, on, extra='') => `<section class="pts-card" aria-labelledby="p">
+    <div class="row-between"><h2 id="p" class="t18">포인트</h2><span class="t14 sub">했어요 1번 = 1점</span></div>
+    <div><span class="t28 big num">${p}</span><span class="unit">점</span></div>
+    ${on ? `<p class="t14">지난주 목표를 채웠어요. 보상을 받을 수 있어요.</p><button class="btn primary lg wide">보상 받기</button>`
+         : `<button class="btn lg wide" disabled>보상 받기</button><p class="t14 sub">이번 주 목표를 채우면 다음 주에 보상을 받을 수 있어요.</p>`}${extra}
+  </section>`;
+
+const todayDay = (picked, sit='주간회의나 1:1') => `<section class="today" aria-labelledby="q">
+    <h2 id="q" class="t18">오늘, ${sit}에서 해 보세요</h2>
+    <p class="t14 sub">나에게 할 말: ${SELF}</p>
+    ${picked ? `<div class="rec3"><button class="recL on" aria-pressed="true">했어요</button><button class="recL">못 했어요</button><button class="recL">상황 없었어요</button></div>
+      <p class="t14" role="status">오늘 기록: 했어요 · <span class="strong">+1점</span>, 지금 7점</p>`
+      : `<div class="rec3"><button class="recL">했어요</button><button class="recL">못 했어요</button><button class="recL">상황 없었어요</button></div>
+      <div class="yday t14"><span><span class="strong">어제 12월 8일</span> <span class="sub">비어 있어요</span></span><a class="link" href="#">어제 기록하기</a></div>`}
+  </section>`;
+
+const links = `<section class="block list" aria-label="더 보기">
+    <a class="list-row" href="#"><span class="t16 strong">내 장면 기록 <span class="sub num" style="font-weight:400">9건</span></span><span class="t14 sub">계기, 한 행동, 바로 생긴 일</span><i class="chev"></i></a>
+    <a class="list-row" href="#"><span class="t16 strong">무너지기 쉬운 상황 대비</span><span class="t14 sub">2개 정해 둠</span><i class="chev"></i></a>
+    <a class="list-row" href="#"><span class="t16 strong">계획 수정 기록</span><span class="t14 sub num">22일째 연습 수준 1 → 2</span><i class="chev"></i></a>
+  </section>`;
+
+SCREENS['s6-day'] = () => ({ tab: 2, html: growTop() + `<main>${steps(6,'실행')}
+  ${task(BEH, '26일째 · 4주차 · 연습 수준 2 · 주간회의, 1:1')}
+  ${todayDay(false)}
+  ${kpi(67, 55, '했어요 2번 / 판정 3일<br>관찰 때 27%')}
+  ${ptsCard(6, false)}
+  ${cal(DAYS, 26, {3: 40}, 5)}
+  ${links}${foot()}</main>` });
+
+SCREENS['s6-count'] = () => {
+  // 횟수 기록 달력: [했어요, 못 했어요] 또는 'n' 상황 없음
+  const obs = [[0,3],[1,2],[1,4],[0,2],[2,3],[1,2],[0,1], [1,2],'n',[2,1],null,null,null,null];
+  const run = [[3,1],[2,2],[4,1],'n',[3,2],[2,0],null, [3,1],[4,1],[2,1],[3,0],[3,1],'t'];
+  let rows = '';
+  const all = obs.concat(run);
+  for (let w = 1; w <= 4; w++) {
+    let cells = '', d = 0, t = 0;
+    for (let k = 1; k <= 7; k++) {
+      const n = (w-1)*7+k, v = all[n-1], o = w <= 2;
+      let c;
+      if (v === 't') c = `<div class="cell ct is-today" aria-label="오늘 3/4">3/4</div>`;
+      else if (n > 27) c = '<div class="cell future"></div>';
+      else if (v === 'n') c = '<div class="cell na"></div>';
+      else if (!v) c = `<div class="cell${o?'" style="border-radius:50%':''}"></div>`;
+      else { const j = v[0]+v[1]; c = `<div class="cell ct${v[0]===0?' zero':''}"${o?' style="border-radius:50%"':''}>${v[0]}/${j}</div>`; if (!o) { d += v[0]; t += j; } }
+      cells += c;
+    }
+    const pc = w <= 2 ? '' : w === 3 ? `${Math.round(d/t*100)}%<i class="ic s16 i-check" aria-label="목표 채움"></i>` : '<span class="sub">진행 중</span>';
+    rows += `<div class="gw${w<=2?' obs':''}${w===3?' sep':''}"><span class="wk num">${w<=2?(w===1?'관찰':''):w+'주'}</span>${cells}<span class="pc">${pc}</span></div>`;
+  }
+  return { tab: 2, html: growTop('도') + `<main>${steps(6,'실행')}
+  ${task(BEH2, '27일째 · 4주차 · 연습 수준 1 · 자리로 질문하러 올 때')}
+  <section class="today" aria-labelledby="q">
+    <h2 id="q" class="t18">질문이 올 때마다 눌러 주세요</h2>
+    <p class="t14 sub">나에게 할 말: "답은 두 번째로."</p>
+    <div class="cntL">
+      <div class="col"><span class="t14 strong">했어요</span><span class="n">3</span><div class="bt"><button class="minus" aria-label="했어요 1 빼기">−1</button><button class="plus">+1</button></div></div>
+      <div class="col"><span class="t14 strong">못 했어요</span><span class="n">1</span><div class="bt"><button class="minus" aria-label="못 했어요 1 빼기">−1</button><button class="plus">+1</button></div></div>
+    </div>
+    <button class="recL" disabled style="height:var(--touch)">오늘은 상황 없었어요</button>
+  </section>
+  ${kpi(78, 50, '했어요 18번 / 판정 장면 23번<br>관찰 때 29%')}
+  ${ptsCard(11, true)}
+  <section class="block" aria-labelledby="g">
+    <div class="row-between"><h2 id="g" class="t18">기록 달력</h2><span class="t12 sub">칸: 했어요 / 판정 장면</span></div>
+    <div class="legend t12 sub"><span><i class="cell ct" style="width:20px"></i>그날 횟수</span><span><i class="cell na"></i>상황 없었어요</span><span><i class="cell"></i>기록 없음</span><span><i class="cell round"></i>관찰 기록</span></div>
+    <div class="grid90" role="img" aria-label="주별 기록 달력">${rows}</div>
+    <p class="t12 sub more-weeks">기록하는 동안 주 줄이 이어져요</p>
+  </section>${foot()}</main>` };
+};
+
+SCREENS['s6-levelup'] = () => ({ tab: 2, html: growTop() + `<main>${steps(6,'실행')}
+  ${task(BEH, '22일째 · 4주차 · 연습 수준 1 · 1:1')}
+  <section class="prop" aria-labelledby="u">
+    <h2 id="u" class="t18">지난주 목표를 채웠어요. 다음 수준으로 올릴까요?</h2>
+    <p class="t14 num"><span class="data strong">60%</span> <span class="sub">· 목표 40% · 판정 5일</span></p>
+    <div class="detail"><span class="t12 sub">올리면 오늘부터</span><span class="t16 strong">수준 2 · 1:1에 주간회의를 더해요</span><span class="t14 sub num">이번 주 목표 50%</span></div>
+    <div class="acts"><button class="btn primary lg">올리기</button><button class="btn lg">이대로 한 주 더</button></div>
+  </section>
+  ${todayDay(true, '1:1')}
+  ${kpi(null, 40, '판정 1일<br>관찰 때 27%')}
+  ${links}${foot()}</main>` });
+
+SCREENS['s6-blocked'] = () => ({ tab: 2, html: growTop() + `<main>${steps(6,'실행')}
+  ${task(BEH, '43일째 · 7주차 · 연습 수준 2 · 주간회의, 1:1')}
+  <section class="prop" aria-labelledby="b">
+    <h2 id="b" class="t18">2주 동안 목표에 못 미쳤어요</h2>
+    <p class="t14 sub">목표가 지금 상황보다 높거나, 계기·결과가 예전 행동 쪽에 있을 수 있어요. 하나를 골라 계획을 고쳐요.</p>
+    <div class="detail t14 num"><div class="row-between"><span>5주차</span><span><span class="data strong">45%</span> <span class="sub">/ 목표 55%</span></span></div>
+      <div class="row-between"><span>6주차</span><span><span class="data strong">50%</span> <span class="sub">/ 목표 55%</span></span></div></div>
+    <a class="opt" href="#" style="text-decoration:none"><span class="t16 strong">한 수준 낮추기</span><span class="t14 sub">수준 2 → 1 · 1:1만, 목표 40%</span><i class="chev"></i></a>
+    <a class="opt" href="#" style="text-decoration:none"><span class="t16 strong">계기(A)나 결과(C) 고치기</span><span class="t14 sub">계획에서 한 칸 이상 고쳐 저장해요</span><i class="chev"></i></a>
+    <p class="t12 sub">고를 때까지 기록은 그대로 할 수 있어요.</p>
+  </section>
+  ${todayDay(false)}
+  ${links}${foot()}</main>` });
+
+SCREENS['s6-reward'] = () => ({ tab: 2, html: growTop('도') + `<main>${steps(6,'실행')}
+  ${task(BEH2, '27일째 · 4주차 · 연습 수준 1')}
+  ${ptsCard(11, true)}</main>`,
+  layer: `<div class="scrim"></div><section class="sheet" role="dialog" aria-labelledby="rw">
+    <span class="grab"></span>
+    <div><h2 id="rw" class="t22">보상 받기</h2><p class="t14 sub">지난주 목표를 채웠어요. 12월 10일(목)까지 받을 수 있어요.</p></div>
+    <p class="t14">쓸 수 있는 점수 <span class="strong num">11점</span></p>
+    <div class="choices">
+      <div class="choice on"><span class="rd"></span><span class="t16 strong">원두 한 봉 사기</span><span class="t14 sub num">8점</span></div>
+      <div class="choice"><span class="rd"></span><span class="t16 strong">좋아하는 식당에서 점심</span><span class="t14 sub num">10점</span></div>
+      <div class="choice off"><span class="rd" style="border-color:var(--n-300)"></span><span class="t16 sub">주말 오전 운동 수업</span><span class="t14 sub num">15점 · 4점 더 모으면 고를 수 있어요</span></div>
+    </div>
+    <div class="acts"><button class="btn primary lg wide">원두 한 봉 사기 받기</button><p class="t12 sub" style="text-align:center">받으면 3점이 남아요.</p></div>
+  </section>` });
+
+/* ───────── S4 지지자 ───────── */
+const supHead = `${steps(4,'계획 세우기')}
+  <section class="sect"><h2 class="t18"><span class="ab">C</span>지지자 <span class="t14 sub" style="font-weight:400">선택</span></h2>
+    <p class="t14 sub">내가 고른 한 사람에게 매주 지난주 성공률 숫자 하나만 메일로 보내요.</p></section>`;
+const supForm = (email, emailCls, msg) => `<div class="form">
+    <div class="field"><label>부르는 이름 <span class="opt-l">20자까지</span></label><div class="inp">${email.startsWith('sejin')?'오세진':'박지훈'}</div></div>
+    <div class="field"><label>관계 <span class="opt-l">선택</span></label><div class="inp">${email.startsWith('sejin')?'인사팀':'입사 동기'}</div></div>
+    <div class="field"><label>이메일</label><div class="inp ${emailCls}">${email}</div>${msg}</div>
+  </div>`;
+SCREENS['s4-supporter'] = () => ({ tab: 2, html: backTop('계획 세우기') + `<main>${supHead}
+  ${supForm('jihoon.park@seonmulsan.co.kr', 'warn', `<div class="note warn t14" role="status"><i class="ic s20 i-alert"></i><div>회사 메일은 회사가 볼 수 있어요. 개인 메일을 권해요.</div></div>`)}
+  <button class="btn primary lg wide" style="margin-top:var(--s-32)">주간 메일 보내기 설정</button>
+  <p class="t14 sub" style="margin-top:var(--s-12)">HR은 지지자가 있는지 알 수 없어요. 하지 않아도 괜찮아요.</p>
+  ${foot(false)}</main>` });
+
+SCREENS['s4-supporter-hr'] = () => ({ tab: 2, html: backTop('계획 세우기') + `<main>${supHead}
+  ${supForm('sejin.oh@seonmulsan.co.kr', 'err', `<p class="t14 errtxt" role="alert"><i class="ic s20 i-alert"></i>HR 담당자는 지지자로 정할 수 없어요.</p>`)}
+  <button class="btn primary lg wide" style="margin-top:var(--s-32)" disabled>주간 메일 보내기 설정</button>
+  <p class="t14 sub" style="margin-top:var(--s-12)">다른 분의 이메일을 적어 주세요.</p>
+  ${foot(false)}</main>` });
+
+SCREENS['s4-supporter-consent'] = () => ({ tab: -1, html: backTop('지지자 설정') + `<main><section role="form" aria-labelledby="cs" style="display:grid;gap:var(--s-16);margin-top:var(--s-8)">
+    <h1 id="cs" class="t22">지지자에게 주간 소식 보내기 <span class="t14 sub" style="font-weight:400">선택</span></h1>
+    <dl class="dl t14">
+      <div><dt>받는 분</dt><dd>김민서 · minseo.kim@gmail.com</dd></div>
+      <div><dt>보내는 것</dt><dd>매주 한 번, 지난주 성공률 숫자 하나와 내 이름</dd></div>
+      <div><dt>보내지 않는 것</dt><dd>행동 이름, 기록, 진단 결과, 코칭 대화, 회사 이름</dd></div>
+      <div><dt>시작</dt><dd>받는 분이 첫 메일에서 '받기'를 눌러야 시작해요. 14일 안에 누르지 않으면 정보를 지워요.</dd></div>
+      <div><dt>국외 전송</dt><dd>메일 발송을 위해 내 이름·성공률, 받는 분 이름·이메일이 Resend(미국)로 가요.</dd></div>
+      <div><dt>끝</dt><dd>계획을 마치거나 멈추면 받는 분 정보를 바로 지워요. 받은 메일은 받는 분 메일함에 남아요.</dd></div>
+      <div><dt>회사</dt><dd>HR은 지지자가 있는지도 알 수 없어요. 하지 않아도 불이익이 없어요.</dd></div>
+    </dl>
+    <p class="t14 sub">상사나 인사 평가에 관여하는 분은 권하지 않아요.</p>
+    <div class="check t14" style="padding-top:0"><span class="bx on">${check}</span><span>받는 분께 미리 말씀드렸고, 받는 분은 만 14세 이상이에요.</span></div>
+    <div class="check t14" style="padding-top:0"><span class="bx on">${check}</span><span>위 내용에 동의해요.</span></div>
+    <div style="display:grid;gap:var(--s-8);grid-template-columns:1fr 2fr;margin-top:var(--s-8)"><button class="btn lg">취소</button><button class="btn primary lg">초대 메일 보내기</button></div>
+  </section></main>` });
+
+SCREENS['s4-supporter-status'] = () => ({ tab: 2, html: backTop('계획 세우기') + `<main>${supHead}
+  <section class="sup" style="margin-top:var(--s-24)">
+    <div class="hd"><span class="t16 strong">김민서 <span class="sub" style="font-weight:400">대학 동기</span></span><span class="badge">확인 기다리는 중</span></div>
+    <p class="t14 sub">12월 9일에 초대 메일을 보냈어요. 받는 분이 받기를 누르면 다음 주부터 보내요.</p>
+    <div style="display:flex;gap:var(--s-8)"><button class="btn">다른 사람으로 바꾸기</button><button class="btn text">보내기 멈추기</button></div>
+  </section>
+  <section class="block" aria-labelledby="ss" style="gap:var(--s-8)">
+    <h2 id="ss" class="t14 strong">상태는 세 가지로만 보여요</h2>
+    <div class="dl t14">
+      <div><dt><span class="badge">확인 기다리는 중</span></dt><dd class="sub">받는 분이 아직 받기를 누르지 않았어요</dd></div>
+      <div><dt><span class="badge ink">보내는 중</span></dt><dd class="sub">매주 한 번 보내요</dd></div>
+      <div><dt><span class="badge outline">보내지 않음</span></dt><dd class="sub">멈췄거나, 14일이 지났거나, 받는 분이 그만 받았어요</dd></div>
+    </div>
+  </section>
+  <div class="note t14" style="margin-top:var(--s-24)"><i class="ic s20 i-alert" style="color:var(--n-600)"></i><div>지정을 요구받았다면 Leader Compass 운영팀에 알려 주세요. 회사에 알리지 않고 처리해요.</div></div>
+  ${foot(false)}</main>` });
+
+/* ───────── 알림 설정 ───────── */
+SCREENS['settings-reminder'] = () => ({ tab: -1, html: backTop('알림') + `<main>
+  <h1 class="t22" style="margin-top:var(--s-8)">성장 계획 알림</h1>
+  <p class="t14 sub" style="margin-top:var(--s-8)">나에게만 가요. HR에는 가지 않아요.</p>
+  <div class="settings" style="margin-top:var(--s-24)">
+    <section>
+      <div class="setrow"><span class="t16 strong">상황 직전 알림</span><span class="t14 sub">적어 둔 상황 10분 전에 오늘 할 행동을 알려 드려요</span><span class="sw on" role="switch" aria-checked="true"></span></div>
+      <div style="display:grid;gap:var(--s-8)">
+        <div class="slot t16"><span class="num">월 10:00 <span class="sub">주간회의</span></span><span class="t14 sub num">9:50에 알림</span></div>
+        <div class="slot t16"><span class="num">목 16:00 <span class="sub">1:1</span></span><span class="t14 sub num">15:50에 알림</span></div>
+        <a class="t14 link" href="#" style="padding:var(--s-8) 0">상황 시각 고치기</a>
+        <div class="push" aria-label="알림 미리 보기"><div class="hd t12 sub"><span class="strong">Leader Compass</span><span class="num">월 9:50</span></div>
+          <span class="t14 strong">오늘 주간회의에서 할 행동</span><span class="t14">결론을 말하기 전에 팀원 의견을 먼저 묻기 · ${SELF}</span></div>
+      </div>
+    </section>
+    <section>
+      <div class="setrow"><span class="t16 strong">하루 끝 기록 알림</span><span class="t14 sub">그날 기록이 있으면 보내지 않아요</span><span class="sw on" role="switch" aria-checked="true"></span></div>
+      <div class="slot t16"><span>보내는 시각</span><span class="strong num" style="color:var(--b-700)">오후 6:00</span></div>
+    </section>
+  </div>
+  <section class="block" aria-labelledby="ph" style="gap:var(--s-8)">
+    <h2 id="ph" class="t14 strong">단계마다 알림이 달라요</h2>
+    <div class="dl t14">
+      <div><dt>관찰</dt><dd>기록 알림만 매일 <span class="sub">· 상황 직전 알림은 쉬어요</span></dd></div>
+      <div><dt>실행 <span class="badge ink" style="margin-left:var(--s-4)">지금</span></dt><dd>두 알림 모두 매일</dd></div>
+      <div><dt>유지</dt><dd>기록 알림만 월·수·금</dd></div>
+    </div>
+  </section></main>` });
+
+/* ───────── SR 같은 계획 다시 시작 ───────── */
+SCREENS['sr-restart'] = () => ({ tab: 2, html: backTop('같은 계획 다시 시작') + `<main>
+  <h1 class="t22" style="margin-top:var(--s-8)">지난 계획을 그대로 옮겨 왔어요</h1>
+  <p class="t16 sub" style="margin-top:var(--s-8)">관찰 없이 바로 실행부터 시작해요.</p>
+  <dl class="dl t14" style="margin-top:var(--s-24)">
+    <div><dt>새 행동</dt><dd class="t16 strong">${BEH}</dd></div>
+    <div><dt>상황</dt><dd>주간회의, 1:1</dd></div>
+    <div><dt>나에게 할 말</dt><dd>${SELF}</dd></div>
+    <div><dt>보상</dt><dd class="num">8점 원두 한 봉 사기 · 15점 주말 오전 운동 수업</dd></div>
+    <div><dt>지난 관찰</dt><dd class="num">새 행동 27% <span class="sub">· 참고로만 보여요</span></dd></div>
+  </dl>
+  <a class="t14 link" href="#" style="display:inline-block;padding:var(--s-12) 0">내용 고치기</a>
+  <section class="block" aria-labelledby="lv" style="margin-top:var(--s-24)">
+    <h2 id="lv" class="t18">어느 수준부터 시작할까요?</h2>
+    <div class="choices">
+      <div class="choice"><span class="rd"></span><span class="t16 strong">수준 1 · 1:1</span><span class="t14 sub num">주간 성공률 40% 이상</span></div>
+      <div class="choice on"><span class="rd"></span><span class="t16 strong">수준 2 · 1:1 + 주간회의</span><span class="t14 sub num">주간 성공률 50% 이상</span></div>
+      <div class="choice"><span class="rd"></span><span class="t16 strong">수준 3 · 모든 상황</span><span class="t14 sub num">주간 성공률 70% 이상</span></div>
+    </div>
+    <p class="t14 sub">지지자 메일은 꺼진 채로 옮겨요. 원하면 계획에서 다시 켜세요.</p>
+  </section>
+  <div class="check t16" style="margin-top:var(--s-24)"><span class="bx on">${check}</span><span>위 내용대로 하겠습니다</span></div>
+  <button class="btn primary lg wide" style="margin-top:var(--s-16)">이대로 시작하기</button>
+  </main>` });
+
+const sc = (SCREENS[S] || SCREENS['h-observe'])();
+document.getElementById('app').innerHTML = sc.html + (sc.tab >= 0 ? tab(sc.tab) : '');
+if (sc.tab < 0) document.getElementById('app').style.paddingBottom = 'var(--s-48)';
+if (sc.layer) document.getElementById('layer').innerHTML = sc.layer;
+window.SCREEN_IDS = Object.keys(SCREENS);
+</script>
+</body>
+</html>
