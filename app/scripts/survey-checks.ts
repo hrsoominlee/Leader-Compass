@@ -51,6 +51,8 @@ function doubleBarrel(q: string): string | null {
     const w = ws[i], t = w.replace(/[,.]$/, "");
     // "진행되고 있는지"(진행형), "알고 싶어"(바람)는 동작 하나라 제외
     if (/^(있|싶)/.test(ws[i + 1] ?? "")) continue;
+    // "택하겠다고 말한다", "하자고 제안한다"처럼 말을 옮기는 "-다고/-라고/-자고/-냐고"는 행동 하나(말하기)라 제외
+    if (/(다|라|자|냐)고,?$/.test(w)) continue;
     if (/[가-힣]고,?$/.test(w) && !NOUN_GO.test(t) && t.length >= 2 && w !== S_LAST(q)) return w;
   }
   return null;
