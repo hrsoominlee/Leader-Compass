@@ -288,7 +288,8 @@ model Habit {
   rehearsal    String    @default("")
   level1Sits   String[]
   level2Sits   String[]
-  rewardMenu   Json      @default("[]") // [{ points: 1~200, label }]
+  rewardMenu   Json      @default("[]") // [{ points: 1~200, label, kind?: GIFT 선물 | ENJOY 즐기는 일 미루기 }]
+  selfPraise   String    @default("") // 했어요를 누를 때 나에게 할 칭찬 한 줄(40자 이내). 리더 본인만, HR에 가지 않음
   favorite     String    @default("")
   teamResult   String    @default("")
   startLevel   Int       @default(1) // 기준선 70% 이상에서 "수준 3부터 시작"을 고르면 3

@@ -25,7 +25,7 @@ export type FullPlan = Prisma.HabitGetPayload<{ include: typeof FULL }>;
 export const isLegacy = (h: { state: string }) => h.state === "LEGACY";
 export const todayOf = (h: { startedAt: Date; state: string }, now: number) => R.planDay(h.startedAt, now, isLegacy(h));
 const levelsOf = (h: { levels: Prisma.JsonValue }) => (h.levels as R.LevelMark[] | null) ?? [];
-const menuOf = (h: { rewardMenu: Prisma.JsonValue }) => (h.rewardMenu as { points: number; label: string }[] | null) ?? [];
+const menuOf = (h: { rewardMenu: Prisma.JsonValue }) => (h.rewardMenu as R.RewardItem[] | null) ?? [];
 const cuesOf = (h: { cueTimes: Prisma.JsonValue }) => (h.cueTimes as R.CueTime[] | null) ?? [];
 const changesOf = (h: { contractChanges: Prisma.JsonValue }) => (h.contractChanges as { day: number; date: string; line: string }[] | null) ?? [];
 
@@ -148,7 +148,7 @@ export async function editGoal(who: Who, habitId: string | undefined, g: Omit<Go
 
 /* ───────── 하루 기록 (관찰·실행·이전 방식) ───────── */
 
-export async function record(who: Who, a: { habitId?: string; which?: "today" | "yesterday"; op: R.LogOp; note?: string }, now = Date.now()): Promise<Res<{ day: number; done: number; miss: number; none: boolean; kind: string; points: number | null; gained: number }>> {
+export async function record(who: Who, a: { habitId?: string; which?: "today" | "yesterday"; op: R.LogOp; note?: string }, now = Date.now()): Promise<Res<{ day: number; done: number; miss: number; none: boolean; kind: string; points: number | null; gained: number; praise: string | null }>> {
   const h = await target(who, a.habitId, now);
   if (!h || !h.active) return fail("기록할 계획이 없어요.");
   const today = todayOf(h, now);
@@ -170,7 +170,9 @@ export async function record(who: Who, a: { habitId?: string; which?: "today" | 
   await db.reminderItem.updateMany({ where: { orgId: who.orgId, leaderId: who.id, habitId: h.id, kind: "DAY_END", status: "HELD", at: { gte: new Date(d0), lt: new Date(d0 + R.DAY) } }, data: { status: "CANCELED" } });
   const gained = kind === "RUN" ? next.done - (cur?.done ?? 0) : 0;
   const after = kind === "RUN" ? R.points(toInput(await reload(h))).available : null;
-  return { ok: true, day, ...next, kind, points: after, gained };
+  // 실행 중 했어요(+1)를 누른 때만 스스로 칭찬 한 줄을 돌려준다(화면 토스트용, 비면 null → 기본 문구). 리더 본인 응답에만 실린다.
+  const praise = kind === "RUN" && gained > 0 && h.selfPraise ? h.selfPraise : null;
+  return { ok: true, day, ...next, kind, points: after, gained, praise };
 }
 
 /* ───────── ABC 장면 기록 ───────── */
@@ -233,12 +235,20 @@ export type PlanStepInput = {
   cues: string[]; selfTalk?: string; incompatible: boolean; breakAction: string; rehearsal?: string;
   level1Sits: string[]; level2Sits?: string[];
   goals: { kind: string; value: number }[];
-  rewardMenu: { points: number; label: string }[];
+  rewardMenu: { points: number; label: string; kind?: string | null }[];
+  selfPraise?: string;
   favorite?: string; teamResult?: string; startLevel?: number;
 };
 
+// 종류(kind)는 비어 있으면 넣지 않는다. 알 수 없는 종류는 badKind로 표시해 저장을 막는다.
 function cleanMenu(xs: unknown) {
-  return (Array.isArray(xs) ? xs : []).map((r) => ({ points: Math.trunc(Number(r?.points)), label: txt(r?.label, 60) })).filter((r) => r.label).slice(0, 10);
+  return (Array.isArray(xs) ? xs : []).map((r) => {
+    const k = r?.kind == null || r?.kind === "" ? null : r.kind;
+    const item: R.RewardItem & { badKind?: true } = { points: Math.trunc(Number(r?.points)), label: txt(r?.label, 60) };
+    if (R.isRewardKind(k)) item.kind = k;
+    else if (k != null) item.badKind = true;
+    return item;
+  }).filter((r) => r.label).slice(0, 10);
 }
 
 // 목표 이력 쓰기. 시작 전에는 3줄을 새로 쓰고, 시작 뒤에는 바뀐 수준만 오늘부터 적용하는 줄을 더한다.
@@ -292,6 +302,9 @@ export async function savePlan(who: Who, x: PlanStepInput, now = Date.now()): Pr
   const menu = cleanMenu(x.rewardMenu);
   if (!menu.length) return fail("보상을 하나 이상 정해 주세요.", "rewardMenu");
   if (menu.some((r) => !Number.isInteger(r.points) || r.points < 1 || r.points > 200)) return fail("보상 점수는 1~200점이에요.", "rewardMenu");
+  if (menu.some((r) => r.badKind)) return fail("보상 종류는 선물 또는 즐기는 일 중에서 골라 주세요.", "rewardMenu");
+  const selfPraise = R.cleanPraise(x.selfPraise);
+  if (selfPraise == null) return fail(`나에게 할 칭찬은 ${R.PRAISE_MAX}자 이내로 적어 주세요.`, "selfPraise");
   const gg = cleanGoals(x.goals, h.mode);
   if (!gg.ok) return gg;
   const startLevel = x.startLevel === 3 && (h.baseline ?? 0) >= 70 ? 3 : 1;
@@ -300,7 +313,7 @@ export async function savePlan(who: Who, x: PlanStepInput, now = Date.now()): Pr
   const blocked = R.blockedCard(toInput(h), today);
   const data = {
     cues, selfTalk: txt(x.selfTalk), incompatible: true, breakAction: act, rehearsal: txt(x.rehearsal), level1Sits, level2Sits,
-    rewardMenu: menu, favorite: txt(x.favorite), teamResult: txt(x.teamResult),
+    rewardMenu: menu.map((r): R.RewardItem => (r.kind ? { points: r.points, label: r.label, kind: r.kind } : { points: r.points, label: r.label })), selfPraise, favorite: txt(x.favorite), teamResult: txt(x.teamResult),
   };
   // A(계기) 묶음과 C(결과) 묶음이 바뀌었는지
   const acChanged = JSON.stringify([h.cues, h.selfTalk]) !== JSON.stringify([data.cues, data.selfTalk])
@@ -559,7 +572,7 @@ export async function restartSame(who: Who, checkId: string, level: number, agre
       oldB: o.oldB, newB: o.newB, metric: o.metric, situation: o.situation, cueTimes: o.cueTimes ?? [], gains: o.gains, losses: o.losses, reminder: o.reminder, origin: o.origin, basis: o.basis,
       obsEndDay: 0, baseline: o.baseline, // 관찰 없음(0). 기준선은 이전 계획 값을 참고로 보여 준다.
       patternA: o.patternA, patternB: o.patternB, patternC: o.patternC, chain: o.chain, breakAt: o.breakAt, breakAction: o.breakAction, patternAt: startedAt,
-      cues: o.cues, selfTalk: o.selfTalk, incompatible: o.incompatible, rehearsal: o.rehearsal, level1Sits: o.level1Sits, level2Sits: o.level2Sits,
+      cues: o.cues, selfTalk: o.selfTalk, selfPraise: o.selfPraise, incompatible: o.incompatible, rehearsal: o.rehearsal, level1Sits: o.level1Sits, level2Sits: o.level2Sits,
       rewardMenu: o.rewardMenu ?? [], favorite: o.favorite, teamResult: o.teamResult, startLevel: level === 3 ? 3 : 1, planAt: startedAt,
       runDay: 1, levels: [{ day: 1, level }], contract, contractAt: startedAt, restartOf: o.id,
     },
@@ -615,7 +628,7 @@ export async function planView(who: Who, now = Date.now()) {
     plan: {
       id: h.id, state: h.state, mode: h.mode, oldB: h.oldB, newB: h.newB, metric: h.metric, situation: h.situation,
       runDay: h.runDay, obsEndDay: h.obsEndDay, baseline: h.baseline, contract: h.contract, contractChanges: changesOf(h),
-      level: R.currentLevel(levelsOf(h)), cueTimes: cuesOf(h), rewardMenu: menuOf(h),
+      level: R.currentLevel(levelsOf(h)), cueTimes: cuesOf(h), rewardMenu: menuOf(h), selfPraise: h.selfPraise,
     },
     today, week: R.weekOf(today), legacy,
     steps: R.steps({ state: h.state, obsEndDay: h.obsEndDay, patternAt: h.patternAt, planAt: h.planAt, runDay: h.runDay, relapseCount: ((h.relapse as unknown[]) ?? []).length, stage8Day: h.stage8Day, maintDay: h.maintDay }),

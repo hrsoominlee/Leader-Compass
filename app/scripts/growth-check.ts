@@ -10,6 +10,7 @@ import * as R from "../src/lib/growth-rules";
 import * as G from "../src/lib/growth";
 import * as S from "../src/lib/supporter";
 import { orgReport } from "../src/lib/report";
+import { orgPulsePrePost } from "../src/lib/pulse";
 import { habitLine } from "../src/lib/coach";
 
 process.env.SUPPORTER_HMAC_KEY ||= "check-only-key";
@@ -93,6 +94,9 @@ async function main() {
   ok(R.supporterWeekDue({ state: "RUN", runDay: 8 }, 7 * 3 + 2, 10, null, 9) === 3 && R.supporterWeekDue({ state: "RUN", runDay: 8 }, 7 * 3 + 2, 8, 2, 9) === null, "지지자: W주차는 7W+2일째 09:00 이후, 그 전이면 지난번 주");
   ok(R.supporterWeekDue({ state: "OBSERVE", runDay: null }, 30, 10, null, 1) === null && R.supporterWeekDue({ state: "DONE", runDay: 8 }, 30, 10, null, 9) === null, "지지자: 관찰 중·마친 뒤에는 없음");
   ok(R.cleanName("김지원 https://evil.example 010") === "김지원 010" && R.cleanName("a".repeat(40)).length === 20 && R.cleanName("x@y.com") === "", "이름 칸: 주소 제거, 20자");
+
+  ok(R.isRewardKind("GIFT") && R.isRewardKind("ENJOY") && !R.isRewardKind("WORK") && !R.isRewardKind(""), "G36 순수: 보상 종류는 GIFT·ENJOY만");
+  ok(R.cleanPraise("  말을   아꼈다.\n잘했어.  ") === "말을 아꼈다. 잘했어." && R.cleanPraise("가".repeat(40)) === "가".repeat(40) && R.cleanPraise("가".repeat(41)) === null && R.cleanPraise(undefined) === "" && R.cleanPraise("<b>잘했어</b>") === "b 잘했어 /b", "G36 순수: 칭찬 한 줄은 공백 정리·꺾쇠 제거, 40자 이내(41자 거절)");
 
   /* ───── 2. DB: 가상 회사 ───── */
   const tag = crypto.randomBytes(4).toString("hex");
@@ -411,6 +415,47 @@ async function main() {
       ok((await G.homeCheck(L, at(106)))?.round === 2 && (await G.homeCheck(L, at(134)))?.round === 3 && !(await G.homeCheck(L, at(162))), "G35: +56일 2회차, +84일 3회차, +112일 카드 없음");
     }
 
+    /* G36 보상 종류(선물·즐기는 일)와 스스로 칭찬 한 줄 */
+    {
+      const praise = "말을 아꼈다. 잘했어.";
+      const menu = [{ points: 3, label: "좋아하는 원두 한 봉", kind: "GIFT" }, { points: 5, label: "보고 싶던 드라마 몰아 보기", kind: "ENJOY" }, { points: 2, label: "맛집 점심", kind: "" }];
+      const plan = (o: Partial<G.PlanStepInput>) => ({ ...planBase, goals: pctGoals(30, 50, 70), ...o });
+      const L = await mkLeader(A.id, "가상리더칭찬");
+      const id = await running(L);
+      let h = await db.habit.findUniqueOrThrow({ where: { id } });
+      const m0 = h.rewardMenu as { points: number; label: string; kind?: string }[];
+      ok(m0.length === 1 && m0[0].label === "커피 1잔" && m0[0].points === 3 && !("kind" in m0[0]) && h.selfPraise === "", "G36: 종류 없는 예전 보상 줄도 저장되고 칭찬은 비어 있음");
+      const bad = await G.savePlan(L, plan({ rewardMenu: [{ points: 3, label: "일찍 퇴근", kind: "WORK" }] }), at(9));
+      ok(!bad.ok && bad.field === "rewardMenu", "G36: 알 수 없는 보상 종류는 저장 안 됨(rewardMenu 칸 안내)");
+      const long = await G.savePlan(L, plan({ rewardMenu: menu, selfPraise: "가".repeat(41) }), at(9));
+      ok(!long.ok && long.field === "selfPraise", "G36: 칭찬 41자는 저장 안 됨(selfPraise 칸 안내)");
+      ok((await G.savePlan(L, plan({ rewardMenu: menu, selfPraise: `  ${praise}  ` }), at(9))).ok, "G36: 보상 종류·칭찬 한 줄 저장");
+      h = await db.habit.findUniqueOrThrow({ where: { id } });
+      const m = h.rewardMenu as { kind?: string }[];
+      ok(h.selfPraise === praise && m[0].kind === "GIFT" && m[1].kind === "ENJOY" && !("kind" in m[2]), "G36: 선물·즐기는 일 종류가 남고, 고르지 않은 줄은 종류 없음");
+      const v36 = (await view(L, 9))!;
+      ok(v36.plan.selfPraise === praise && v36.plan.rewardMenu[1].kind === "ENJOY", "G36: 리더 화면 묶음에 칭찬·보상 종류가 있음(4단계 다시 열기)");
+      const d1 = await G.record(L, { op: "done" }, at(9));
+      ok(d1.ok && d1.gained === 1 && d1.praise === praise, "G36: 실행 중 했어요 → 응답에 칭찬 한 줄(토스트)");
+      const m1 = await G.record(L, { op: "miss" }, at(9));
+      ok(m1.ok && m1.praise === null, "G36: 못 했어요에는 칭찬 없음");
+      await G.savePlan(L, plan({ rewardMenu: menu, selfPraise: "" }), at(10));
+      const d2 = await G.record(L, { op: "done" }, at(10));
+      ok(d2.ok && d2.praise === null, "G36: 칭찬이 비면 null(화면은 기본 문구 '기록했어요')");
+      const Lc = await mkLeader(A.id, "가상리더칭찬횟수");
+      await running(Lc, { mode: "count" });
+      await G.savePlan(Lc, plan({ rewardMenu: menu, selfPraise: praise }), at(9));
+      const c1 = await G.record(Lc, { op: "done" }, at(9)), c2 = await G.record(Lc, { op: "done" }, at(9)), c3 = await G.record(Lc, { op: "done-1" }, at(9));
+      ok(c1.ok && c2.ok && c3.ok && c1.praise === praise && c2.praise === praise && c3.praise === null, "G36: 횟수 기록은 +1마다 칭찬, −1에는 없음");
+      const Lo = await mkLeader(A.id, "가상리더칭찬관찰");
+      const o = await G.confirmGoal(Lo, { ...goalBase, mode: "day" }, at(1));
+      if (o.ok) await db.habit.update({ where: { id: o.id }, data: { selfPraise: praise } });
+      const ob = await G.record(Lo, { op: "done" }, at(1));
+      ok(ob.ok && ob.kind === "OBS" && ob.praise === null, "G36: 관찰 중 기록에는 칭찬 없음");
+      const hrOut = JSON.stringify([await orgReport(A.id, at(10)), await orgPulsePrePost(A.id, 3, at(10))]);
+      ok(!hrOut.includes(praise) && !/GIFT|ENJOY|원두|드라마|selfPraise|rewardMenu/.test(hrOut), "G36: HR 리포트·팀 펄스 응답에 칭찬 문구·보상 종류·보상 이름 없음");
+    }
+
     /* G22, G22b, G23 HR 리포트 */
     {
       const C = await mkOrg("C");
@@ -575,6 +620,7 @@ async function main() {
   const hrFiles = [...walk(path.join(__dirname, "../src/app/hr")), path.join(__dirname, "../src/lib/report.ts"), path.join(__dirname, "../src/lib/pulse.ts")];
   const strip = (t: string) => t.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
   ok(hrFiles.every((f) => !/supporter|Supporter|habitAbc|habitEvent|habitReward|habitTarget|growth"|growth'|lib\/growth|lib\/supporter/.test(strip(fs.readFileSync(f, "utf8")))), "G23·G33: HR 화면·리포트 코드는 지지자·ABC·목표·보상·성장 계획 저장 함수를 읽지 않음");
+  ok(hrFiles.every((f) => !/selfPraise|rewardMenu|RewardKind|REWARD_KINDS|"GIFT"|"ENJOY"/.test(strip(fs.readFileSync(f, "utf8")))), "G36: HR 화면·리포트 코드는 칭찬 한 줄·보상 메뉴·보상 종류를 읽지 않음");
   const supSrc = strip(src("lib/supporter.ts"));
   ok(!/queueMail\(|outboxMail|sendDirect\(|fetch\(/.test(supSrc) && !S.SUPPORTER_SENDING, "지지자 메일: 발송함·발송 함수를 쓰지 않음, 발송 스위치 꺼짐");
   ok(!/console\.(log|error|warn)/.test(supSrc) && !/console\.(log|error|warn)/.test(strip(src("lib/growth.ts"))), "지지자·성장 계획 코드는 로그를 남기지 않음(이메일·토큰·성공률)");

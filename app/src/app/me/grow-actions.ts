@@ -48,7 +48,7 @@ export async function confirmPatternAction(f: FormData) {
 export async function savePlanAction(f: FormData) {
   return done(await G.savePlan(await who(), {
     habitId: hid(f), cues: all(f, "cues"), selfTalk: s(f, "selfTalk"), incompatible: yes(f, "incompatible"), breakAction: s(f, "breakAction"), rehearsal: s(f, "rehearsal"),
-    level1Sits: all(f, "level1Sits"), level2Sits: all(f, "level2Sits"), goals: json(f, "goals", []), rewardMenu: json(f, "rewardMenu", []),
+    level1Sits: all(f, "level1Sits"), level2Sits: all(f, "level2Sits"), goals: json(f, "goals", []), rewardMenu: json(f, "rewardMenu", []), selfPraise: s(f, "selfPraise"),
     favorite: s(f, "favorite"), teamResult: s(f, "teamResult"), startLevel: Number(s(f, "startLevel")) || 1,
   }));
 }

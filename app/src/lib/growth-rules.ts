@@ -212,8 +212,21 @@ export type PlanInput = {
   endKind: string | null;
   events: { kind: string; week: number | null; day: number }[];
   rewardsTaken: { week: number; points: number }[];
-  rewardMenu: { points: number; label: string }[];
+  rewardMenu: RewardItem[];
 };
+
+// 보상 메뉴 한 줄. 종류는 고르지 않아도 된다(예전 줄은 종류 없음). GIFT 나에게 주는 작은 선물, ENJOY 즐기는 일을 목표 뒤로 미루기.
+export const REWARD_KINDS = ["GIFT", "ENJOY"] as const;
+export type RewardKind = (typeof REWARD_KINDS)[number];
+export type RewardItem = { points: number; label: string; kind?: RewardKind };
+export const isRewardKind = (k: unknown): k is RewardKind => typeof k === "string" && (REWARD_KINDS as readonly string[]).includes(k);
+
+// 스스로 칭찬 한 줄: 일반 글자만(제어 문자·꺾쇠 제거), 공백 정리, 40자 이내. 넘으면 null(저장하지 않고 안내).
+export const PRAISE_MAX = 40;
+export function cleanPraise(x: unknown): string | null {
+  const t = String(x ?? "").replace(/[\u0000-\u001f\u007f<>]/g, " ").trim().replace(/\s+/g, " ");
+  return [...t].length > PRAISE_MAX ? null : t;
+}
 
 export type JudgedWeek = WeekStat & { level: number | null; goal: Target | null; judgment: Judgment };
 
