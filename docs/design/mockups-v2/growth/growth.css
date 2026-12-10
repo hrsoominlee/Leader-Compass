@@ -177,3 +177,22 @@
 .sup .hd { display: flex; justify-content: space-between; align-items: center; gap: var(--s-8); }
 .hint { color: var(--n-600); }
 .wide { width: 100%; }
+
+/* 보상 메뉴(S4 C 묶음) */
+.lv-row.rw { grid-template-columns: 1fr auto; }
+.lv-row.rw > .t14 { grid-column: 1 / span 2; }
+.lv-row.rw .editbox { grid-column: 1 / span 2; }
+.rw-acts { display: flex; justify-content: flex-end; gap: var(--s-8); }
+.kind { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-8); }
+.kind button { height: var(--touch); border-radius: var(--r-8); border: 1px solid var(--n-300); background: var(--n-0); font: inherit; color: var(--n-800); }
+.kind button.on { border: 2px solid var(--b-700); color: var(--b-700); font-weight: var(--w-strong); }
+.ex { margin-top: var(--s-24); display: grid; gap: var(--s-12); }
+.exg { display: grid; gap: var(--s-8); }
+.exl { display: flex; flex-wrap: wrap; gap: var(--s-8); }
+.exchip { min-height: var(--touch); display: inline-flex; align-items: center; gap: var(--s-4); padding: 0 var(--s-12); border-radius: var(--r-8);
+  border: 1px solid var(--n-300); background: var(--n-0); font: inherit; font-size: var(--t-14); color: var(--n-900); }
+.exchip.in { background: var(--b-50); border-color: var(--b-50); color: var(--b-700); font-weight: var(--w-strong); }
+
+/* 칭찬 토스트(했어요 직후)와 S4 미리 보기 */
+.toast.praise .pv, .toast-pv .pv { color: var(--b-100); }
+.toast-pv { background: var(--n-900); color: var(--n-0); border-radius: var(--r-8); padding: var(--s-12) var(--s-16); display: flex; justify-content: space-between; align-items: center; gap: var(--s-12); }

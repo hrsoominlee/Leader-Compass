@@ -18,6 +18,10 @@ const S = new URLSearchParams(location.search).get('s') || 'h-observe';
 const BEH = '회의에서 결론을 말하기 전에 팀원 의견을 먼저 묻기';
 const BEH2 = '팀원이 질문하러 오면 답하기 전에 "어떻게 보고 있어요?" 먼저 묻기';
 const SELF = '"내 답은 마지막에."';
+const PRAISE = '"말을 아꼈다. 잘했어."';
+const PRAISE2 = '"끝까지 들었다. 좋아."';
+// 칭찬 토스트(했어요·+1을 누른 직후). 비어 있으면 "기록했어요"만.
+const praiseToast = t => `<div class="toast praise" role="status" aria-live="polite"><span class="t16 strong">${t}</span><span class="t14 pv">+1점</span></div>`;
 
 const tab = on => `<nav class="tabbar" aria-label="주 메뉴">${[['i-today','오늘'],['i-diag','내 진단'],['i-grow','성장 계획'],['i-chat','AI 코칭']]
   .map(([i,t],k)=>`<a${k===on?' class="on"':''} href="#"><i class="ic ${i}"></i>${t}</a>`).join('')}</nav>`;
@@ -259,8 +263,9 @@ SCREENS['s5-contract'] = () => ({ tab: 2, html: backTop('자기 계약') + `<mai
     <hr>
     <dl class="dl t14" style="border-top:0">
       <div><dt>수준별 목표</dt><dd class="num">1 · 40% &nbsp; 2 · 50% &nbsp; 3 · 70%</dd></div>
-      <div><dt>보상</dt><dd class="num">8점 원두 한 봉 사기<br>15점 주말 오전 운동 수업</dd></div>
-      <div><dt>나에게 할 말</dt><dd>${SELF}</dd></div>
+      <div><dt>보상</dt><dd class="num">8점 원두 한 봉 사기 <span class="sub">선물</span><br>12점 사고 싶던 책 한 권<br>15점 토요일 골프 라운드 <span class="sub">즐기는 일</span></dd></div>
+      <div><dt>그 순간 할 말</dt><dd>${SELF}</dd></div>
+      <div><dt>칭찬 한 줄</dt><dd>${PRAISE}<br><span class="sub">했어요를 누르면 보여요</span></dd></div>
       <div><dt>지지자</dt><dd>김민서(대학 동기) · 매주 지난주 성공률 메일<br><span class="sub">받는 분이 받기를 누르면 시작</span></dd></div>
     </dl>
     <p class="t16">목표에 못 미친 주는 나를 탓하지 않고 계획을 고칩니다. 2주 연속 못 미치면 수준을 낮추거나 계기·결과를 고칩니다.</p>
@@ -296,7 +301,7 @@ const ptsCard = (p, on, extra='') => `<section class="pts-card" aria-labelledby=
 
 const todayDay = (picked, sit='주간회의나 1:1') => `<section class="today" aria-labelledby="q">
     <h2 id="q" class="t18">오늘, ${sit}에서 해 보세요</h2>
-    <p class="t14 sub">나에게 할 말: ${SELF}</p>
+    <p class="t14 sub">그 순간 나에게 할 말: ${SELF}</p>
     ${picked ? `<div class="rec3"><button class="recL on" aria-pressed="true">했어요</button><button class="recL">못 했어요</button><button class="recL">상황 없었어요</button></div>
       <p class="t14" role="status">오늘 기록: 했어요 · <span class="strong">+1점</span>, 지금 7점</p>`
       : `<div class="rec3"><button class="recL">했어요</button><button class="recL">못 했어요</button><button class="recL">상황 없었어요</button></div>
@@ -309,18 +314,21 @@ const links = `<section class="block list" aria-label="더 보기">
     <a class="list-row" href="#"><span class="t16 strong">계획 수정 기록</span><span class="t14 sub num">22일째 연습 수준 1 → 2</span><i class="chev"></i></a>
   </section>`;
 
-SCREENS['s6-day'] = () => ({ tab: 2, html: growTop() + `<main>${steps(6,'실행')}
+const s6Day = (praise) => ({ tab: 2, html: growTop() + `<main>${steps(6,'실행')}
   ${task(BEH, '26일째 · 4주차 · 연습 수준 2 · 주간회의, 1:1')}
-  ${todayDay(false)}
-  ${kpi(67, 55, '했어요 2번 / 판정 3일<br>관찰 때 27%')}
-  ${ptsCard(6, false)}
-  ${cal(DAYS, 26, {3: 40}, 5)}
-  ${links}${foot()}</main>` });
+  ${todayDay(praise)}
+  ${praise ? kpi(75, 55, '했어요 3번 / 판정 4일<br>관찰 때 27%') : kpi(67, 55, '했어요 2번 / 판정 3일<br>관찰 때 27%')}
+  ${ptsCard(praise ? 7 : 6, false)}
+  ${cal(praise ? DAYS + 'd' : DAYS, 26, {3: 40}, 5)}
+  ${links}${foot()}</main>${praise ? praiseToast(PRAISE) : ''}` });
+SCREENS['s6-day'] = () => s6Day(false);
+SCREENS['s6-praise-day'] = () => s6Day(true);
 
-SCREENS['s6-count'] = () => {
+const s6Count = (praise) => {
   // 횟수 기록 달력: [했어요, 못 했어요] 또는 'n' 상황 없음
   const obs = [[0,3],[1,2],[1,4],[0,2],[2,3],[1,2],[0,1], [1,2],'n',[2,1],null,null,null,null];
   const run = [[3,1],[2,2],[4,1],'n',[3,2],[2,0],null, [3,1],[4,1],[2,1],[3,0],[3,1],'t'];
+  const td = praise ? '4/5' : '3/4';
   let rows = '';
   const all = obs.concat(run);
   for (let w = 1; w <= 4; w++) {
@@ -328,7 +336,7 @@ SCREENS['s6-count'] = () => {
     for (let k = 1; k <= 7; k++) {
       const n = (w-1)*7+k, v = all[n-1], o = w <= 2;
       let c;
-      if (v === 't') c = `<div class="cell ct is-today" aria-label="오늘 3/4">3/4</div>`;
+      if (v === 't') c = `<div class="cell ct is-today" aria-label="오늘 ${td}">${td}</div>`;
       else if (n > 27) c = '<div class="cell future"></div>';
       else if (v === 'n') c = '<div class="cell na"></div>';
       else if (!v) c = `<div class="cell${o?'" style="border-radius:50%':''}"></div>`;
@@ -342,22 +350,24 @@ SCREENS['s6-count'] = () => {
   ${task(BEH2, '27일째 · 4주차 · 연습 수준 1 · 자리로 질문하러 올 때')}
   <section class="today" aria-labelledby="q">
     <h2 id="q" class="t18">질문이 올 때마다 눌러 주세요</h2>
-    <p class="t14 sub">나에게 할 말: "답은 두 번째로."</p>
+    <p class="t14 sub">그 순간 나에게 할 말: "답은 두 번째로."</p>
     <div class="cntL">
-      <div class="col"><span class="t14 strong">했어요</span><span class="n">3</span><div class="bt"><button class="minus" aria-label="했어요 1 빼기">−1</button><button class="plus">+1</button></div></div>
+      <div class="col"><span class="t14 strong">했어요</span><span class="n">${praise ? 4 : 3}</span><div class="bt"><button class="minus" aria-label="했어요 1 빼기">−1</button><button class="plus">+1</button></div></div>
       <div class="col"><span class="t14 strong">못 했어요</span><span class="n">1</span><div class="bt"><button class="minus" aria-label="못 했어요 1 빼기">−1</button><button class="plus">+1</button></div></div>
     </div>
     <button class="recL" disabled style="height:var(--touch)">오늘은 상황 없었어요</button>
   </section>
-  ${kpi(78, 50, '했어요 18번 / 판정 장면 23번<br>관찰 때 29%')}
-  ${ptsCard(11, true)}
+  ${praise ? kpi(79, 50, '했어요 19번 / 판정 장면 24번<br>관찰 때 29%') : kpi(78, 50, '했어요 18번 / 판정 장면 23번<br>관찰 때 29%')}
+  ${ptsCard(praise ? 12 : 11, true)}
   <section class="block" aria-labelledby="g">
     <div class="row-between"><h2 id="g" class="t18">기록 달력</h2><span class="t12 sub">칸: 했어요 / 판정 장면</span></div>
     <div class="legend t12 sub"><span><i class="cell ct" style="width:20px"></i>그날 횟수</span><span><i class="cell na"></i>상황 없었어요</span><span><i class="cell"></i>기록 없음</span><span><i class="cell round"></i>관찰 기록</span></div>
     <div class="grid90" role="img" aria-label="주별 기록 달력">${rows}</div>
     <p class="t12 sub more-weeks">기록하는 동안 주 줄이 이어져요</p>
-  </section>${foot()}</main>` };
+  </section>${foot()}</main>${praise ? praiseToast(PRAISE2) : ''}` };
 };
+SCREENS['s6-count'] = () => s6Count(false);
+SCREENS['s6-praise-count'] = () => s6Count(true);
 
 SCREENS['s6-levelup'] = () => ({ tab: 2, html: growTop() + `<main>${steps(6,'실행')}
   ${task(BEH, '22일째 · 4주차 · 연습 수준 1 · 1:1')}
@@ -393,12 +403,50 @@ SCREENS['s6-reward'] = () => ({ tab: 2, html: growTop('도') + `<main>${steps(6,
     <div><h2 id="rw" class="t22">보상 받기</h2><p class="t14 sub">지난주 목표를 채웠어요. 12월 10일(목)까지 받을 수 있어요.</p></div>
     <p class="t14">쓸 수 있는 점수 <span class="strong num">11점</span></p>
     <div class="choices">
-      <div class="choice on"><span class="rd"></span><span class="t16 strong">원두 한 봉 사기</span><span class="t14 sub num">8점</span></div>
-      <div class="choice"><span class="rd"></span><span class="t16 strong">좋아하는 식당에서 점심</span><span class="t14 sub num">10점</span></div>
-      <div class="choice off"><span class="rd" style="border-color:var(--n-300)"></span><span class="t16 sub">주말 오전 운동 수업</span><span class="t14 sub num">15점 · 4점 더 모으면 고를 수 있어요</span></div>
+      <div class="choice on"><span class="rd"></span><span class="t16 strong">원두 한 봉 사기</span><span class="t14 sub num">8점 · 선물</span></div>
+      <div class="choice"><span class="rd"></span><span class="t16 strong">좋아하는 식당에서 점심</span><span class="t14 sub num">10점 · 선물</span></div>
+      <div class="choice off"><span class="rd" style="border-color:var(--n-300)"></span><span class="t16 sub">보고 싶던 드라마 몰아 보기</span><span class="t14 sub num">15점 · 즐기는 일 · 4점 더 모으면 고를 수 있어요</span></div>
     </div>
     <div class="acts"><button class="btn primary lg wide">원두 한 봉 사기 받기</button><p class="t12 sub" style="text-align:center">받으면 3점이 남아요.</p></div>
   </section>` });
+
+/* ───────── S4 보상 메뉴와 칭찬 한 줄 ───────── */
+// 예시는 두 종류만: 나에게 주는 작은 선물 / 목표를 채운 뒤로 미뤄 둔 즐거움. 업무와 엮인 예시는 쓰지 않습니다.
+const exChip = (t, inMenu) => inMenu
+  ? `<span class="exchip in" aria-disabled="true"><i class="ic s16 i-check"></i>${t}</span>`
+  : `<button class="exchip">${t}</button>`;
+const kindSeg = (on) => `<div class="kind t14" role="radiogroup" aria-label="종류"><button role="radio" aria-checked="${on==='g'}" class="${on==='g'?'on':''}">선물</button><button role="radio" aria-checked="${on==='e'}" class="${on==='e'?'on':''}">즐기는 일</button></div>`;
+SCREENS['s4-reward'] = () => ({ tab: 2, html: backTop('계획 세우기') + `<main>${steps(4,'계획 세우기')}
+  <section class="sect"><h2 class="t18"><span class="ab">C</span>보상 메뉴</h2>
+    <p class="t14 sub">주간 목표를 채운 주에 점수로 나에게 줘요. 했어요 1번 = 1점.</p></section>
+  <div class="lv" style="margin-top:var(--s-16)" aria-label="내 보상 메뉴">
+    <div class="lv-row rw"><span class="t16 strong">원두 한 봉 사기</span><span class="val">8점</span><span class="t14 sub">선물</span></div>
+    <div class="lv-row rw"><span class="t16 strong">사고 싶던 책 한 권</span><span class="val">12점</span><span class="t14 sub">종류 안 고름</span></div>
+    <div class="lv-row rw edit"><span class="t16 strong">토요일 골프 라운드</span><span class="val" style="color:var(--b-700)">15점</span>
+      <div class="editbox">
+        <div class="field"><label>보상</label><div class="inp">토요일 골프 라운드</div></div>
+        <div class="field"><span class="lb">점수</span><div class="stepper"><button aria-label="1점 낮추기">−</button><span class="v">15점</span><button aria-label="1점 올리기">+</button></div></div>
+        <div class="field"><span class="lb">종류 <span class="opt-l">선택</span></span>${kindSeg('e')}</div>
+        <div class="rw-acts"><button class="btn text">지우기</button><button class="btn">닫기</button></div>
+      </div></div>
+  </div>
+  <section class="ex" aria-labelledby="ex">
+    <h3 id="ex" class="t14 strong">예시에서 담기</h3>
+    <div class="exg"><span class="t12 sub">나에게 주는 작은 선물</span>
+      <div class="exl">${exChip('좋아하는 원두 한 봉', true)}${exChip('맛집에서 점심')}${exChip('사고 싶던 책', true)}</div></div>
+    <div class="exg"><span class="t12 sub">목표를 채운 뒤로 미뤄 둔 즐거움</span>
+      <div class="exl">${exChip('보고 싶던 드라마 몰아 보기')}${exChip('주말 골프·운동', true)}${exChip('취미 시간')}</div></div>
+    <button class="btn lg wide">직접 적어 추가</button>
+  </section>
+  <div class="field" style="margin-top:var(--s-32)">
+    <label for="pr">했어요를 누를 때 나에게 할 말 <span class="opt-l">선택 · 40자까지</span></label>
+    <div class="inp" id="pr" style="justify-content:space-between">말을 아꼈다. 잘했어.<span class="t12 sub num">11/40</span></div>
+    <div class="toast-pv" aria-label="토스트 미리 보기"><span class="t16 strong">${PRAISE}</span><span class="t14 pv">+1점</span></div>
+    <p class="t12 sub">비워 두면 "기록했어요"만 보여요.</p>
+  </div>
+  <p class="t14 sub" style="margin-top:var(--s-24)">보상과 칭찬은 나만 봐요. 회사와 지지자에게 가지 않아요.</p>
+  <button class="btn primary lg wide" style="margin-top:var(--s-16)">계획 저장</button>
+  ${foot(false)}</main>` });
 
 /* ───────── S4 지지자 ───────── */
 const supHead = `${steps(4,'계획 세우기')}
@@ -491,8 +539,9 @@ SCREENS['sr-restart'] = () => ({ tab: 2, html: backTop('같은 계획 다시 시
   <dl class="dl t14" style="margin-top:var(--s-24)">
     <div><dt>새 행동</dt><dd class="t16 strong">${BEH}</dd></div>
     <div><dt>상황</dt><dd>주간회의, 1:1</dd></div>
-    <div><dt>나에게 할 말</dt><dd>${SELF}</dd></div>
-    <div><dt>보상</dt><dd class="num">8점 원두 한 봉 사기 · 15점 주말 오전 운동 수업</dd></div>
+    <div><dt>그 순간 할 말</dt><dd>${SELF}</dd></div>
+    <div><dt>칭찬 한 줄</dt><dd>${PRAISE}</dd></div>
+    <div><dt>보상</dt><dd class="num">8점 원두 한 봉 사기<br>12점 사고 싶던 책 한 권<br>15점 토요일 골프 라운드</dd></div>
     <div><dt>지난 관찰</dt><dd class="num">새 행동 27% <span class="sub">· 참고로만 보여요</span></dd></div>
   </dl>
   <a class="t14 link" href="#" style="display:inline-block;padding:var(--s-12) 0">내용 고치기</a>

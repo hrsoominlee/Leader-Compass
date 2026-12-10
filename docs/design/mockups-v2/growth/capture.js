@@ -17,9 +17,12 @@ const SCREENS = [
   ['s2-observe-day', 'S2 · 관찰(일 기록)'],
   ['s2-observe-count', 'S2 · 관찰(횟수 기록)'],
   ['s4-target', 'S4 · 목표 추천과 고치기'],
+  ['s4-reward', 'S4 · 보상 메뉴와 칭찬 한 줄'],
   ['s5-contract', 'S5 · 계약 이대로 시작하기'],
   ['s6-day', 'S6 · 실행(일 기록)'],
   ['s6-count', 'S6 · 실행(횟수 기록)'],
+  ['s6-praise-day', 'S6 · 했어요 뒤 칭찬 토스트(일)'],
+  ['s6-praise-count', 'S6 · +1 뒤 칭찬 토스트(횟수)'],
   ['s6-levelup', 'S6 · 수준 올리기 제안'],
   ['s6-blocked', 'S6 · 2주 미달: 둘 중 고르기'],
   ['s6-reward', 'S6 · 주간 보상 받기'],
@@ -30,7 +33,7 @@ const SCREENS = [
   ['settings-reminder', '설정 · 알림'],
   ['sr-restart', 'SR · 같은 계획 다시 시작'],
 ];
-const SHEET = ['s6-reward'];
+const SHEET = ['s6-reward', 's6-praise-day', 's6-praise-count'];
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
@@ -59,7 +62,7 @@ const SHEET = ['s6-reward'];
       figure{margin:0} figcaption{font-size:18px;line-height:28px;margin-bottom:12px;font-weight:600}
       figcaption b{color:#26307F;margin-right:6px} figcaption span{display:block;font-size:13px;line-height:16px;color:#646F7B;font-weight:400}
       img{width:390px;display:block;border-radius:12px;box-shadow:0 4px 16px rgba(22,26,32,.12)}</style></head>
-      <body><h1>성장 계획 화면 시안 · 기획서 2판</h1><p>리더 앱 390px · 첫 화면 기준 · 2026-12-09 · 가상 데이터(세온물산, 정하린, 한도윤, 김민서)</p><div class="g">${tiles}</div></body></html>`;
+      <body><h1>성장 계획 화면 시안 · 기획서 2판</h1><p>리더 앱 390px · 첫 화면 기준 · 2026-12-10 · 가상 데이터(세온물산, 정하린, 한도윤, 김민서)</p><div class="g">${tiles}</div></body></html>`;
     fs.writeFileSync(path.join(out, '_overview.html'), html);
     const page = await browser.newPage({ viewport: { width: 48 * 2 + 6 * 390 + 5 * 32, height: 1000 }, deviceScaleFactor: 1 });
     await page.goto('file://' + path.join(out, '_overview.html'));
