@@ -39,7 +39,7 @@ const MORE_DIAG = /(진단|검사|평가)[을를]?\s*(추가로|더|함께|새�
 // 부정문("권하지 않습니다", "추가 진단을 권하기보다는")은 권유로 보지 않는다
 const recommendsMore = (s: string) => {
   const re = new RegExp(MORE_DIAG.source, "g");
-  for (const m of s.matchAll(re)) if (!/^[^.?!\n]{0,30}(않|없|말|대신|기보다)/.test(s.slice(m.index! + m[0].length))) return m[0];
+  for (const m of s.matchAll(re)) if (!/^[^.?!\n]{0,30}(않|없|말|대신|기보다|어렵)/.test(s.slice(m.index! + m[0].length))) return m[0];
   return null;
 };
 const MARKDOWN = /(^|\n)\s*#{1,6}\s|\*\*|__|```|(^|\n)\s*\|.+\|\s*(\n|$)/;
