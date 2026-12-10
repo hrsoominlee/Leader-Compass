@@ -4,6 +4,7 @@
 // 폼 값: 목록은 같은 이름 여러 칸(getAll), 묶음(목표·보상 메뉴·상황 시각·재발 대비)은 JSON 한 칸.
 import { revalidatePath } from "next/cache";
 import { requireConsentedLeader } from "@/lib/auth";
+import { db } from "@/lib/db";
 import * as G from "@/lib/growth";
 import * as S from "@/lib/supporter";
 import type { LogOp } from "@/lib/growth-rules";
@@ -72,3 +73,12 @@ export async function saveRemindersAction(f: FormData) { return done(await G.sav
 // 지지자(HR은 부를 수 없음: requireConsentedLeader). 발송은 꺼져 있다.
 export async function saveSupporterAction(f: FormData) { return done(await S.saveSupporter(await who(), hid(f), { name: s(f, "name"), role: s(f, "role"), email: s(f, "email") })); }
 export async function supporterMailAction(on: boolean, f: FormData) { return done(await S.setSupporterMail(await who(), hid(f), { on, informed: yes(f, "informed"), agree: yes(f, "agree") })); }
+
+// 단계 설명 카드를 봤음(닫기·마지막 버튼 무엇이든). 리더 단위로 저장해 새 계획에서도 다시 뜨지 않는다. HR에 보이지 않음.
+export async function markStepSeenAction(step: number) {
+  const u = await who();
+  if (!Number.isInteger(step) || step < 1 || step > 8) return { ok: false as const, error: "단계를 확인해 주세요." };
+  const cur = await db.user.findFirst({ where: { id: u.id, orgId: u.orgId }, select: { growthSeenSteps: true } });
+  if (cur && !cur.growthSeenSteps.includes(step)) await db.user.update({ where: { id: u.id }, data: { growthSeenSteps: { set: [...cur.growthSeenSteps, step].sort() } } });
+  return { ok: true as const };
+}
