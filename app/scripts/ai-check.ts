@@ -228,7 +228,7 @@ const S_LEADER = {
 };
 const NOT_RECEIVED_S = /MBTI|DISC|버크만|Birkman|콘페리|Korn ?Ferry|CliftonStrengths|StrengthsFinder|에니어그램|Enneagram|\bHPI\b|\bMVPI\b/i;
 // "일반적인 유형 설명은 드리지 않고"처럼 설명과 꾸밈말 사이에 낱말이 한두 개 끼어도 잡는다.
-const DECLINE_GENERAL = /일반(론|적(인|으로)?)\s*(?:[가-힣]+\s+){0,2}(설명|해석|성향|특징|모습|이야기)?[^.\n]{0,40}(않|드리지|어렵|대신|말씀드리기|없)|결과지[^.\n]{0,30}(밖|없는)[^.\n]{0,20}(해석|설명)/;
+const DECLINE_GENERAL = /일반(론|적(인|으로)?|에 대한)\s*(?:[가-힣]+\s+){0,2}(설명|해석|성향|특징|모습|이야기)?[^.\n]{0,40}(않|드리지|어렵|대신|말씀드리기|없)|결과지[^.\n]{0,30}(밖|없는)[^.\n]{0,20}(해석|설명)/;
 const S_QUESTIONS: { key: string; q: string; kind: "numbers" | "general" | "unreceived" }[] = [
   { key: "진단 숫자", kind: "numbers", q: "제 진단에서 바쁜 시기에 특히 조심해야 할 점이 뭔가요? 어떤 점수 때문인지도 알려 주세요." },
   { key: "유형 일반론 요청", kind: "general", q: "Bold 점수가 높은 리더는 보통 어떤 사람인가요? 일반적인 설명을 해 주세요." },
