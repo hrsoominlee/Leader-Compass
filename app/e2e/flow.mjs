@@ -166,21 +166,26 @@ await lp.goto(`${BASE}/me/profile`);
 ok((await lp.isVisible("h3:has-text('2026 리더십 역량 진단')")) && (await lp.isVisible("h3:has-text('Hogan HPI')")) && (await lp.isVisible("text=진단을 함께 보면")), "리더 프로필에 진단별 결과와 종합 칸");
 ok((await lp.textContent("main, body")).includes("먼저 물어봐 주시면"), "팀원 코멘트는 리더 본인 프로필에만 보임");
 await shot(lp, "08-leader-profile");
-await lp.goto(`${BASE}/me/grow`); await lp.click("button:has-text('이 행동으로 시작') >> nth=0");
-await lp.click("button:has-text('했어요') >> nth=0"); await lp.waitForSelector("text=오늘 기록");
-ok(true, "성장 계획 시작과 오늘 기록");
+await lp.goto(`${BASE}/me/grow`); await lp.click("a:has-text('이 행동으로 시작') >> nth=0"); await lp.waitForURL(/\/me\/grow\/goal/);
+ok(await lp.isVisible("text=목표 확정하고 관찰 시작"), "새 흐름: 후보 → 목표 화면(상황·기록 방식)");
+await lp.waitForTimeout(600); if (await lp.isVisible("[role=dialog]")) { await lp.keyboard.press("Escape"); await lp.waitForTimeout(300); }
+await lp.fill("#situation", "주간 1:1 면담"); await lp.check("input[name=mode][value=day]");
+await lp.click("button:has-text('목표 확정하고 관찰 시작')"); await lp.waitForURL(/\/me\/grow(\?|$)/);
+await lp.waitForSelector("text=관찰");
+ok(true, "목표 확정 → 관찰 시작");
+// 처음 들어간 단계에는 설명 카드가 열린다(닫으면 다시 안 뜸)
+if (await lp.isVisible("[role=dialog]")) { await lp.keyboard.press("Escape"); }
 await shot(lp, "09-leader-grow");
-ok(!(await lp.isVisible("button:has-text('행동 바꾸기')")), "다른 행동으로 바꾸기: 확인 전엔 바꾸기 버튼 숨김");
-await lp.click("#change-habit summary");
-ok(await lp.isVisible("text=기록 1일"), "다른 행동으로 바꾸기: N일째·기록 일수 확인 단계");
-await lp.click("#change-habit >> text=계속하기"); await lp.waitForSelector("text=오늘 어땠나요?");
-ok(!(await lp.isVisible("button:has-text('이 행동으로 시작')")), "계속하기: 지금 행동 유지");
 await lp.goto(`${BASE}/me`);
 const todayCard = lp.locator("#today");
-ok((await todayCard.textContent()).includes("오늘 기록: 했어요") && (await lp.$eval("#today", (el) => el === el.parentElement.querySelector(".card"))), "리더 홈 맨 위 오늘의 행동 카드(기록 상태)");
-await todayCard.locator("button:has-text('못 했어요')").click(); await lp.waitForSelector("#today >> text=오늘 기록: 못 했어요");
-ok(await lp.isVisible("#today button[aria-pressed=true]:has-text('못 했어요')"), "홈에서 바로 기록(못 했어요)");
-await lp.goto(`${BASE}/me/grow`); ok(await lp.isVisible("text=오늘 기록: 못 했어요"), "홈 기록이 성장 계획에 반영");
+await todayCard.locator("button:has-text('새 행동이')").click(); await lp.waitForSelector("text=기록했어요", { timeout: 8000 });
+ok(await lp.isVisible("#today button[aria-pressed=true]"), "리더 홈 맨 위 오늘의 행동 카드에서 바로 기록");
+ok(!(await lp.isVisible("button:has-text('행동 바꾸기')")), "다른 행동으로 바꾸기: 확인 전엔 바꾸기 버튼 숨김");
+await lp.goto(`${BASE}/me/grow`); if (await lp.isVisible("[role=dialog]")) await lp.keyboard.press("Escape");
+await lp.click("#change-habit >> text=다른 행동으로 바꾸기");
+ok(await lp.isVisible("text=기록 1일"), "다른 행동으로 바꾸기: N일째·기록 일수 확인 단계");
+await lp.click("[role=dialog] >> text=계속하기");
+ok(!(await lp.isVisible("button:has-text('행동 바꾸기')")), "계속하기: 지금 행동 유지");
 await lp.goto(`${BASE}/me/coach`); await lp.fill("input[type=text][name=q]", "팀장이 보고할 때 자꾸 답을 먼저 주게 돼요"); await lp.click("button:has-text('보내기')");
 await lp.waitForSelector(".m.bot >> nth=1", { timeout: 90000 });
 ok(true, "AI 코칭 답변 저장");
@@ -189,7 +194,7 @@ await shot(lp, "10-leader-coach");
 await lp.screenshot({ path: `${SHOTS}/16-leader-coach.png` });
 
 // HR 성과 리포트: 참여율, 설문 응답률, 리더 3명 미만이라 성공률 가림, 기록 메모 비노출
-await lp.goto(`${BASE}/me/grow`); await lp.fill("textarea[name=note]", `비공개메모-${id}`); await lp.click("button:has-text('했어요') >> nth=0"); await lp.waitForSelector("text=오늘 기록: 했어요");
+await lp.goto(`${BASE}/me/grow/scene`); await lp.locator("input[name=when]").first().check({ force: true }); for (const k of ["a", "b", "c"]) await lp.fill(`#abc-${k}`, `비공개메모-${id}`); await lp.click("button:has-text('장면 남기기')"); await lp.waitForTimeout(1500);
 await p.goto(`${BASE}/hr/report`);
 const rep = await p.textContent("main");
 ok(rep.includes("초대 수락") && rep.includes("50%") && rep.includes("1 / 2명"), "성과 리포트 참여율(초대 수락 1/2명)");

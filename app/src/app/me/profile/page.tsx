@@ -1,3 +1,4 @@
+import { Top } from "@/components/lc/Top";
 import { requireLeader } from "@/lib/auth";
 import { leaderProfile } from "@/lib/profile";
 import { confirmedDiags, synthesis, KIND_LABEL } from "@/lib/diagnostics";
@@ -5,11 +6,11 @@ import { confirmedDiags, synthesis, KIND_LABEL } from "@/lib/diagnostics";
 export default async function MyProfile() {
   const u = await requireLeader();
   const ds = await confirmedDiags(u.id);
-  if (!ds.length) return <><h1>내 프로필</h1><div className="card" style={{ marginTop: 12 }}><p className="sub">아직 HR이 확인한 진단이 없어요. 진단 결과가 올라오거나 설문이 마감되면 여기에 나타납니다.</p></div></>;
+  if (!ds.length) return <><Top back="/me" title="내 프로필" /><main><div className="card" style={{ marginTop: 12 }}><p className="sub">아직 HR이 확인한 진단이 없어요. 진단 결과가 올라오거나 설문이 마감되면 여기에 나타납니다.</p></div></main></>;
   const [syn, p] = await Promise.all([synthesis(u, ds), leaderProfile(u.id)]);
   return (
     <>
-      <h1>내 프로필</h1>
+      <Top back="/me" title="내 프로필" /><main>
       <p className="sub" style={{ margin: "6px 0 12px" }}>받은 진단 {ds.length}개. 진단이 쌓일수록 더 선명해집니다.</p>
       {ds.length > 1 && (
         <div className="card" style={{ border: "1.5px solid #CFE5DD" }}>
@@ -39,6 +40,6 @@ export default async function MyProfile() {
       )}
       {p.comments.length > 0 && <div className="card"><h3>팀원 코멘트 <span className="mute">익명</span></h3>{p.comments.map((c, i) => <div className="quote" key={i}>{c}</div>)}</div>}
       <p className="mute">이 결과는 내 성장을 돕는 데만 씁니다.</p>
-    </>
+    </main></>
   );
 }

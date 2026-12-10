@@ -59,42 +59,6 @@ export async function sendChat(f: FormData) {
   revalidatePath("/me/coach");
 }
 
-// 지금 화면(디자인 확정 전)의 "이 행동으로 시작" 버튼. 새 규칙으로는 "목표 확정하고 관찰 시작"이다.
-// 지금 화면에는 상황·기록 방식 칸이 없어 상황은 빈 값, 기록 방식은 일 기록으로 시작한다. 새 화면은 grow-actions.ts confirmGoalAction을 쓴다.
-export async function startHabit(f: FormData) {
-  const u = await requireConsentedLeader();
-  const who = { id: u.id, orgId: u.orgId, name: u.name };
-  const cur = await db.habit.findFirst({ where: { orgId: u.orgId, leaderId: u.id, active: true }, select: { id: true, state: true } });
-  if (cur?.state === "LEGACY") await changePlan(who, cur.id); // 이전 방식 계획은 바꿈으로 끝낸다(기록 보존)
-  else if (cur) redirect("/me/grow");
-  const newB = s(f, "nw"), oldB = s(f, "old"), metric = s(f, "metric");
-  if (!newB || !oldB || !metric) redirect("/me/grow");
-  await db.habit.create({ data: { orgId: u.orgId, leaderId: u.id, oldB, newB, metric, situation: s(f, "situation"), mode: "day", state: "OBSERVE", active: true } });
-  await db.reminderSetting.upsert({ where: { leaderId: u.id }, create: { orgId: u.orgId, leaderId: u.id }, update: {} });
-  redirect("/me/grow");
-}
-
-// 버튼별 상태는 bind로 넘긴다(폼 제출 버튼의 name/value가 서버 액션에 실리지 않는 경우가 있어서).
-export async function logHabitAs(status: string, f: FormData) {
-  f.set("status", status);
-  return logHabit(f);
-}
-
-// 지금 화면의 오늘 기록(s 했어요 / f 못 했어요 / n 상황 없었어요). 관찰 중이면 관찰 기록(새 행동 나왔어요 / 예전처럼), 시작 뒤면 실행 기록으로 저장된다.
-export async function logHabit(f: FormData) {
-  const u = await requireConsentedLeader();
-  const op = ({ s: "done", f: "miss", n: "none" } as const)[s(f, "status") as "s" | "f" | "n"] ?? "none";
-  await record({ id: u.id, orgId: u.orgId, name: u.name }, { habitId: s(f, "id") || undefined, op, ...(f.has("note") ? { note: s(f, "note") } : {}) });
-  revalidatePath("/me/grow");
-  revalidatePath("/me");
-}
-
-export async function stopHabit(f: FormData) {
-  const u = await requireConsentedLeader();
-  await changePlan({ id: u.id, orgId: u.orgId, name: u.name }, s(f, "id") || undefined);
-  redirect("/me/grow");
-}
-
 export async function askHR(f: FormData) {
   const u = await requireConsentedLeader();
   const text = s(f, "text").slice(0, 1000);

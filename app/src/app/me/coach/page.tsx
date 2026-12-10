@@ -1,3 +1,4 @@
+import { Top } from "@/components/lc/Top";
 import { requireLeader } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { aiReady } from "@/lib/ai";
@@ -12,7 +13,7 @@ export default async function Coach() {
   const msgs = (await db.chatMessage.findMany({ where: { leaderId: u.id }, orderBy: { createdAt: "desc" }, take: 60 })).reverse();
   return (
     <>
-      <h1>AI 코칭</h1>
+      <Top back="/me" title="AI 코칭" /><main>
       <p className={u.org.chatLogging ? "alert" : "okbox"} style={{ margin: "8px 0 12px" }}>{u.org.chatLogging ? "회사 정책에 따라 이 대화는 HR에 기록됩니다." : "이 대화는 회사(HR)에 공유되지 않습니다."}</p>
       {!aiReady() && <p className="alert" style={{ marginBottom: 12 }}>AI 코치가 아직 연결되지 않았습니다. 관리자 설정이 끝나면 답변합니다.</p>}
       <div className="msgs" style={{ marginBottom: 14 }}>
@@ -30,6 +31,6 @@ export default async function Coach() {
         <input type="text" name="q" placeholder="무엇이든 물어보세요" required style={{ flex: 1 }} aria-label="질문" />
         <SubmitButton>보내기</SubmitButton>
       </form>
-    </>
+    </main></>
   );
 }
