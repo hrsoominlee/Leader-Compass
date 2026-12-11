@@ -13,7 +13,7 @@ export default async function RestartPage({ searchParams }: { searchParams: Prom
   const busy = await db.habit.findFirst({ where: { orgId: u.orgId, leaderId: u.id, active: true }, select: { id: true } });
   const o = c.habit;
   const sup = await db.supporter.findFirst({ where: { habitId: o.id, orgId: u.orgId, leaderId: u.id }, select: { name: true, role: true } });
-  void G;
+  const contract = await G.restartPreview({ id: u.id, orgId: u.orgId, name: u.name }, c.id);
   return (
     <>
       <Top back="/me" title="같은 계획으로 다시 시작" />
@@ -26,6 +26,13 @@ export default async function RestartPage({ searchParams }: { searchParams: Prom
           <div><dt>기록 기준</dt><dd>{o.metric}</dd></div>
           <div><dt>지지자</dt><dd>{sup?.name ? `${sup.name}${sup.role ? ` (${sup.role})` : ""} · 메일은 꺼진 채로 가져와요` : "없음"}</dd></div>
         </dl>
+        {contract && (
+          <article className="contract" aria-labelledby="rc" style={{ marginTop: "var(--s-16)" }}>
+            <h2 id="rc" className="t18">나와의 계약</h2>
+            {contract.split("\n").map((l, i) => <p key={i} className="t14">{l}</p>)}
+            <p className="t12 sub">시작하면 오늘 날짜로 다시 쓴 같은 계약이 저장돼요.</p>
+          </article>
+        )}
         {busy ? (
           <div className="note t14" style={{ marginTop: "var(--s-24)" }}><i className="ic s20 i-alert" /><div>지금 하는 계획을 마친 뒤 다시 시작할 수 있어요. <Link className="link" href="/me/grow">성장 계획으로</Link></div></div>
         ) : (

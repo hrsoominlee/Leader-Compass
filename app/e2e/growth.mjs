@@ -510,7 +510,7 @@ try {
   ok(t.includes("어느 수준부터 다시 할까요?"), "G35: 같은 계획 다시 시작 → 시작 수준 고르기");
   await shot(q, "restart");
   await q.locator("label", { hasText: /수준 2/ }).first().click();
-  bug(t.includes("나와의 계약"), "BUG-3", "G35: 다시 시작 화면에 복사된 계약서가 보임(지금은 상황·새 행동 요약만)");
+  ok(t.includes("나와의 계약") && t.includes("을(를) 하겠습니다"), "G35: 다시 시작 화면에 복사된 계약서가 보임");
   ok(t.includes("새 행동") && t.includes("예전 행동") && t.includes("어느 수준부터 다시 할까요?"), "G35: 다시 시작 화면에 이전 계획 요약과 수준 고르기");
   await q.locator("label.check", { hasText: "위 내용대로 하겠습니다" }).click();
   await q.getByRole("button", { name: "같은 계획으로 다시 시작" }).click(); await q.waitForURL(/\/me\/grow\?step=6/); await actionDone(q, 1000); await closeSheet(q);
@@ -522,7 +522,10 @@ try {
   await db.habit.deleteMany({ where: { leaderId: L2.id } });
   await done({ endedDay: 50, today: 78 }); await T.createRunPlan(db, { orgId: A.org.id, leaderId: L2.id, today: 3, runDay: 1 });
   await go(q, "/me");
-  bug((await q.getByRole("button", { name: "흔들렸어요" }).count()) === 1, "BUG-2", "G35: 다른 계획이 진행 중이어도 홈에 마친 뒤 확인 카드가 보이고 '흔들렸어요' 뒤에 '지금 계획을 마친 뒤 다시 시작할 수 있어요' 안내(지금은 계획이 없을 때만 카드가 보임)");
+  ok((await q.getByRole("button", { name: "흔들렸어요" }).count()) === 1, "G35: 다른 계획이 진행 중이어도 홈에 마친 뒤 확인 카드가 보임");
+  await q.getByRole("button", { name: "흔들렸어요" }).click(); await actionDone(q, 900);
+  t = await text(q);
+  ok(t.includes("지금 계획을 마친 뒤 다시 시작할 수 있어요") && (await q.getByRole("link", { name: "같은 계획 다시 시작" }).count()) === 0, "G35: 진행 중인 계획이 있으면 '흔들렸어요' 뒤 안내만 보이고 다시 시작 버튼 없음");
   await homeAt(56); ok((await text(q)).includes("요즘도 이어지고 있나요?") && await q.locator("[aria-label*='8주']").count() === 1, "G35: +56일 8주 카드(앞 회차 답 안 했으면 새 회차만)");
   await homeAt(84); ok((await text(q)).includes("요즘도 이어지고 있나요?") && await q.locator("[aria-label*='12주']").count() === 1, "G35: +84일 12주 카드");
   await homeAt(112); ok(!(await text(q)).includes("요즘도 이어지고 있나요?"), "G35: +112일에는 카드 없음");
@@ -577,7 +580,7 @@ try {
   await go(d4, "/me/grow");
   t = await text(d4);
   console.log(`ℹ G1: 첫 후보 '추천' 칩 ${await d4.locator(".cand .badge").count()}개, '근거' 줄 ${t.includes("근거:") ? "있음" : "없음"}`);
-  bug((await d4.locator(".cand .badge").count()) >= 1 && t.includes("근거: 가상 사내 360 진단"), "BUG-4", "G1: HR이 확인한 진단의 개발 영역이 있으면 맞는 후보 첫 번째에 '추천' 칩과 '근거: {진단 이름}' 줄(후보 순서가 아직 설문 기준: 작업 기록 확인 필요 4)");
+  ok((await d4.locator(".cand.first .badge").count()) === 1 && t.includes("근거: 가상 사내 360 진단") && /구성원 육성|맡/.test(await d4.locator(".cand.first").innerText()), "G1: HR이 확인한 진단의 개발 영역이 있으면 맞는 후보 첫 번째에 '추천' 칩과 '근거: {진단 이름}' 줄");
   await shot(d4, "s0-candidates-diag");
   const mkObs = async (L, { today, scenes = 0, logs = [], mode = "day", pattern = false, baseline = null }) => {
     await db.habit.deleteMany({ where: { leaderId: L.id } });

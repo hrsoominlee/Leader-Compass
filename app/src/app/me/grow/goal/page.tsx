@@ -26,7 +26,7 @@ export default async function GoalPage({ searchParams }: { searchParams: Promise
       </>
     );
   }
-  const { cands } = await candidatesFor(u.id);
+  const { cands } = await candidatesFor(u.id, u.orgId);
   const c = cands.find((x) => x.id === sp.c);
   return (
     <>

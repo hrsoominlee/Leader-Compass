@@ -549,6 +549,25 @@ export async function answerCheck(who: Who, checkId: string, answer: "KEEP" | "S
   return { ok: true, canRestart: answer === "SHAKY" && !busy };
 }
 
+// 다시 시작할 때 옮겨 오는 값(수준별 목표, 지지자, 계약서 문장). 다시 시작 화면의 미리보기와 같은 계산을 쓴다.
+export async function restartParts(who: Who, o: Awaited<ReturnType<typeof db.habit.findFirstOrThrow<{ include: typeof FULL }>>>, startedAt: Date) {
+  const oi = toInput(o);
+  const goals = [1, 2, 3].map((l) => R.targetAt(oi.targets, l, o.endedDay ?? 1e9) ?? R.recommendTargets(o.baseline).goals[l - 1]) as R.Goal[];
+  const sup = await db.supporter.findFirst({ where: { habitId: o.id, orgId: who.orgId, leaderId: who.id } });
+  const contract = R.contractText({
+    leaderName: who.name, startedAt, runDay: 1, situation: o.situation, newB: o.newB, goals,
+    rewardLabel: menuOf(o).map((r) => `${r.label}(${r.points}점)`).join(", "), selfTalk: o.selfTalk,
+    supporter: sup?.name ? { name: sup.name, role: sup.role, mailOn: false } : null,
+  });
+  return { goals, sup, contract };
+}
+
+export async function restartPreview(who: Who, checkId: string) {
+  const c = await db.habitCheck.findFirst({ where: { id: checkId, orgId: who.orgId, leaderId: who.id, answer: "SHAKY", restartId: null }, include: { habit: { include: FULL } } });
+  if (!c) return null;
+  return (await restartParts(who, c.habit, new Date())).contract;
+}
+
 // "같은 계획 다시 시작": 1·3·4단계, 수준별 목표, 계약서를 복사한 새 계획을 6단계부터(관찰 없음). 지지자 메일은 꺼진 채(이름·역할만) 복사.
 export async function restartSame(who: Who, checkId: string, level: number, agree: boolean, now = Date.now()): Promise<Res<{ id: string }>> {
   const c = await db.habitCheck.findFirst({ where: { id: checkId, orgId: who.orgId, leaderId: who.id, answer: "SHAKY", restartId: null }, include: { habit: { include: FULL } } });
@@ -557,15 +576,8 @@ export async function restartSame(who: Who, checkId: string, level: number, agre
   if (!agree) return fail("\"위 내용대로 하겠습니다\"에 체크해 주세요.", "agree");
   if (await db.habit.findFirst({ where: { orgId: who.orgId, leaderId: who.id, active: true }, select: { id: true } })) return fail("지금 계획을 마친 뒤 다시 시작할 수 있어요.");
   const o = c.habit;
-  const oi = toInput(o);
-  const goals = [1, 2, 3].map((l) => R.targetAt(oi.targets, l, o.endedDay ?? 1e9) ?? R.recommendTargets(o.baseline).goals[l - 1]) as R.Goal[];
-  const sup = await db.supporter.findFirst({ where: { habitId: o.id, orgId: who.orgId, leaderId: who.id } });
   const startedAt = new Date(now);
-  const contract = R.contractText({
-    leaderName: who.name, startedAt, runDay: 1, situation: o.situation, newB: o.newB, goals,
-    rewardLabel: menuOf(o).map((r) => `${r.label}(${r.points}점)`).join(", "), selfTalk: o.selfTalk,
-    supporter: sup?.name ? { name: sup.name, role: sup.role, mailOn: false } : null,
-  });
+  const { goals, sup, contract } = await restartParts(who, o, startedAt);
   const n = await db.habit.create({
     data: {
       orgId: who.orgId, leaderId: who.id, startedAt, state: "RUN", active: true, mode: o.mode,

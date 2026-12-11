@@ -49,6 +49,7 @@ export function HomeToday({ g, check, last }: { g: GrowData | null; check: Check
 
   return (
     <>
+      {check && <CheckCard {...check} />}
       <section className="hero" aria-labelledby="t" id="today">
         <div className="meta t14">
           <span className="strong">{obs ? "관찰 중" : planning ? "계획 세우는 중" : maint ? "유지 단계" : "오늘의 행동"}</span>

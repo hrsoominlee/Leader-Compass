@@ -16,7 +16,7 @@ export default async function Grow({ searchParams }: { searchParams: Promise<{ s
   const g = await loadGrow(who);
 
   if (!g) {
-    const [{ cands, hasEvidence }, past] = await Promise.all([candidatesFor(u.id), G.pastPlans(who)]);
+    const [{ cands, hasEvidence }, past] = await Promise.all([candidatesFor(u.id, u.orgId), G.pastPlans(who)]);
     return (
       <>
         <Top title="성장 계획" initial={initialOf(u.name)} />
