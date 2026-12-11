@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시안 · 90일 성장 계획 8단계 (리더 앱 390px)</title>
+<style>
+/* ---- app/src/app/globals.css에서 리더 앱에 쓰는 부분을 그대로 옮김 ---- */
+:root{--g:#0B5D4B;--g2:#0E7A62;--gl:#E7F3EF;--ink:#1B2330;--sub:#5B6676;--mute:#6B7480;--line:#E6E9EE;--bg:#F4F6F8;--warn:#C2410C;--warnl:#FFF1E7;--bad:#B42318;--badl:#FDECEA;--ok:#067647;--okl:#E8F5EE}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR","Segoe UI",sans-serif;color:var(--ink);background:#D9DEE5;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:var(--g)}
+button,input,select,textarea{font:inherit;color:inherit}
+h1{font-size:24px;letter-spacing:-.5px;line-height:1.25}
+h2{font-size:18px;letter-spacing:-.3px;margin-bottom:10px}
+h3{font-size:15px;margin-bottom:8px}
+.sub{color:var(--sub)}.mute{color:var(--mute);font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;text-decoration:none}
+.btn:disabled{background:#D0D5DD;cursor:default}
+.btn.gh{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.full{width:100%}
+label{display:block;font-size:13px;font-weight:600;color:var(--sub);margin:12px 0 4px}
+input[type=text],input[type=number],select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:15px;min-height:44px}
+textarea{resize:vertical;line-height:1.5}
+.chip{display:inline-flex;align-items:center;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--gl);color:var(--g);white-space:nowrap}
+.chip.gray{background:#EEF0F3;color:var(--sub)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.stack>*+*{margin-top:10px}
+.note{background:#F6F4FE;border:1px solid #E4DDFB;border-radius:10px;padding:10px 12px;font-size:13px;color:#4B3A8C}
+.okbox{background:var(--okl);border:1px solid #BFE3CE;border-radius:10px;padding:10px 12px;font-size:13px;color:var(--ok)}
+.err{color:var(--bad);font-size:13px;margin-top:6px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px}
+.brand i{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#16A085,#0B5D4B)}
+.me{width:390px;margin:0 auto;background:#F7F8FA;padding:16px 16px 0}
+.me .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.policy span:first-child{text-wrap:balance}
+.policy{background:#EEF1F5;border:1px solid #DDE2E8;border-radius:10px;padding:0 12px;font-size:13px;color:#3D4654;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;margin:-4px 0 14px}
+.policy .more{margin-left:auto;color:var(--g);font-weight:700;text-decoration:underline;white-space:nowrap}
+.tabs{background:#fff;border-top:1px solid var(--line);display:flex;margin:18px -16px 0}
+.tabs a{flex:1;text-align:center;padding:12px 0 16px;font-size:12.5px;font-weight:700;color:var(--sub);text-decoration:none}
+.tabs a.on{color:var(--g)}
+.status{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:#F7F8FA;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px}
+.linkbtn{background:none;border:0;padding:8px 0;color:var(--sub);font-size:13.5px;text-decoration:underline;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+.logbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.logbtns .btn{padding:0 6px;font-size:14px;min-height:44px}
+.logbtns .btn[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+
+/* ---- 이번 시안에서 새로 쓰는 클래스 (설계 문서 7장에 값 정리) ---- */
+/* 단계 표시 */
+.stp{margin-bottom:12px}
+.stp ol{list-style:none;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.stp a{display:flex;flex-direction:column;align-items:center;justify-content:center;height:44px;border-radius:10px;font-weight:800;font-size:14px;text-decoration:none;border:1.5px solid var(--g2);background:#fff;color:var(--g);position:relative}
+.stp a.done{background:var(--gl);border-color:#CFE5DD;color:var(--g)}
+.stp a.now{background:var(--g);border-color:var(--g);color:#fff}
+.stp a.lock{background:#EEF0F3;border:1px dashed #A9B1BC;color:var(--sub)}
+.stp a.lock svg{width:10px;height:10px;margin-top:1px}
+.stp a.cur{outline:2px solid var(--ink);outline-offset:2px}
+.stp .cap{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;gap:8px}
+.stp .cap b{font-size:18px;letter-spacing:-.3px}
+.stp .cap span{font-size:13px;color:var(--sub);white-space:nowrap}
+.stp .why{font-size:14px;color:var(--sub);margin-top:2px}
+/* 과제 머리 */
+.phead{padding:14px 16px}
+.phead .k{font-size:12px;font-weight:700;color:var(--sub)}
+.phead .now{font-size:14px;color:var(--sub);margin-top:2px}
+.phead .nw{font-size:16px;font-weight:800;margin-top:6px;line-height:1.4}
+.phead .hr{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--sub);border-top:1px solid #F1F3F5;margin-top:10px;padding-top:8px}
+.phead .hr svg{flex:none}
+/* 기록 버튼(관찰용 두 줄) */
+.logbtns.two .btn{min-height:56px;line-height:1.25;font-size:13.5px;text-align:center}
+.yrow{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #F1F3F5;font-size:13.5px}
+.yrow b{white-space:nowrap}
+.yrow .logbtns{flex:1}
+.yrow .logbtns .btn{font-size:12.5px}
+/* 입력 묶음 */
+.fld{margin-top:14px}
+.fld:first-of-type{margin-top:4px}
+.fld>.l{display:flex;align-items:baseline;gap:6px;font-size:14px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.fld>.l .req{font-size:12px;font-weight:700;color:var(--g)}
+.fld>.l .opt{font-size:12px;font-weight:600;color:var(--sub)}
+.fld .help{font-size:13px;color:var(--sub);margin-top:5px}
+.hint{display:flex;gap:6px;font-size:13px;color:#4B3A8C;background:#F6F4FE;border-radius:8px;padding:7px 10px;margin-top:6px}
+.lst{display:flex;flex-direction:column;gap:6px}
+.lst .it{display:flex;gap:6px}
+.lst .it input{flex:1}
+.x{width:44px;height:44px;flex:none;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--sub);font-size:18px;cursor:pointer}
+.add{min-height:44px;border:1px dashed #A9B1BC;border-radius:10px;background:#fff;color:var(--g);font-weight:700;width:100%;margin-top:6px;cursor:pointer}
+.tagA,.tagB,.tagC{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;font-size:12px;font-weight:800;flex:none}
+.tagA{background:#E8EEF9;color:#1F4E9A}.tagB{background:#EEF0F3;color:#3D4654}.tagC{background:var(--gl);color:var(--g)}
+.chipq{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chipq button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;color:var(--ink);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700;font-size:14px}
+.seg span.on{background:var(--g);border-color:var(--g);color:#fff}
+.sect{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;margin:20px 0 8px}
+.sect small{font-weight:600;color:var(--sub);font-size:13px}
+.jump{display:flex;gap:6px;margin-bottom:12px}
+.jump a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;text-decoration:none;color:var(--ink);font-weight:700;font-size:13.5px}
+.check{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;font-weight:600;color:var(--ink);margin:0}
+.check i{width:22px;height:22px;border-radius:6px;border:2px solid #8A94A3;flex:none;margin-top:1px;display:grid;place-items:center;font-style:normal;font-size:14px;color:#fff}
+.check.on i{background:var(--g);border-color:var(--g)}
+.errsum{border:1px solid #F3C1BC;background:var(--badl);color:var(--bad);border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.errsum ul{padding-left:18px;margin-top:4px}
+.inv{border-color:var(--bad)!important;border-width:1.5px!important}
+/* 행동 고르기 */
+.pick .src{font-size:12.5px;color:var(--sub);margin-top:8px;padding-top:8px;border-top:1px solid #F1F3F5}
+.pick .kk{font-size:12px;font-weight:700;color:var(--sub)}
+.pick.rec{border:1.5px solid var(--g)}
+.flow{display:flex;flex-wrap:wrap;gap:4px 6px;font-size:12.5px;color:var(--sub);margin:4px 0 14px}
+.flow b{color:var(--ink)}
+/* 관찰 ABC 목록 */
+.abcl{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.abcl>div{display:flex;gap:8px;align-items:flex-start}
+.abcl .meta{font-size:12.5px;color:var(--sub)}
+/* 패턴 */
+.pbar2{display:grid;grid-template-columns:22px minmax(0,1fr) 36px;gap:8px;align-items:center;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:#fff}
+.pbar2.on{border:2px solid var(--g);background:#F4FAF8}
+.pbar2 .r{width:20px;height:20px;border-radius:50%;border:2px solid #8A94A3}
+.pbar2.on .r{border:6px solid var(--g)}
+.pbar2 .t{font-size:14px}
+.pbar2 .t i{display:block;height:6px;border-radius:3px;background:var(--g2);margin-top:5px}
+.pbar2 b{font-size:13px;text-align:right}
+.chain{display:flex;flex-direction:column;gap:0}
+.ring{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:6px;align-items:center}
+.ring .n{width:26px;height:26px;border-radius:50%;background:#EEF0F3;display:grid;place-items:center;font-size:12.5px;font-weight:800;color:var(--sub)}
+.ring.cut .n{background:var(--g);color:#fff}
+.ring .cutbtn{height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:11.5px;font-weight:700;color:var(--sub);line-height:1.2}
+.ring.cut .cutbtn{background:var(--g);border-color:var(--g);color:#fff}
+.ring.cut input{border:2px solid var(--g)}
+.arr{padding-left:9px;color:#A9B1BC;font-size:12px;height:14px;line-height:14px}
+.fixed{font-size:12px;color:var(--sub);margin-top:2px}
+/* 연습 수준 표 */
+.lv{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.lv th{text-align:left;font-size:12px;color:var(--sub);font-weight:700;padding:6px 6px;border-bottom:1px solid var(--line);background:#FAFBFC}
+.lv td{padding:8px 6px;border-bottom:1px solid #F1F3F5;vertical-align:top}
+.lv td:last-child{text-align:right;font-weight:800;white-space:nowrap}
+.lv tr.now td{background:#F4FAF8}
+/* 보상 */
+.rw{display:grid;grid-template-columns:78px minmax(0,1fr) 44px;gap:6px;align-items:center}
+.rw+.rw{margin-top:6px}
+.pts{display:flex;align-items:baseline;gap:8px}
+.pts b{font-size:30px;letter-spacing:-1px}
+.meter{height:10px;border-radius:5px;background:#EEF0F3;overflow:hidden;margin:8px 0 6px}
+.meter i{display:block;height:100%;background:var(--g2);border-radius:5px}
+/* 계약서 */
+.contract{border:1.5px solid #CFD6DE;background:#FFFEFB}
+.contract .ct{font-size:13px;font-weight:800;color:var(--sub);letter-spacing:2px;text-align:center;margin-bottom:12px}
+.contract p{font-size:15px;line-height:1.7}
+.contract ul{list-style:none;margin-top:10px;padding-top:10px;border-top:1px dashed #CFD6DE}
+.contract li{font-size:14px;line-height:1.6;padding-left:12px;position:relative;margin-top:6px}
+.contract li::before{content:"";position:absolute;left:0;top:10px;width:4px;height:4px;border-radius:50%;background:var(--sub)}
+.sig{margin-top:14px;padding-top:12px;border-top:1px solid #E6E9EE;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub)}
+.sig b{font-size:18px;color:var(--ink)}
+/* 제안 카드 */
+.sug{border:1.5px solid var(--g);background:#F4FAF8}
+.sug h3{display:flex;gap:6px;align-items:center}
+.sug .btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+/* 숫자 3개 */
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.nums div{background:#F7F8FA;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.nums span{display:block;font-size:12px;color:var(--sub);font-weight:600}
+.nums b{font-size:20px;letter-spacing:-.5px}
+.nums small{font-size:12px;color:var(--sub);font-weight:600}
+/* 90일 달력 */
+.cal{display:grid;grid-template-columns:34px repeat(7,minmax(0,1fr)) 36px;gap:3px;align-items:center;font-size:11.5px}
+.cal .wk{color:var(--sub);font-weight:700}
+.cal .rt{text-align:right;font-weight:700}
+.cal i{display:grid;place-items:center;height:28px;border-radius:6px;font-style:normal;font-weight:800;font-size:13px;background:#fff;border:1px solid #D0D5DD;color:var(--sub)}
+.cal i.s{background:var(--g2);border-color:var(--g2);color:#fff}
+.cal i.f{background:#fff;border:2px solid #5B6676;color:#3D4654}
+.cal i.n{background:#EEF0F3;border:1px solid #A9B1BC;color:#3D4654}
+.cal i.o{box-shadow:inset 0 -4px 0 #B9AEEA}
+.cal i.t{outline:2px solid var(--ink);outline-offset:1px}
+.cal i.fu{background:transparent;border:1px dashed #D0D5DD}
+.cal i.no{visibility:hidden}
+.cal .obsl{grid-column:2/9;font-size:11px;color:#4B3A8C;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--sub);margin-top:10px}
+.legend span{display:inline-flex;gap:5px;align-items:center}
+.legend i{width:16px;height:16px;border-radius:4px;display:inline-grid;place-items:center;font-style:normal;font-size:10px;font-weight:800}
+/* 표 */
+.wk3{width:100%;border-collapse:collapse;font-size:13.5px}
+.wk3 th{text-align:left;font-size:12px;color:var(--sub);font-weight:700;padding:6px;border-bottom:1px solid var(--line);background:#FAFBFC}
+.wk3 td{padding:9px 6px;border-bottom:1px solid #F1F3F5}
+.yes{color:var(--ok);font-weight:800}.notyet{color:var(--sub);font-weight:800}
+/* 잠김 */
+.lockcard{text-align:left}
+.lockcard .ic{width:40px;height:40px;border-radius:12px;background:#EEF0F3;display:grid;place-items:center;margin-bottom:10px}
+/* 다시 서명 / 안내 띠 */
+.banner{display:flex;gap:10px;align-items:center;border:1.5px solid var(--g);background:#F4FAF8;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px;font-weight:600}
+.banner a{margin-left:auto;white-space:nowrap;font-weight:800;min-height:44px;display:inline-flex;align-items:center}
+.viewing{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 0 0 12px;font-size:13.5px;color:var(--sub);margin-bottom:12px}
+.viewing a{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;font-weight:800}
+/* 시안 틀 */
+.screen{margin:28px auto;width:390px;box-shadow:0 2px 16px rgba(0,0,0,.08)}
+.lbl{width:390px;margin:40px auto 0;font:700 14px/1.4 sans-serif;color:#1B2330}
+.lbl small{display:block;font-weight:500;color:#3D4654}
+.toast{background:#1B2330;color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600;margin:0 0 12px}
+details.more>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--g);font-size:14px}
+details.more>summary::-webkit-details-marker{display:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="lk" viewBox="0 0 16 16"><path fill="currentColor" d="M4 7V5a4 4 0 1 1 8 0v2h.5A1.5 1.5 0 0 1 14 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 13.5v-5A1.5 1.5 0 0 1 3.5 7H4Zm2 0h4V5a2 2 0 1 0-4 0v2Z"/></symbol>
+<symbol id="eye" viewBox="0 0 16 16"><path fill="currentColor" d="M8 3C4.4 3 1.7 5.4.6 8c1.1 2.6 3.8 5 7.4 5s6.3-2.4 7.4-5C14.3 5.4 11.6 3 8 3Zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"/></symbol>
+</defs></svg>
+
+<!-- ===================================================== 0 -->
+<p class="lbl">S0 · 행동 고르기 (진행 중인 계획 없음)<small>후보 4개 + 직접 쓰기 + 지난 계획</small></p>
+<section class="screen" id="s0"><div class="me">
+  <div class="top"><div class="brand"><i></i>Leader Compass</div></div>
+  <div class="policy"><span>육성 전용 · 코칭 대화는 HR에 공유되지 않습니다</span><span class="more">안내 보기</span></div>
+  <h1>성장 계획</h1>
+  <p class="sub" style="margin:6px 0 4px">90일 동안 바꿀 행동 하나를 고르세요.</p>
+  <p class="flow"><b>목표</b>→<b>2주 관찰</b>→<b>패턴·계획·계약</b>→<b>실행</b>→<b>마무리</b></p>
+  <div class="card pick rec">
+    <div class="row"><span class="chip">추천</span><span class="kk">구성원 육성</span></div>
+    <p class="kk" style="margin-top:10px">지금</p>
+    <p class="sub">팀원이 문제를 가져오면 바로 해결책을 준다</p>
+    <p class="kk" style="margin-top:6px">바꿀 행동</p>
+    <h3 style="font-size:16px;margin:0">답을 주기 전에 질문 먼저 하기</h3>
+    <p class="src">근거: 2026 사내 360 · 개발 영역 "팀원에게 일을 맡기지 않고 직접 처리함"</p>
+    <a class="btn full" style="margin-top:12px">이 행동으로 목표 정하기</a>
+  </div>
+  <div class="card pick">
+    <div class="row"><span class="kk">구성원 육성</span></div>
+    <p class="kk" style="margin-top:8px">지금</p>
+    <p class="sub">중요한 일은 직접 처리한다</p>
+    <p class="kk" style="margin-top:6px">바꿀 행동</p>
+    <h3 style="font-size:16px;margin:0">이번 주 일 하나를 맡기고 결과만 확인하기</h3>
+    <p class="src">근거: 2026 사내 360</p>
+    <a class="btn gh full" style="margin-top:12px">이 행동으로 목표 정하기</a>
+  </div>
+  <p class="mute" style="margin:-4px 0 12px;color:var(--sub)">… 후보 2개 더</p>
+  <div class="card" style="border-style:dashed">
+    <h3>내 말로 직접 쓰기</h3>
+    <p class="sub" style="font-size:14px">후보에 맞는 행동이 없으면 빈 목표 화면에서 시작해요.</p>
+    <a class="btn gh full" style="margin-top:10px">직접 쓰기</a>
+  </div>
+  <h2 style="margin-top:22px">지난 계획</h2>
+  <div class="card" style="padding:4px 16px">
+    <a class="row" style="min-height:56px;text-decoration:none;color:inherit;border-bottom:1px solid #F1F3F5"><span><b style="font-size:14px">회의에서 내 의견은 마지막에 말하기</b><br><span class="mute" style="color:var(--sub)">2026.3.2 ~ 6.5 · 목표 도달로 마침</span></span><span aria-hidden="true">›</span></a>
+    <a class="row" style="min-height:56px;text-decoration:none;color:inherit"><span><b style="font-size:14px">지시할 때 "왜"를 한 문장 붙이기</b><br><span class="mute" style="color:var(--sub)">2025.10.6 ~ 11.20 · 여기서 마침</span></span><span aria-hidden="true">›</span></a>
+  </div>
+  <nav class="tabs"><a>홈</a><a>내 프로필</a><a class="on">성장 계획</a><a>AI 코칭</a></nav>
+</div></section>
+
+<!-- ===================================================== 1 -->
+<p class="lbl">S1 · 1단계 목표 정하기 (확정 전, 오류 상태 포함)<small>"목표 확정하고 관찰 시작"을 눌렀는데 새 행동 칸이 비었을 때</small></p>
+<section class="screen" id="s1"><div class="me">
+  <div class="top"><div class="brand"><i></i>Leader Compass</div></div>
+  <div class="policy"><span>육성 전용 · 코칭 대화는 HR에 공유되지 않습니다</span><span class="more">안내 보기</span></div>
+  <nav class="stp" aria-label="성장 계획 8단계">
+    <ol>
+      <li><a class="now cur" aria-current="step">1</a></li>
+      <li><a class="lock">2<svg><use href="#lk"/></svg></a></li><li><a class="lock">3<svg><use href="#lk"/></svg></a></li><li><a class="lock">4<svg><use href="#lk"/></svg></a></li><li><a class="lock">5<svg><use href="#lk"/></svg></a></li><li><a class="lock">6<svg><use href="#lk"/></svg></a></li><li><a class="lock">7<svg><use href="#lk"/></svg></a></li><li><a class="lock">8<svg><use href="#lk"/></svg></a></li>
+    </ol>
+    <div class="cap"><b>1 목표 정하기</b><span>1/8 · 지금</span></div>
+    <p class="why">바꿀 행동을 남이 봐도 알 수 있는 한 문장으로 정해요.</p>
+  </nav>
+  <div class="errsum" role="alert"><b>1칸을 채워 주세요</b><ul><li><a href="#nw" style="color:var(--bad)">무엇을 할까요</a></li></ul></div>
+  <div class="card">
+    <div class="fld"><div class="l">어떤 상황에서 <span class="req">필수</span></div>
+      <input type="text" value="팀원이 1:1이나 메신저로 문제를 가져올 때">
+      <p class="help">1:1, 주간회의처럼 자주 돌아오는 장면</p></div>
+    <div class="fld" id="nw"><div class="l">무엇을 할까요 <span class="req">필수</span></div>
+      <input type="text" class="inv" value="" placeholder="예: 답을 주기 전에 질문 하나 먼저 하기" aria-invalid="true" aria-describedby="nw-e">
+      <p class="err" id="nw-e">새 행동을 적어 주세요. 남이 봐도 했는지 알 수 있게요.</p></div>
+    <div class="fld"><div class="l">대신할 예전 행동 <span class="req">필수</span></div>
+      <input type="text" value="바로 해결책을 말해 준다"></div>
+    <div class="fld"><div class="l">기록 기준 <span class="req">필수</span></div>
+      <input type="text" value="첫 반응이 질문이었는지">
+      <p class="help">하루를 돌아보며 했어요·못 했어요를 가를 한 줄</p></div>
+  </div>
+  <details class="card" open style="padding-top:6px">
+    <summary style="min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer">왜 바꾸는지 적어 두기 <span class="mute" style="margin-left:6px;color:var(--sub)">선택</span></summary>
+    <div class="fld"><div class="l">바꾸면 얻는 것</div>
+      <div class="lst"><div class="it"><input type="text" value="팀원이 스스로 판단해서 내 시간이 생긴다"><button class="x" aria-label="이 줄 지우기">×</button></div></div>
+      <button class="add">+ 한 줄 더</button></div>
+    <div class="fld"><div class="l">지금대로 두면 잃는 것</div>
+      <div class="lst"><div class="it"><input type="text" placeholder="예: 팀이 계속 나를 기다린다"><button class="x" aria-label="이 줄 지우기">×</button></div></div>
+      <button class="add">+ 한 줄 더</button></div>
+    <div class="fld"><div class="l">목표를 떠올리게 할 장치</div>
+      <input type="text" placeholder="예: 휴대폰 잠금화면에 한 줄 적기"></div>
+  </details>
+  <div class="note" style="margin-bottom:12px">확정하면 오늘이 1일째예요. 첫 2주는 바꾸려 하지 않고 지켜보기만 해요.</div>
+  <button class="btn full">목표 확정하고 관찰 시작</button>
+  <a class="btn gh full" style="margin-top:8px">후보로 돌아가기</a>
+  <nav class="tabs"><a>홈</a><a>내 프로필</a><a class="on">성장 계획</a><a>AI 코칭</a></nav>
+</div></section>
+
+<!-- ===================================================== 1b hint -->
+<p class="lbl">S1-b · 새 행동 칸 힌트 (막지 않음)<small>"소통 잘하기"처럼 행동이 보이지 않는 말만 있을 때</small></p>
+<section class="screen" id="s1b"><div class="me" style="padding-bottom:16px">
+  <div class="card" style="margin:0">
+    <div class="fld"><div class="l">무엇을 할까요 <span class="req">필수</span></div>
+      <input type="text" value="팀원과 소통 잘하기" aria-describedby="nw-h">
+      <p class="hint" id="nw-h"><span aria-hidden="true">💡</span><span>어떤 말이나 동작으로 드러나나요? 예: "답을 주기 전에 '어떻게 보고 있어요?'라고 묻기"</span></p></div>
+  </div>
+</div></section>
+
+<!-- ===================================================== 2 -->
+<p class="lbl">S2 · 2단계 관찰하기 (관찰 5일째, "예전처럼 했어요" 누른 직후)<small>어제 비어 있음 · ABC 폼 열림 · 내가 전에 쓴 문장 칩</small></p>
+<section class="screen" id="s2"><div class="me">
+  <div class="top"><div class="brand"><i></i>Leader Compass</div></div>
+  <div class="policy"><span>육성 전용 · 코칭 대화는 HR에 공유되지 않습니다</span><span class="more">안내 보기</span></div>
+  <nav class="stp" aria-label="성장 계획 8단계">
+    <ol>
+      <li><a class="done" aria-label="1 목표 정하기, 완료">✓</a></li>
+      <li><a class="now cur" aria-current="step">2</a></li>
+      <li><a class="lock">3<svg><use href="#lk"/></svg></a></li><li><a class="lock">4<svg><use href="#lk"/></svg></a></li><li><a class="lock">5<svg><use href="#lk"/></svg></a></li><li><a class="lock">6<svg><use href="#lk"/></svg></a></li><li><a class="lock">7<svg><use href="#lk"/></svg></a></li><li><a class="lock">8<svg><use href="#lk"/></svg></a></li>
+    </ol>
+    <div class="cap"><b>2 관찰하기</b><span>관찰 5일째 / 14일</span></div>
+    <p class="why">바꾸려 하지 말고, 그 장면에서 내가 어떻게 하는지만 적어요.</p>
+  </nav>
+  <div class="card phead">
+    <p class="k">지금</p><p class="now">팀원이 문제를 가져오면 바로 해결책을 준다</p>
+    <p class="k" style="margin-top:6px">바꿀 행동</p><p class="nw" style="margin-top:0">답을 주기 전에 질문 먼저 하기</p>
+    <p class="hr"><svg width="14" height="14"><use href="#eye"/></svg>HR에는 과제 이름과 기록 여부만 보여요</p>
+  </div>
+  <div class="card">
+    <h3>오늘 그 장면에서 어땠나요?</h3>
+    <div class="logbtns two" role="group" aria-label="오늘 관찰 기록">
+      <button class="btn gh" aria-pressed="false">새 행동이<br>나왔어요</button>
+      <button class="btn gh" aria-pressed="true">예전처럼<br>했어요</button>
+      <button class="btn gh" aria-pressed="false">상황<br>없었어요</button>
+    </div>
+    <p class="sub" style="font-size:13px;margin-top:8px" role="status">오늘 기록: 예전처럼 했어요 · 바꾸려면 다른 버튼을 누르세요.</p>
+    <div class="yrow"><b>어제 12/8</b><span class="sub" style="font-size:12.5px">비어 있어요</span></div>
+    <div class="logbtns two" style="margin-top:6px" role="group" aria-label="어제 관찰 기록">
+      <button class="btn gh">새 행동이<br>나왔어요</button><button class="btn gh">예전처럼<br>했어요</button><button class="btn gh">상황<br>없었어요</button>
+    </div>
+  </div>
+  <div class="card" id="abc" style="border:1.5px solid var(--g)">
+    <div class="row"><h3 style="margin:0">방금 장면 적기</h3><span class="mute" style="color:var(--sub)">1분</span></div>
+    <p class="sub" style="font-size:13.5px;margin-top:4px">장면이 끝난 직후에 적을수록 정확해요.</p>
+    <div class="fld"><div class="l">언제 <span class="req">필수</span></div>
+      <div class="seg" role="radiogroup"><span>오전</span><span class="on">오후</span><span>저녁</span></div></div>
+    <div class="fld"><div class="l"><span class="tagA">A</span>무엇이 계기였나요 <span class="req">필수</span></div>
+      <input type="text" placeholder="누가, 언제, 어디서. 예: 주간회의에서 박 팀장이 일정 지연을 보고">
+      <div class="chipq" aria-label="내가 전에 쓴 문장"><button>주간회의에서 일정 지연 보고</button><button>퇴근 전 메신저 질문</button></div></div>
+    <div class="fld"><div class="l"><span class="tagB">B</span>실제로 무엇을 했나요 <span class="req">필수</span></div>
+      <input type="text" placeholder="예: 보고 중간에 해결책을 말했다">
+      <div class="chipq"><button>중간에 해결책을 말했다</button></div></div>
+    <div class="fld"><div class="l"><span class="tagC">C</span>바로 뒤에 무슨 일이 있었나요 <span class="req">필수</span></div>
+      <input type="text" placeholder="예: 회의가 10분 일찍 끝났다">
+      <p class="help">그 자리에서 곧바로 생긴 일을 적어요.</p></div>
+    <div class="fld"><div class="l">나중에 생길 일 <span class="opt">선택</span></div>
+      <input type="text" placeholder="예: 다음에도 팀장이 나를 기다린다"></div>
+    <button class="btn full" style="margin-top:16px">장면 저장</button>
+    <button class="linkbtn" style="width:100%;justify-content:center">나중에 적기</button>
+  </div>
+  <div class="row" style="margin:18px 0 8px"><h2 style="margin:0">내 장면 기록 3건</h2><a class="btn gh" style="min-height:44px">+ 장면 적기</a></div>
+  <div class="card abcl">
+    <span class="meta">4일째 · 오후</span>
+    <div><span class="tagA">A</span><span>주간회의에서 일정 지연 보고</span></div>
+    <div><span class="tagB">B</span><span>중간에 해결책을 말했다</span></div>
+    <div><span class="tagC">C</span><span>회의가 일찍 끝났다</span></div>
+  </div>
+  <p class="sub" style="font-size:13px">… 2건 더 · <a href="#">모두 보기</a></p>
+  <details class="confirm" style="margin-top:14px"><summary class="linkbtn">다른 행동으로 바꾸기</summary></details>
+  <nav class="tabs"><a>홈</a><a>내 프로필</a><a class="on">성장 계획</a><a>AI 코칭</a></nav>
+</div></section>
+
+<!-- ===================================================== 2L locked -->
+<p class="lbl">S2-L · 잠긴 단계를 눌렀을 때 (3단계)<small>토스트가 아니라 화면으로 보여 줌. 단계 표시의 3에 테두리</small></p>
+<section class="screen" id="s2l"><div class="me">
+  <div class="top"><div class="brand"><i></i>Leader Compass</div></div>
+  <div class="policy"><span>육성 전용 · 코칭 대화는 HR에 공유되지 않습니다</span><span class="more">안내 보기</span></div>
+  <nav class="stp" aria-label="성장 계획 8단계">
+    <ol>
+      <li><a class="done">✓</a></li><li><a class="now" aria-current="step">2</a></li>
+      <li><a class="lock cur">3<svg><use href="#lk"/></svg></a></li><li><a class="lock">4<svg><use href="#lk"/></svg></a></li><li><a class="lock">5<svg><use href="#lk"/></svg></a></li><li><a class="lock">6<svg><use href="#lk"/></svg></a></li><li><a class="lock">7<svg><use href="#lk"/></svg></a></li><li><a class="lock">8<svg><use href="#lk"/></svg></a></li>
+    </ol>
+    <div class="cap"><b>3 패턴 찾기</b><span>잠김</span></div>
+  </nav>
+  <div class="card lockcard">
+    <div class="ic" style="color:var(--sub)"><svg width="18" height="18"><use href="#lk"/></svg></div>
+    <h3 style="font-size:16px">관찰이 끝나는 12월 15일(화)에 열립니다</h3>
+    <p class="sub" style="font-size:14px">이 단계에서는 관찰 기록을 모아, 예전 행동이 어떤 계기로 시작되고 무엇이 그 행동을 붙잡는지 찾아요.</p>
+    <a class="btn full" style="margin-top:14px">2 관찰하기로 돌아가기</a>
+  </div>
+  <nav class="tabs"><a>홈</a><a>내 프로필</a><a class="on">성장 계획</a><a>AI 코칭</a></nav>
+</div></section>
+
+<!-- ===================================================== 3 -->
+<p class="lbl">S3 · 3단계 패턴 찾기 (관찰 끝, 기록 2건 → 연장 카드)<small>연장 카드가 맨 위. 그 아래 패턴 화면은 그대로 쓸 수 있음</small></p>
+<section class="screen" id="s3"><div class="me">
+  <div class="top"><div class="brand"><i></i>Leader Compass</div></div>
+  <div class="policy"><span>육성 전용 · 코칭 대화는 HR에 공유되지 않습니다</span><span class="more">안내 보기</span></div>
+  <nav class="stp" aria-label="성장 계획 8단계">
+    <ol>
+      <li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="now cur" aria-current="step">3</a></li>
+      <li><a class="lock">4<svg><use href="#lk"/></svg></a></li><li><a class="lock">5<svg><use href="#lk"/></svg></a></li><li><a class="lock">6<svg><use href="#lk"/></svg></a></li><li><a class="lock">7<svg><use href="#lk"/></svg></a></li><li><a class="lock">8<svg><use href="#lk"/></svg></a></li>
+    </ol>
+    <div class="cap"><b>3 패턴 찾기</b><span>3/8 · 지금</span></div>
+    <p class="why">내 기록에서 예전 행동이 시작되는 계기와 붙잡는 결과를 찾아요.</p>
+  </nav>
+  <div class="card" style="border:1.5px solid #E4DDFB;background:#FBFAFF">
+    <h3>관찰 기록이 2건이에요. 7일 더 관찰할까요?</h3>
+    <p class="sub" style="font-size:14px">기록이 3건 이상이면 패턴이 더 잘 보여요. 연장은 한 번만 할 수 있고, 90일 일정은 그대로예요.</p>
+    <div class="stack" style="margin-top:12px"><a class="btn full">7일 더 관찰하기</a><a class="btn gh full">지금 기록으로 패턴 찾기</a></div>
+  </div>
+  <div class="card">
+    <h3>관찰 14일 정리</h3>
+    <div class="nums"><div><span>장면 기록</span><b>2</b><small>건</small></div><div><span>새 행동</span><b>2</b><small>번</small></div><div><span>예전 행동</span><b>8</b><small>번</small></div></div>
+    <p style="margin-top:10px;font-size:14px">기준선 <b>20%</b> <span class="sub" style="font-size:13px">· 그 장면에서 새 행동이 나온 비율</span></p>
+  </div>
+  <h2 style="margin-top:18px">어떤 장면이 가장 많았나요?</h2>
+  <p class="sub" style="font-size:13.5px;margin:-4px 0 8px">내 기록 2건에서만 모았어요. 대표 하나씩 고르세요.</p>
+  <div class="card">
+    <div class="fld"><div class="l"><span class="tagA">A</span>대표 계기 <span class="req">필수</span></div>
+      <div role="radiogroup">
+        <div class="pbar2 on"><span class="r"></span><span class="t">주간회의에서 일정 지연 보고<i style="width:100%"></i></span><b>1건</b></div>
+        <div class="pbar2"><span class="r"></span><span class="t">퇴근 전 메신저 질문<i style="width:100%"></i></span><b>1건</b></div>
+      </div></div>
+    <div class="fld"><div class="l"><span class="tagB">B</span>대표 행동 <span class="req">필수</span></div>
+      <div class="pbar2 on"><span class="r"></span><span class="t">중간에 해결책을 말했다<i style="width:100%"></i></span><b>2건</b></div></div>
+    <div class="fld"><div class="l"><span class="tagC">C</span>그 행동을 붙잡는 바로 생긴 일 <span class="req">필수</span></div>
+      <div class="pbar2"><span class="r"></span><span class="t">회의가 일찍 끝났다<i style="width:100%"></i></span><b>1건</b></div>
+      <div class="pbar2 on"><span class="r"></span><span class="t">팀장이 바로 실행에 들어갔다<i style="width:100%"></i></span><b>1건</b></div>
+      <p class="help">예전 행동 바로 뒤에 좋은 일이 따라오면 그 행동은 계속 나와요.</p></div>
+    <p class="sub" style="font-size:13px;margin-top:10px">언제: 오전 0 · 오후 2 · 저녁 0</p>
+  </div>
+  <h2 style="margin-top:18px">행동 사슬</h2>
+  <p class="sub" style="font-size:13.5px;margin:-4px 0 8px">계기에서 예전 행동까지 이어지는 고리를 순서대로 적고, 끊을 고리 하나를 고르세요. 앞쪽에서 끊을수록 쉬워요.</p>
+  <div class="card">
+    <div class="chain">
+      <div class="ring"><span class="n">1</span><span><input type="text" value="주간회의에서 일정 지연 보고"><span class="fixed">대표 계기에서 가져옴</span></span><button class="cutbtn">여기서<br>끊기</button></div>
+      <div class="arr">↓</div>
+      <div class="ring cut"><span class="n">2</span><input type="text" value="답답함이 올라온다"><button class="cutbtn" aria-pressed="true">끊을<br>고리</button></div>
+      <div class="arr">↓</div>
+      <div class="ring"><span class="n">3</span><input type="text" value="보고 중간에 말을 끊는다"><button class="cutbtn">여기서<br>끊기</button></div>
+      <div class="arr">↓</div>
+      <div class="ring"><span class="n">4</span><span><input type="text" value="중간에 해결책을 말했다"><span class="fixed">대표 행동에서 가져옴</span></span><button class="cutbtn">여기서<br>끊기</button></div>
+    </div>
+    <button class="add" style="margin-top:10px">+ 고리 추가 (최대 6개)</button>
+    <div class="fld" style="margin-top:16px"><div class="l">2번 고리에서 대신 할 행동 <span class="req">필수</span></div>
+      <input type="text" value="메모에 '질문'이라고 적고 '어떻게 보고 있어요?'로 묻기"></div>
+  </div>
+  <button class="btn full">패턴 확정</button>
+  <button class="linkbtn" style="width:100%;justify-content:center">적은 것만 저장</button>
+  <nav class="tabs"><a>홈</a><a>내 프로필</a><a class="on">성장 계획</a><a>AI 코칭</a></nav>
+</div></section>
+
+<!-- ===================================================== 4 -->
+<p class="lbl">S4 · 4단계 계획 세우기<small>A·B·C 세 묶음 + 연습 수준 표 + 보상 메뉴. 위 바로가기 3칸</small></p>
+<section class="screen" id="s4"><div class="me">
+  <div class="top"><div class="brand"><i></i>Leader Compass</div></div>
+  <div class="policy"><span>육성 전용 · 코칭 대화는 HR에 공유되지 않습니다</span><span class="more">안내 보기</span></div>
+  <nav class="stp" aria-label="성장 계획 8단계">
+    <ol>
+      <li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="now cur" aria-current="step">4</a></li>
+      <li><a class="lock">5<svg><use href="#lk"/></svg></a></li><li><a class="lock">6<svg><use href="#lk"/></svg></a></li><li><a class="lock">7<svg><use href="#lk"/></svg></a></li><li><a class="lock">8<svg><use href="#lk"/></svg></a></li>
+    </ol>
+    <div class="cap"><b>4 계획 세우기</b><span>4/8 · 지금</span></div>
+    <p class="why">계기, 행동, 결과 중 바꿀 것을 정해요. 셋 다 조금씩 바꾸면 더 쉬워요.</p>
+  </nav>
+  <div class="jump"><a href="#pa"><span class="tagA">A</span>계기</a><a href="#pb"><span class="tagB">B</span>행동</a><a href="#pc"><span class="tagC">C</span>결과</a></div>
+  <div class="sect" id="pa"><span class="tagA">A</span>계기 바꾸기</div>
+  <div class="card">
+    <div class="fld"><div class="l">새 행동이 떠오르게 할 단서 <span class="req">1개 이상</span></div>
+      <div class="lst"><div class="it"><input type="text" value="주간회의 안건지 맨 위에 '질문 먼저' 적기"><button class="x" aria-label="지우기">×</button></div>
+      <div class="it"><input type="text" value="1:1 시작 전에 메모장을 펴 두기"><button class="x" aria-label="지우기">×</button></div></div>
+      <button class="add">+ 단서 추가</button></div>
+    <div class="fld"><div class="l">그 순간 나에게 할 말 <span class="opt">선택</span></div>
+      <input type="text" value="답은 팀이 먼저 낸다"></div>
+  </div>
+  <div class="sect" id="pb"><span class="tagB">B</span>행동 바꾸기</div>
+  <div class="card">
+    <p class="k" style="font-size:12px;font-weight:700;color:var(--sub)">새 행동</p>
+    <p style="font-weight:800">답을 주기 전에 질문 먼저 하기</p>
+    <label class="check on" style="margin-top:10px"><i>✓</i><span>질문하는 동안에는 해결책을 말할 수 없어요. 두 행동은 함께 할 수 없습니다. <span class="req" style="color:var(--g);font-size:12px">필수</span></span></label>
+    <div class="fld"><div class="l">끊을 고리(답답함이 올라온다)에서 할 행동 <span class="req">필수</span></div>
+      <input type="text" value="메모에 '질문'이라고 적고 '어떻게 보고 있어요?'로 묻기"></div>
+    <div class="fld"><div class="l">머릿속 연습 <span class="opt">선택</span></div>
+      <input type="text" placeholder="예: 출근길 1분, 오늘 회의 장면을 떠올리며 질문을 연습"></div>
+    <div class="fld"><div class="l">연습 수준 1 상황 <span class="req">1개 이상</span></div>
+      <p class="help" style="margin:0 0 6px">가장 쉬운 장면부터 시작해요. 내 관찰 기록에서 고르거나 직접 적어요.</p>
+      <div class="chipq"><button style="background:var(--g);color:#fff;border-color:var(--g)">✓ 1:1 면담</button><button>주간회의에서 일정 지연 보고</button><button>퇴근 전 메신저 질문</button><button>+ 직접 쓰기</button></div></div>
+    <div class="fld"><div class="l">연습 수준 2에 더할 상황 <span class="opt">선택</span></div>
+      <div class="chipq"><button style="background:var(--g);color:#fff;border-color:var(--g)">✓ 주간회의에서 일정 지연 보고</button><button>+ 직접 쓰기</button></div></div>
+    <p class="l" style="font-size:14px;font-weight:700;margin-top:16px">연습 수준과 주간 목표</p>
+    <table class="lv"><thead><tr><th>수준</th><th>연습 장면</th><th>목표</th></tr></thead><tbody>
+      <tr class="now"><td>1</td><td>1:1 면담</td><td>40%</td></tr>
+      <tr><td>2</td><td>+ 주간회의 일정 보고</td><td>55%</td></tr>
+      <tr><td>3</td><td>목표의 모든 장면</td><td>70%</td></tr></tbody></table>
+    <p class="help">기준선 20%에서 계산했어요. 서명하면 수준 1부터 시작해요. 목표를 넘은 주가 있으면 올릴지 물어볼게요.</p>
+  </div>
+  <div class="sect" id="pc"><span class="tagC">C</span>결과 바꾸기</div>
+  <div class="card">
+    <div class="fld"><div class="l">보상 메뉴 <span class="req">1개 이상</span></div>
+      <p class="help" style="margin:0 0 8px">했어요 1번 = 1점. 점수가 모이면 내가 정한 보상을 받아요. 작고 자주가 좋아요.</p>
+      <div class="rw"><input type="number" value="10" aria-label="점수"><input type="text" value="좋아하는 식당에서 점심" aria-label="보상"><button class="x" aria-label="지우기">×</button></div>
+      <div class="rw"><input type="number" value="30" aria-label="점수"><input type="text" value="갖고 싶던 책 사기" aria-label="보상"><button class="x" aria-label="지우기">×</button></div>
+      <button class="add">+ 보상 추가</button></div>
+    <div class="fld"><div class="l">새 행동 뒤에 둘 좋아하는 일 <span class="opt">선택</span></div>
+      <input type="text" value="기록한 다음에 오후 커피 마시기"></div>
+    <div class="fld"><div class="l">지지자 <span class="opt">선택</span></div>
+      <input type="text" placeholder="이름" style="margin-bottom:6px"><input type="text" placeholder="역할. 예: 금요일마다 잘된 장면을 같이 짚어 준다">
+      <p class="help">글로만 남아요. 앱이 지지자에게 아무것도 보내지 않아요.</p></div>
+    <div class="fld"><div class="l">팀 안에서 새 행동 뒤에 따라올 결과 <span class="opt">선택</span></div>
+      <input type="text" placeholder="예: 팀장이 자기 해법을 먼저 말한다"></div>
+  </div>
+  <button class="btn full">계획 저장</button>
+  <p class="sub" style="font-size:13px;text-align:center;margin-top:8px">필수 칸을 다 채워야 5 자기 계약이 열려요.</p>
+  <nav class="tabs"><a>홈</a><a>내 프로필</a><a class="on">성장 계획</a><a>AI 코칭</a></nav>
+</div></section>
+
+<!-- ===================================================== 5 -->
+<p class="lbl">S5 · 5단계 자기 계약 (서명 전)</p>
+<section class="screen" id="s5"><div class="me">
+  <div class="top"><div class="brand"><i></i>Leader Compass</div></div>
+  <div class="policy"><span>육성 전용 · 코칭 대화는 HR에 공유되지 않습니다</span><span class="more">안내 보기</span></div>
+  <nav class="stp" aria-label="성장 계획 8단계">
+    <ol>
+      <li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="now cur" aria-current="step">5</a></li>
+      <li><a class="lock">6<svg><use href="#lk"/></svg></a></li><li><a class="lock">7<svg><use href="#lk"/></svg></a></li><li><a class="lock">8<svg><use href="#lk"/></svg></a></li>
+    </ol>
+    <div class="cap"><b>5 자기 계약</b><span>5/8 · 지금</span></div>
+    <p class="why">정한 내용을 나에게 약속해요. 고치고 싶으면 앞 단계로 가서 고치세요.</p>
+  </nav>
+  <div class="card contract">
+    <p class="ct">자기 계약서</p>
+    <p>나 <b>김도윤</b>은(는) <b>2026년 12월 1일</b>부터 <b>2027년 2월 28일</b>까지, <b>팀원이 1:1이나 메신저로 문제를 가져올 때</b> <b>답을 주기 전에 질문 먼저 하기</b>를 하겠습니다.</p>
+    <ul>
+      <li>그 장면이 있는 날마다 기록합니다.</li>
+      <li>했어요 1번에 1점. 10점이 되면 "좋아하는 식당에서 점심", 30점이 되면 "갖고 싶던 책 사기"를 나에게 줍니다.</li>
+      <li>그 순간 나에게 할 말: "답은 팀이 먼저 낸다"</li>
+      <li>목표에 못 미친 주는 나를 탓하지 않고 계획을 고칩니다.</li>
+      <li>못 한 날이 이어지면 연습 수준을 낮춥니다.</li>
+    </ul>
+    <div class="sig"><span>서명 전</span><span>2026.12.18</span></div>
+  </div>
+  <label class="check on"><i>✓</i><span>위 내용대로 하겠습니다</span></label>
+  <button class="btn full" style="margin-top:10px">서명하기</button>
+  <p class="sub" style="font-size:13px;text-align:center;margin-top:8px">서명하면 실행이 시작되고, 했어요마다 점수가 쌓여요.</p>
+  <nav class="tabs"><a>홈</a><a>내 프로필</a><a class="on">성장 계획</a><a>AI 코칭</a></nav>
+</div></section>
+
+<!-- ===================================================== 6 -->
+<p class="lbl">S6 · 6단계 실행·기록 (33일째, 못 했어요 3번 이어진 직후)<small>오늘 → 장면 적기 → 낮추기 제안 → 점수 → 숫자 → 90일 달력</small></p>
+<section class="screen" id="s6"><div class="me">
+  <div class="top"><div class="brand"><i></i>Leader Compass</div></div>
+  <div class="policy"><span>육성 전용 · 코칭 대화는 HR에 공유되지 않습니다</span><span class="more">안내 보기</span></div>
+  <nav class="stp" aria-label="성장 계획 8단계">
+    <ol>
+      <li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="done">✓</a></li>
+      <li><a class="now cur" aria-current="step">6</a></li><li><a class="">7</a></li><li><a class="lock">8<svg><use href="#lk"/></svg></a></li>
+    </ol>
+    <div class="cap"><b>6 실행·기록</b><span>33일째 / 90일 · 5주차</span></div>
+  </nav>
+  <div class="card phead">
+    <div class="row"><p class="k">바꿀 행동</p><span class="chip">연습 수준 2 · 이번 주 목표 55%</span></div>
+    <p class="nw" style="margin-top:2px">답을 주기 전에 질문 먼저 하기</p>
+    <p class="sub" style="font-size:13.5px;margin-top:4px">연습 장면: 1:1 면담, 주간회의 일정 보고</p>
+    <p class="hr"><svg width="14" height="14"><use href="#eye"/></svg>HR에는 과제 이름과 기록 여부만 보여요</p>
+  </div>
+  <div class="card">
+    <h3>오늘, 1:1 면담이나 주간회의에서 질문 먼저 해 보세요</h3>
+    <p class="sub" style="font-size:14px;margin-bottom:10px">나에게 할 말: "답은 팀이 먼저 낸다"</p>
+    <div class="logbtns" role="group" aria-label="오늘 기록">
+      <button class="btn gh">했어요</button><button class="btn gh" aria-pressed="true">못 했어요</button><button class="btn gh">상황 없었어요</button>
+    </div>
+    <p class="sub" style="font-size:13px;margin-top:8px" role="status">오늘 기록: 못 했어요 · 바꾸려면 다른 버튼을 누르세요.</p>
+  </div>
+  <details class="card" open id="abc6" style="border:1.5px solid var(--g)">
+    <summary style="list-style:none;font-weight:800;min-height:24px">어떤 장면이었는지 짚어 볼까요?</summary>
+    <p class="sub" style="font-size:13.5px;margin-top:4px">짚어 보면 다음 계획이 보여요. 2단계와 같은 칸이에요.</p>
+    <div class="fld"><div class="l"><span class="tagA">A</span>무엇이 계기였나요 <span class="req">필수</span></div>
+      <input type="text" placeholder="누가, 언제, 어디서">
+      <div class="chipq"><button>주간회의에서 일정 지연 보고</button><button>퇴근 전 메신저 질문</button></div></div>
+    <p class="sub" style="font-size:13px;margin-top:8px">B 실제로 한 일 · C 바로 생긴 일 · 언제 · 나중에 생길 일 칸 생략(시안)</p>
+    <div class="fld"><div class="l">다음에 바꿀 것 <span class="opt">선택</span></div>
+      <div class="seg" style="grid-template-columns:1fr 1fr"><span><span class="tagA" style="margin-right:6px">A</span>계기</span><span><span class="tagC" style="margin-right:6px">C</span>결과</span></div>
+      <input type="text" style="margin-top:6px" placeholder="예: 회의 시작 전에 안건지를 미리 연다"></div>
+    <button class="btn full" style="margin-top:14px">장면 저장</button>
+    <button class="linkbtn" style="width:100%;justify-content:center">나중에 적기</button>
+  </details>
+  <div class="card sug" role="region" aria-label="연습 수준 제안">
+    <h3>못 한 날이 세 번 이어졌어요</h3>
+    <p style="font-size:14px">행동이 어려워서가 아니라 목표가 지금 상황보다 높을 수 있어요. 한 수준 낮춰 성공부터 다시 쌓을까요?</p>
+    <div class="btns"><a class="btn">한 수준 낮추기</a><a class="btn gh">이대로 계속</a></div>
+    <p class="sub" style="font-size:12.5px;margin-top:8px">어느 쪽이든 계약서는 그대로예요. 이 카드는 나만 봐요.</p>
+  </div>
+  <div class="card">
+    <div class="row"><h3 style="margin:0">내 점수</h3><span class="sub" style="font-size:13px">했어요 1번 = 1점</span></div>
+    <div class="pts" style="margin-top:6px"><b>14점</b><span class="sub" style="font-size:13.5px">"갖고 싶던 책 사기"까지 16점</span></div>
+    <div class="meter" role="img" aria-label="30점 중 14점"><i style="width:20%"></i></div>
+    <p class="sub" style="font-size:13px">받을 수 있는 보상: 좋아하는 식당에서 점심(10점) ✓</p>
+    <p class="sub" style="font-size:13px">기록 뒤에: 오후 커피 마시기</p>
+  </div>
+  <div class="card">
+    <div class="nums">
+      <div><span>이번 주</span><b>33%</b><br><small>목표 55%</small></div>
+      <div><span>했어요</span><b>14</b><small>일</small></div>
+      <div><span>연속 기록</span><b>9</b><small>일</small></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:8px"><h3 style="margin:0">90일 기록</h3><span class="sub" style="font-size:12.5px">주 끝 숫자: 주간 성공률</span></div>
+    <div class="cal" aria-label="90일 기록 달력. 표로 보기는 아래 링크">
+      <span class="wk">1주</span><i class="s o">✓</i><i class="f o">–</i><i class="f o">–</i><i class="n o">·</i><i class="f o">–</i><i class="f o">–</i><i class="n o">·</i><span class="rt">-</span>
+      <span class="wk">2주</span><i class="s o">✓</i><i class="f o">–</i><i class="f o">–</i><i class="s o">✓</i><i class="f o">–</i><i class="o"></i><i class="n o">·</i><span class="rt">-</span>
+      <span></span><span class="obsl">▲ 1~14일째 관찰 기간(점수·성공률에 넣지 않음)</span><span></span>
+      <span class="wk">3주</span><i class="s">✓</i><i class="f">–</i><i class="s">✓</i><i class="s">✓</i><i class="f">–</i><i class="n">·</i><i class="n">·</i><span class="rt">60%</span>
+      <span class="wk">4주</span><i class="s">✓</i><i class="s">✓</i><i class="f">–</i><i class="s">✓</i><i class="s">✓</i><i class="n">·</i><i class="s">✓</i><span class="rt">83%</span>
+      <span class="wk">5주</span><i class="s">✓</i><i class="f">–</i><i class="n">·</i><i class="f">–</i><i class="f t">–</i><i class="fu"></i><i class="fu"></i><span class="rt">33%</span>
+      <span class="wk">6주</span><i class="fu"></i><i class="fu"></i><i class="fu"></i><i class="fu"></i><i class="fu"></i><i class="fu"></i><i class="fu"></i><span class="rt"></span>
+      <span class="wk">…</span><span style="grid-column:2/9;font-size:11.5px;color:var(--sub)">7~12주 생략(시안)</span><span></span>
+      <span class="wk">13주</span><i class="fu"></i><i class="fu"></i><i class="fu"></i><i class="fu"></i><i class="fu"></i><i class="fu"></i><i class="no"></i><span class="rt"></span>
+    </div>
+    <div class="legend"><span><i style="background:var(--g2);color:#fff">✓</i>했어요</span><span><i style="border:2px solid #5B6676">–</i>못 했어요</span><span><i style="background:#EEF0F3;border:1px solid #A9B1BC">·</i>상황 없었어요</span><span><i style="border:1px solid #D0D5DD"></i>기록 없음</span><span><i style="outline:2px solid #1B2330;outline-offset:1px;border:1px solid #D0D5DD"></i>오늘</span></div>
+    <details class="more"><summary>표로 보기</summary></details>
+  </div>
+  <div class="row" style="margin:6px 0 8px"><h2 style="margin:0">내 장면 기록 7건</h2><a class="btn gh">+ 장면 적기</a></div>
+  <p class="sub" style="font-size:13px">관찰 2건 · 실행 5건 · <a href="#">모두 보기</a></p>
+  <details class="confirm" style="margin-top:10px"><summary class="linkbtn">다른 행동으로 바꾸기</summary></details>
+  <nav class="tabs"><a>홈</a><a>내 프로필</a><a class="on">성장 계획</a><a>AI 코칭</a></nav>
+</div></section>
+
+<!-- ===================================================== 6 resign -->
+<p class="lbl">S6-R · 서명 뒤 계획을 고쳤을 때 (모든 단계 맨 위 띠)</p>
+<section class="screen" id="s6r"><div class="me" style="padding-bottom:16px">
+  <div class="banner" role="status"><span>계획을 고쳤어요. 계약서에 다시 서명해 주세요.</span><a href="#">5단계로</a></div>
+  <div class="viewing"><span>지금 보는 곳: 4 계획 세우기</span><a href="#">6 실행·기록으로</a></div>
+  <div class="toast" role="status">+1점 · 지금 15점 · "갖고 싶던 책 사기"까지 15점</div>
+</div></section>
+
+<!-- ===================================================== 7 -->
+<p class="lbl">S7 · 7단계 재발 대비</p>
+<section class="screen" id="s7"><div class="me">
+  <div class="top"><div class="brand"><i></i>Leader Compass</div></div>
+  <div class="policy"><span>육성 전용 · 코칭 대화는 HR에 공유되지 않습니다</span><span class="more">안내 보기</span></div>
+  <nav class="stp" aria-label="성장 계획 8단계">
+    <ol>
+      <li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="done">✓</a></li>
+      <li><a class="now" aria-current="step">6</a></li><li><a class="cur">7</a></li><li><a class="lock">8<svg><use href="#lk"/></svg></a></li>
+    </ol>
+    <div class="cap"><b>7 재발 대비</b><span>실행 중 언제든</span></div>
+    <p class="why">무너지기 쉬운 장면과 그때 할 행동을 미리 정해요.</p>
+  </nav>
+  <div class="viewing"><span>지금 할 단계: 6 실행·기록</span><a href="#">돌아가기</a></div>
+  <div class="card">
+    <div class="fld"><div class="l">무너지기 쉬운 상황과 그때 할 행동 <span class="req">1쌍 이상</span></div>
+      <div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px">
+        <input type="text" value="분기 마감 주" aria-label="상황 1">
+        <p style="font-size:13px;color:var(--sub);margin:6px 0 4px">그때 할 행동</p>
+        <input type="text" value="1:1에서만 지키고 회의에서는 쉬어 간다" aria-label="그때 할 행동 1">
+        <div style="text-align:right"><button class="linkbtn">이 쌍 지우기</button></div>
+      </div>
+      <button class="add">+ 상황 추가</button></div>
+  </div>
+  <div class="card">
+    <h3>하루 놓친 다음 날</h3>
+    <p class="sub" style="font-size:14px">하루 놓친 것은 한 번의 실수예요. 계획을 놓게 만드는 건 '어차피 틀렸다'는 생각이에요. 놓친 다음 날 할 일을 미리 정해 두세요.</p>
+    <div class="fld"><div class="l">놓친 다음 날 할 일 <span class="opt">선택</span></div>
+      <input type="text" placeholder="예: 그날 가장 쉬운 1:1 하나에서만 해 본다"></div>
+  </div>
+  <button class="btn full">저장</button>
+  <h2 style="margin-top:22px">계획 수정 기록</h2>
+  <div class="card" style="padding:6px 16px">
+    <div style="padding:10px 0;border-bottom:1px solid #F1F3F5;font-size:14px"><b>33일째</b> · 수준 2 → 1 <span class="sub">(못 한 날 3번 이어짐)</span></div>
+    <div style="padding:10px 0;border-bottom:1px solid #F1F3F5;font-size:14px"><b>29일째</b> · 수준 1 → 2 <span class="sub">(지난주 67%)</span></div>
+    <div style="padding:10px 0;border-bottom:1px solid #F1F3F5;font-size:14px"><b>20일째</b> · 계획 고침 · 단서 1개 추가</div>
+    <div style="padding:10px 0;font-size:14px"><b>18일째</b> · 서명</div>
+  </div>
+  <p class="sub" style="font-size:13px">기록을 보고 계획을 고치는 것은 자연스러운 과정이에요.</p>
+  <nav class="tabs"><a>홈</a><a>내 프로필</a><a class="on">성장 계획</a><a>AI 코칭</a></nav>
+</div></section>
+
+<!-- ===================================================== 8 -->
+<p class="lbl">S8 · 8단계 유지·종료 (85일째, 기준 아직 아님)<small>최근 3주 표 + 유지 계획 + 4주 더 하기 / 여기서 마치기(확인 단계 열림)</small></p>
+<section class="screen" id="s8"><div class="me">
+  <div class="top"><div class="brand"><i></i>Leader Compass</div></div>
+  <div class="policy"><span>육성 전용 · 코칭 대화는 HR에 공유되지 않습니다</span><span class="more">안내 보기</span></div>
+  <nav class="stp" aria-label="성장 계획 8단계">
+    <ol>
+      <li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="done">✓</a></li><li><a class="done">✓</a></li>
+      <li><a>6</a></li><li><a class="done">✓</a></li><li><a class="now cur" aria-current="step">8</a></li>
+    </ol>
+    <div class="cap"><b>8 유지·종료</b><span>85일째 · 마무리 단계</span></div>
+    <p class="why">최근 3주를 보고, 기록과 보상을 줄여 가며 마무리해요.</p>
+  </nav>
+  <div class="card">
+    <h3>최근 끝난 3주</h3>
+    <table class="wk3"><thead><tr><th>주</th><th>판정일</th><th>성공률</th><th>수준</th><th>기준</th></tr></thead><tbody>
+      <tr><td>10주</td><td>7일</td><td>71%</td><td>3</td><td class="yes">✓ 충족</td></tr>
+      <tr><td>11주</td><td>6일</td><td>83%</td><td>3</td><td class="yes">✓ 충족</td></tr>
+      <tr><td>12주</td><td>3일</td><td>67%</td><td>3</td><td class="notyet">아직</td></tr></tbody></table>
+    <p class="sub" style="font-size:13px;margin-top:8px">기준: 연습 수준 3에서, 판정일 3일 이상, 성공률 70% 이상인 주가 3주 이어지기</p>
+    <p style="font-size:14px;margin-top:10px">한 주만 더 채우면 기준에 닿아요. 기록은 매일 다시 계산해요.</p>
+  </div>
+  <div class="card">
+    <h3>유지 계획</h3>
+    <div class="fld"><div class="l">기록 줄이기 <span class="req">목표 도달로 마칠 때 필수</span></div>
+      <div role="radiogroup" class="stack" style="margin-top:0">
+        <label class="check on" style="margin:0"><i style="border-radius:50%">●</i><span>주 1회 점검 4주</span></label>
+        <label class="check" style="margin:0"><i style="border-radius:50%"></i><span>기록 그만하기</span></label></div></div>
+    <div class="fld"><div class="l">보상 줄이기 <span class="opt">선택</span></div>
+      <input type="text" placeholder="예: 매번 → 세 번에 한 번"></div>
+    <div class="fld"><div class="l">걷어낼 단서 <span class="opt">선택</span></div>
+      <label class="check" style="margin:0 0 6px"><i></i><span>주간회의 안건지 맨 위에 '질문 먼저' 적기</span></label>
+      <label class="check" style="margin:0"><i></i><span>1:1 시작 전에 메모장을 펴 두기</span></label></div>
+    <div class="fld"><div class="l">팀 안에서 자연스럽게 따라오는 결과 <span class="opt">선택</span></div>
+      <input type="text" placeholder="예: 팀장이 자기 해법을 먼저 가져온다"></div>
+    <button class="btn gh full" style="margin-top:14px">유지 계획 저장</button>
+  </div>
+  <a class="btn full">4주 더 하기 <span style="font-weight:600;opacity:.85">(남은 연장 2번)</span></a>
+  <details class="confirm" open style="margin-top:8px"><summary class="btn gh full" style="display:flex">여기서 마치기</summary>
+    <div class="box" style="margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff">
+      <p style="font-size:14px;margin-bottom:10px">이번 계획의 기록은 그대로 남습니다. 같은 행동이나 다른 행동으로 언제든 다시 시작할 수 있어요.</p>
+      <div class="row" style="justify-content:flex-start;gap:8px"><button class="btn">마치기</button><button class="btn gh">계속하기</button></div>
+    </div></details>
+  <nav class="tabs"><a>홈</a><a>내 프로필</a><a class="on">성장 계획</a><a>AI 코칭</a></nav>
+</div></section>
+
+<!-- ===================================================== Home -->
+<p class="lbl">H · 홈 "오늘의 행동" 카드 상태별<small>관찰 중 / 서명 전 / 실행 중 / 실행 중+다시 서명 필요</small></p>
+<section class="screen" id="home"><div class="me" style="padding-bottom:16px">
+  <div class="card" style="border:1.5px solid var(--g)">
+    <div class="row"><span class="chip">오늘의 관찰</span><span class="sub" style="font-size:13px">관찰 5일째 / 14일</span></div>
+    <h3 style="margin:8px 0 2px">답을 주기 전에 질문 먼저 하기</h3>
+    <p class="sub" style="font-size:13px;margin-bottom:10px">바꾸려 하지 말고, 오늘 그 장면에서 어땠는지만 눌러 주세요.</p>
+    <div class="logbtns two"><button class="btn gh">새 행동이<br>나왔어요</button><button class="btn gh">예전처럼<br>했어요</button><button class="btn gh">상황<br>없었어요</button></div>
+    <a class="linkbtn" style="color:var(--g);font-weight:700">장면 적기 ›</a>
+  </div>
+  <div class="card" style="border:1.5px solid var(--g)">
+    <div class="row"><span class="chip">오늘의 관찰</span><span class="sub" style="font-size:13px">관찰 끝 · 계획 세우는 중</span></div>
+    <h3 style="margin:8px 0 2px">답을 주기 전에 질문 먼저 하기</h3>
+    <a class="btn full" style="margin:8px 0 10px">4 계획 세우기 이어 하기</a>
+    <p class="sub" style="font-size:13px;margin-bottom:6px">서명 전까지는 관찰 기록이 이어져요.</p>
+    <div class="logbtns two"><button class="btn gh" aria-pressed="true">새 행동이<br>나왔어요</button><button class="btn gh">예전처럼<br>했어요</button><button class="btn gh">상황<br>없었어요</button></div>
+  </div>
+  <div class="card" style="border:1.5px solid var(--g)">
+    <div class="row"><span class="chip">오늘의 행동</span><span class="sub" style="font-size:13px">33일째 / 90일 · 14점</span></div>
+    <h3 style="margin:8px 0 2px">답을 주기 전에 질문 먼저 하기</h3>
+    <p class="sub" style="font-size:13px;margin-bottom:10px">연습 장면: 1:1 면담</p>
+    <div class="logbtns"><button class="btn gh" aria-pressed="true">했어요</button><button class="btn gh">못 했어요</button><button class="btn gh">상황 없었어요</button></div>
+    <p class="sub" style="font-size:13px;margin-top:8px">오늘 기록: 했어요 · +1점</p>
+    <div class="yrow"><b>어제 12/8</b><span class="sub" style="font-size:12.5px">비어 있어요</span></div>
+    <div class="logbtns" style="margin-top:6px" role="group" aria-label="어제 기록"><button class="btn gh">했어요</button><button class="btn gh">못 했어요</button><button class="btn gh">상황 없었어요</button></div>
+  </div>
+  <div class="card" style="border:1.5px solid var(--g)">
+    <div class="row"><span class="chip">오늘의 행동</span><span class="sub" style="font-size:13px">40일째 / 90일 · 18점</span></div>
+    <h3 style="margin:8px 0 10px">답을 주기 전에 질문 먼저 하기</h3>
+    <div class="logbtns"><button class="btn gh">했어요</button><button class="btn gh">못 했어요</button><button class="btn gh">상황 없었어요</button></div>
+    <a class="linkbtn" style="color:var(--g);font-weight:700">계약서에 다시 서명해 주세요 ›</a>
+  </div>
+</div></section>
+<p style="height:40px"></p>
+</body>
+</html>

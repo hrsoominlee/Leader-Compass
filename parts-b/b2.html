@@ -1,0 +1,208 @@
+<body>
+<div class="demobar">
+  <div class="brand"><span class="dot"></span>Leader Compass<small>(가칭) · 시나리오 B 프로토타입</small></div>
+  <div class="seg"><button id="segL" class="on" onclick="setView('leader')">리더 앱</button><button id="segH" onclick="setView('hr')">HR 관리자 웹</button></div>
+  <div class="sp"></div>
+  <span class="demotag">데모 데이터 · 가상 인물</span>
+  <button class="dbtn" onclick="openGuide()">시연 순서</button>
+  <button class="dbtn" onclick="resetDemo()">초기화</button>
+</div>
+
+<section id="leaderView" class="stage">
+  <div class="phone"><div class="screen" id="screen">
+    <div class="sbar"><span>9:41</span><span>●●● 5G ▮</span></div>
+    <div class="apphead"><div class="t" id="appTitle">홈</div><div class="avatar">김</div></div>
+    <div class="content" id="lc"></div>
+    <nav class="tabbar" id="tabbar"></nav>
+  </div></div>
+  <aside class="side" id="sidenote"></aside>
+</section>
+
+<section id="hrView" class="hr hidden">
+  <aside class="hr-side" id="hrnav"></aside>
+  <main class="hr-main" id="hrc"></main>
+</section>
+
+<div id="toastWrap"></div>
+<div id="modalWrap"></div>
+
+<script>
+/* ============ SCENARIO B DATA ============
+   리더 데이터는 세 경로 중 하나로 들어온다.
+   own: 회사 자체 리더십 진단 결과 연동 / ai: JD·회사 요건으로 AI가 만든 맞춤 문항 / hr: HR이 직접 만든 문항
+   어떤 경로든 같은 구조(영역별 본인·팀원 점수, 코멘트, 강점·개발 영역·리스크)로 바꿔 코칭에 쓴다. */
+const DIAG = [
+  {id:'own', name:'자체 진단', s:'자체', ko:'회사 리더십 진단 연동', color:'#2F6FDE',
+   desc:'회사가 이미 하고 있는 리더십 진단 결과 파일을 HR이 올리면, AI가 항목을 읽어 강점·개발 영역·리스크로 정리합니다. HR이 확인한 뒤 앱에 반영됩니다.',
+   adds:'회사가 쓰는 리더십 기준 그대로 코칭이 이어집니다.', time:'회사 기존 진단 · HR 업로드'},
+  {id:'ai', name:'AI 맞춤 문항', s:'AI', ko:'JD·회사 요건 기반 문항', color:'#7C5CE0',
+   desc:'직무기술서(JD)와 회사가 리더에게 바라는 점을 바탕으로 AI가 이 자리에 맞는 문항을 만들고, HR이 검토해 본인과 팀원에게 보냅니다.',
+   adds:'지금 맡은 역할에서 실제로 필요한 행동을 기준으로 코칭합니다.', time:'본인·팀원 응답 · 약 3분'},
+  {id:'hr', name:'HR 문항', s:'HR', ko:'HR이 만든 설문', color:'#E07A2E',
+   desc:'HR이 회사의 리더십 원칙에 맞춰 직접 만든 문항을 본인과 팀원에게 보냅니다.',
+   adds:'회사가 강조하는 리더십 원칙을 기준으로 코칭합니다.', time:'본인·팀원 응답 · 약 3분'}];
+const DMAP = Object.fromEntries(DIAG.map(d=>[d.id,d]));
+
+const LEADER = {name:'김도윤', title:'상무 · 신사업영업본부장', meta:'부임 4개월차 · 구성원 28명'};
+const COMPANY = 'B사';
+
+/* 공통 영역 6개: 어떤 경로든 이 영역으로 묶어서 비교한다 */
+const DIMS = {dir:'방향 제시', exec:'실행·성과', grow:'구성원 육성', collab:'협업', comm:'경청·소통', change:'변화 관리'};
+
+const PROFILES = {
+  own:{title:'B사 리더십 역량 진단 2026', date:'2026.10', who:'본인 + 팀원 11명', scale:5,
+    items:[{k:'비전과 방향 제시',d:'dir',s:4.2,o:3.3},{k:'성과 책임',d:'exec',s:4.3,o:4.5},{k:'인재 육성',d:'grow',s:3.8,o:2.8},
+           {k:'부서 간 협업',d:'collab',s:3.9,o:3.5},{k:'경청과 소통',d:'comm',s:4.0,o:3.1},{k:'변화 주도',d:'change',s:4.1,o:3.3}],
+    comments:['결과 기준이 분명하고, 어려운 건은 직접 나서서 해결해 주신다.','회의에서 이미 결론이 정해져 있는 느낌이라 의견을 내기 어렵다.','신사업이 왜 이 방향인지 설명을 더 듣고 싶다.'],
+    risk:'압박이 커지면 세부 업무까지 직접 챙기려는 경향'},
+  ai:{title:'신사업영업본부장 맞춤 문항', date:'2026.12', who:'본인 + 팀원 9명', scale:5,
+    items:[{k:'신사업 방향 전달',d:'dir',s:4.1,o:3.2},{k:'매출 목표 추진',d:'exec',s:4.4,o:4.6},{k:'팀장 육성',d:'grow',s:3.7,o:2.7},
+           {k:'R&D·마케팅 협업',d:'collab',s:3.8,o:3.4},{k:'의견 끝까지 듣기',d:'comm',s:3.9,o:2.9},{k:'역할 전환 지원',d:'change',s:4.0,o:3.1}],
+    comments:['어려운 고객 건은 상무님이 직접 풀어 주셔서 든든하다.','보고하면 답이 바로 나와서, 내 생각을 말할 틈이 없다.','솔루션 영업으로 바뀌는 이유를 한 번 더 듣고 싶다.'],
+    risk:'급할수록 팀원 대신 직접 해결하려는 경향'},
+  hr:{title:'B사 리더십 원칙 설문', date:'2026.12', who:'본인 + 팀원 10명', scale:5,
+    items:[{k:'방향을 말로 설명한다',d:'dir',s:4.2,o:3.4},{k:'끝까지 책임진다',d:'exec',s:4.5,o:4.6},{k:'성장 기회를 준다',d:'grow',s:3.9,o:2.9},
+           {k:'벽 없이 일한다',d:'collab',s:3.8,o:3.6},{k:'먼저 듣는다',d:'comm',s:4.0,o:3.0},{k:'변화를 이끈다',d:'change',s:4.1,o:3.4}],
+    comments:['기준이 높고 실행이 빠르다.','의견을 내도 결론이 바뀌는 경험이 적다.','팀장들에게 더 맡겨 주셨으면 한다.'],
+    risk:'실적 압박이 오면 지시가 많아지는 경향'}};
+
+/* 자체 진단 결과 파일의 열 → 공통 영역 매핑 (AI 제안) */
+const OWN_COLS = [
+  {c:'VIS_방향제시', d:'dir', sure:96}, {c:'RES_성과책임', d:'exec', sure:94}, {c:'DEV_인재육성', d:'grow', sure:97},
+  {c:'COL_부서협업', d:'collab', sure:91}, {c:'COM_경청소통', d:'comm', sure:88}, {c:'CHG_변화주도', d:'change', sure:85},
+  {c:'TXT_강점', d:'cmt', sure:90}, {c:'TXT_개선점', d:'cmt', sure:90}];
+
+/* AI 맞춤 문항: AI 연결이 안 될 때 쓰는 준비된 결과 */
+const AI_QS = [
+  {q:'신사업이 왜 이 방향인지 팀이 이해할 수 있게 설명한다.', d:'dir'},
+  {q:'팀장이 고객 이슈를 가져오면, 답을 주기 전에 팀장의 생각을 먼저 묻는다.', d:'grow'},
+  {q:'기존 제품 영업 인력이 솔루션 영업으로 바뀌는 데 필요한 지원을 묻고 제공한다.', d:'change'},
+  {q:'R&D·마케팅과 일정이 부딪힐 때 상대의 제약을 먼저 듣는다.', d:'collab'},
+  {q:'매출 목표와 진행 상황을 팀이 같은 숫자로 알고 있게 한다.', d:'exec'},
+  {q:'회의에서 팀원의 의견을 끝까지 듣고 나서 내 의견을 말한다.', d:'comm'},
+  {q:'큰 딜을 팀장에게 맡기고, 결과만 확인한다.', d:'grow'},
+  {q:'이 리더와 일하면서 가장 도움이 되는 점과 바라는 점을 적어 주세요.', d:'cmt', open:true}];
+
+/* HR 문항 은행 */
+const BANK = [
+  {q:'우리 팀이 왜 이 일을 하는지 말로 설명한다.', d:'dir'},
+  {q:'약속한 결과는 끝까지 책임진다.', d:'exec'},
+  {q:'구성원에게 새로 배울 수 있는 일을 맡긴다.', d:'grow'},
+  {q:'다른 부서와 정보를 먼저 나눈다.', d:'collab'},
+  {q:'반대 의견도 끝까지 듣는다.', d:'comm'},
+  {q:'변화가 필요한 이유를 구성원이 납득하게 설명한다.', d:'change'},
+  {q:'실수를 탓하기보다 다음에 무엇을 바꿀지 함께 찾는다.', d:'grow'},
+  {q:'회의에서 구성원이 먼저 말할 기회를 준다.', d:'comm'},
+  {q:'이 리더가 계속했으면 하는 것 하나, 바꿨으면 하는 것 하나를 적어 주세요.', d:'cmt', open:true}];
+
+const JD = {title:'신사업영업본부장', reg:'HR 등록 · 2026.09',
+  items:['신규 B2B 솔루션 사업의 영업 조직 셋업, 2027년 매출 300억 달성',
+         '기존 제품 영업 인력의 솔루션 영업 전환(리스킬링)',
+         'R&D·마케팅과의 협업 체계 구축',
+         '차세대 팀장 3명 육성']};
+const REQ = '우리 회사 리더는 결론보다 이유를 먼저 말하고, 구성원이 스스로 판단할 기회를 줍니다. 부서 간 벽 없이 일합니다.';
+/* JD 책임 → 필요한 영역 */
+const GAP_B = [
+  {r:'신사업 비전 수립·전파', d:'dir', need:'방향을 말로 설명하기'},
+  {r:'기존 영업 인력의 역할 전환', d:'change', need:'전환 이유 설명과 지원'},
+  {r:'신사업 매출 300억 달성', d:'exec', need:'성과 추진(지금 수준 유지)'},
+  {r:'R&D·마케팅 협업 체계', d:'collab', need:'상대 제약 먼저 듣기'},
+  {r:'차세대 팀장 육성', d:'grow', need:'맡기고 질문하기'},
+  {r:'회의 운영', d:'comm', need:'팀원이 먼저 말하게 하기'}];
+
+const PLAYBOOK = [
+  {q:'주간 영업회의에서 실적이 부진할 때', tag:'맡기고 질문하기',
+   habit:'부진 건을 하나씩 짚고, 해법을 직접 지시한다.',
+   do:'담당자가 먼저 원인과 다음 행동을 말하게 하고, 상무님 의견은 마지막에 덧붙입니다.',
+   say:'"이 건에서 막힌 지점이 어디라고 봐요? 다음 2주 안에 해볼 수 있는 건 뭐가 있을까요?"',
+   avoid:'회의 중에 "그 고객사는 내가 전화할게"라고 가져오기'},
+  {q:'기존 영업 인력에게 솔루션 영업 전환을 설명할 때', tag:'방향 설명하기',
+   habit:'목표 숫자와 일정 위주로 통보한다.',
+   do:'왜 바뀌어야 하는지, 그게 각자에게 어떤 기회인지를 먼저 말합니다.',
+   say:'"3년 뒤 고객이 원하는 건 제품이 아니라 문제 해결이에요. 이 전환을 먼저 해내는 사람이 이 조직의 핵심이 됩니다. 각자 필요한 지원은 이번 달 1:1에서 듣겠습니다."',
+   avoid:'전환을 "평가 기준이 바뀐다"로만 전달하기'},
+  {q:'R&D와 출시 일정이 부딪힐 때', tag:'먼저 듣기',
+   habit:'일정 준수를 강하게 요구하거나 상위에 에스컬레이션한다.',
+   do:'상대의 제약을 먼저 듣고, 일정·범위·인력 중 무엇을 조정할지 선택지를 함께 만듭니다.',
+   say:'"일정을 당겨 달라는 게 아니라, 고객 약속을 지킬 방법을 같이 찾고 싶어요."',
+   avoid:'첫 대화부터 상위 임원 보고로 압박하기'},
+  {q:'팀장이 큰 고객 미팅을 앞두고 있을 때', tag:'맡기고 질문하기',
+   habit:'직접 동행해서 미팅을 주도한다.',
+   do:'미팅 전에 15분 리허설을 하고, 미팅에서는 관찰자로 앉아 끝난 뒤 5분 복기합니다.',
+   say:'"오늘은 김 팀장이 리드하고 나는 뒤에서 볼게요. 끝나고 잘된 점 하나, 바꿀 점 하나만 얘기해요."',
+   avoid:'미팅 중간에 대화를 가져오기'},
+  {q:'고객 클레임이 터진 긴급 상황', tag:'지금 방식 유지',
+   habit:'역할을 빠르게 나누고 직접 지휘한다.',
+   do:'이때는 지금 방식이 맞습니다. 다만 상황이 정리되면 원인 복기는 팀에 맡기세요.',
+   say:'"오늘은 내가 정리할게요. 다음 주 복기는 박 팀장이 리드해 주세요."',
+   avoid:'긴급 모드를 평상시까지 이어가기'}];
+
+const HR_LEADERS = [
+  {n:'김도윤', t:'상무 · 신사업영업본부장', me:true, jd:true, last:'오늘'},
+  {n:'박서연', t:'상무 · 생산본부장', srcs:['own','hr'], jd:true, last:'어제'},
+  {n:'이준호', t:'전무 · 전략기획실장', srcs:['own','ai'], jd:true, last:'3일 전'},
+  {n:'최민아', t:'상무 · 인사본부장', srcs:['hr'], jd:false, last:'1주 전'},
+  {n:'한지훈', t:'상무 · R&D센터장', srcs:['ai'], jd:true, last:'오늘'},
+  {n:'정해린', t:'상무 · 마케팅본부장', srcs:['ai'], jd:true, last:'2일 전'},
+  {n:'오세영', t:'이사 · 구매팀장', srcs:[], jd:false, last:'-'},
+  {n:'윤가람', t:'이사 · 품질경영팀장', srcs:['hr'], jd:true, last:'5일 전'}];
+
+const TOPICS = [{k:'성과 면담·피드백', v:32}, {k:'위임·권한 이양', v:21}, {k:'협업 갈등', v:18}, {k:'변화 커뮤니케이션', v:15}, {k:'기타', v:14}];
+
+/* ============ STATE ============ */
+const SEED = () => ({
+  view:'leader', ltab:'home', htab:'dash',
+  done:{own:true, ai:false, hr:false}, active:'own', method:'own', newSrc:null,
+  own:{stage:'idle', risk:null},
+  ai:{jd:JD.items.join('\n'), req:REQ, qs:[], gen:'idle', live:false},
+  hrq:BANK.slice(0,4).map(x=>({...x})),
+  survey:null,
+  logging:'off', jdOn:true,
+  uploads:[{when:'2026.10.15', what:'B사 리더십 역량 진단 2026', n:'24명', by:'HR 관리자'}],
+  chat:[], openPb:0, habit:null, pick:'ask', hlog:null, days:null, abc:null, stageAdj:0, stepDecided:false, abcOpen:false, remind:true,
+  notify:'hr', alertSent:false, hrMsg:null, trialView:false,
+  alerts:[{who:'정해린', task:'지시할 때 "왜"를 한 문장 붙이기', kind:'기록 공백 4일', when:'2026.12.02', st:'new'},
+          {who:'한지훈', task:'회의에서 내 의견은 마지막에 말하기', kind:'연속 미달 3일 · 단계 낮춤', when:'2026.11.30', st:'done'}]
+});
+let S;
+try { S = JSON.parse(localStorage.getItem('lc_b_v1')) || SEED(); } catch(e){ S = SEED(); }
+const save = () => { try{ localStorage.setItem('lc_b_v1', JSON.stringify(S)); }catch(e){} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const doneList = () => DIAG.filter(d => S.done[d.id]);
+function toast(msg){ const w=document.getElementById('toastWrap'); w.innerHTML=`<div class="toast">${msg}</div>`; clearTimeout(toast._t); toast._t=setTimeout(()=>w.innerHTML="",5000); }
+function srcTags(ids){ return `<div class="src">${ids.filter(id=>id==='jd'||DMAP[id]).map(id=> id==='jd' ? `<b style="background:#475467">JD</b>` : `<b style="background:${DMAP[id].color}">${DMAP[id].name}</b>`).join('')}</div>`; }
+
+/* 지금 코칭에 쓰는 프로필. S.active가 'all'이면 받은 데이터를 영역별로 합친다.
+   (설문에 본인이 답했으면 본인 점수는 그 응답으로) */
+DMAP.all = {id:'all', name:'종합', s:'종합', ko:'받은 데이터 모두 합침', color:'#0B5D4B'};
+function srcItems(src){
+  const items = PROFILES[src].items.map(x=>({...x}));
+  const sv = S.survey;
+  if(sv && sv.src===src && sv.status==='closed' && sv.ans){
+    items.forEach(it=>{ const a = sv.qs.map((q,i)=>q.d===it.d ? sv.ans[i] : null).filter(v=>typeof v==='number'); if(a.length) it.s = +(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1); });
+  }
+  return items;
+}
+function prof(){
+  const have = DIAG.filter(d=>S.done[d.id]).map(d=>d.id);
+  let src = S.active || have[0] || 'own';
+  if(src==='all' && have.length<2) src = have[0] || 'own';
+  if(src!=='all' && !S.done[src]) src = have[0] || 'own';
+  const srcs = src==='all' ? have : [src];
+  let base, items;
+  if(src==='all'){
+    const avg = a => +(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1);
+    const per = srcs.map(srcItems);
+    items = Object.keys(DIMS).map(d=>{ const xs = per.map(l=>l.find(x=>x.d===d)).filter(Boolean); return {k:DIMS[d], d, s:avg(xs.map(x=>x.s)), o:avg(xs.map(x=>x.o)), from:srcs.length}; });
+    base = {title:'종합: '+srcs.map(i=>DMAP[i].name).join(' + '), date:'2026.12', who:'팀원 응답 '+srcs.map(i=>+PROFILES[i].who.replace(/[^0-9]/g,'')).reduce((p,c)=>p+c,0)+'건 합산', scale:5,
+      comments:srcs.flatMap(i=>PROFILES[i].comments.slice(0,2)), risk:(S.done.own && S.own.risk) || PROFILES[srcs[0]].risk};
+  } else { base = PROFILES[src]; items = srcItems(src); }
+  const strong = [...items].sort((a,b)=>b.o-a.o).slice(0,2);
+  const dev = [...items].sort((a,b)=>a.o-b.o).slice(0,3);
+  const blind = items.filter(x=>x.s-x.o>=0.8).sort((a,b)=>(b.s-b.o)-(a.s-a.o));
+  const risk = src==='all' ? base.risk : ((src==='own' && S.own.risk) || base.risk);
+  return {...base, src, srcs, items, strong, dev, blind, risk, dim:Object.fromEntries(items.map(x=>[x.d,x]))};
+}
+/* 결과가 새로 들어오면: 둘 이상이면 종합으로 */
+function afterNewData(src){ S.done[src] = true; S.newSrc = src; S.active = DIAG.filter(d=>S.done[d.id]).length>1 ? 'all' : src; }
+</script>

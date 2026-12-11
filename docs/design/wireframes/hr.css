@@ -1,0 +1,24 @@
+/* HR 웹 와이어프레임 레이아웃 (1440px) */
+.shell { display: grid; grid-template-columns: var(--hr-nav-w) 1fr; min-height: 100vh; }
+.nav { border-right: var(--line); padding: var(--s-24) var(--s-16); display: flex; flex-direction: column; gap: var(--s-4); background: var(--n-25); }
+.nav .org { padding: 0 var(--s-8) var(--s-24); display: grid; gap: var(--s-4); }
+.nav a { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 var(--s-12); border-radius: var(--r-8);
+  color: var(--n-700); text-decoration: none; font-size: var(--t-14); }
+.nav a.on { background: var(--n-100); color: var(--n-900); font-weight: var(--w-strong); }
+.nav .count { font-size: var(--t-12); font-weight: var(--w-strong); min-width: 20px; height: 20px; border-radius: 10px; background: var(--n-800); color: var(--n-0);
+  display: inline-flex; align-items: center; justify-content: center; padding: 0 var(--s-4); }
+.nav .bottom { margin-top: auto; padding: var(--s-12) var(--s-8) 0; border-top: var(--line); }
+.content { padding: var(--s-32) var(--s-48) var(--s-64); }
+.wrap { max-width: var(--hr-content-max); }
+.crumb { font-size: var(--t-14); color: var(--n-600); margin-bottom: var(--s-8); }
+.crumb a { color: var(--n-600); }
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-24); margin-bottom: var(--s-32); }
+.g12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--hr-gutter); }
+.link { color: var(--b-700); text-decoration: underline; text-underline-offset: 3px; }
+h2.sec { font-size: var(--t-18); line-height: var(--lh-18); font-weight: var(--w-strong); margin-bottom: var(--s-12); }
+
+table.tbl { width: 100%; border-collapse: collapse; font-size: var(--t-14); line-height: var(--lh-14); }
+.tbl th { text-align: left; font-size: var(--t-12); line-height: var(--lh-12); font-weight: var(--w-strong); color: var(--n-600); padding: var(--s-8) var(--s-12); border-bottom: 1px solid var(--n-300); white-space: nowrap; }
+.tbl td { height: var(--row-h); padding: var(--s-8) var(--s-12); border-bottom: var(--line); vertical-align: middle; }
+.tbl td.r, .tbl th.r { text-align: right; }
+.tbl tr.sel td { background: var(--n-50); }

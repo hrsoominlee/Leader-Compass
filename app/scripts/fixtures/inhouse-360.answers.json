@@ -1,0 +1,146 @@
+{
+  "file": "inhouse-360.pdf",
+  "pages": 1,
+  "subject": "서지후",
+  "excludedNames": [
+    "서지후",
+    "최유진",
+    "강민서",
+    "배수아"
+  ],
+  "forbiddenText": [
+    "팀원들은 회의 마지막에 질문할 시간이 조금 더 있으면 좋겠다고 적었습니다",
+    "주간 회의에서 결론이 너무 빨리 나요"
+  ],
+  "takenOn": "2026-11",
+  "diagnostics": [
+    {
+      "instrumentKey": "inhouse_360",
+      "page": 1,
+      "min": 1,
+      "max": 5,
+      "rows": [
+        {
+          "label": "방향 제시",
+          "raterGroup": "self",
+          "raterCount": 1,
+          "value": 4.3
+        },
+        {
+          "label": "방향 제시",
+          "raterGroup": "manager",
+          "raterCount": 1,
+          "value": 4.5
+        },
+        {
+          "label": "방향 제시",
+          "raterGroup": "peers",
+          "raterCount": 3,
+          "value": 4.1
+        },
+        {
+          "label": "방향 제시",
+          "raterGroup": "direct_reports",
+          "raterCount": 7,
+          "value": 4.2
+        },
+        {
+          "label": "실행 관리",
+          "raterGroup": "self",
+          "raterCount": 1,
+          "value": 4.6
+        },
+        {
+          "label": "실행 관리",
+          "raterGroup": "manager",
+          "raterCount": 1,
+          "value": 4.4
+        },
+        {
+          "label": "실행 관리",
+          "raterGroup": "peers",
+          "raterCount": 3,
+          "value": 4.3
+        },
+        {
+          "label": "실행 관리",
+          "raterGroup": "direct_reports",
+          "raterCount": 7,
+          "value": 4.5
+        },
+        {
+          "label": "경청·소통",
+          "raterGroup": "self",
+          "raterCount": 1,
+          "value": 4.1
+        },
+        {
+          "label": "경청·소통",
+          "raterGroup": "manager",
+          "raterCount": 1,
+          "value": 3.4
+        },
+        {
+          "label": "경청·소통",
+          "raterGroup": "peers",
+          "raterCount": 3,
+          "value": 3.2
+        },
+        {
+          "label": "경청·소통",
+          "raterGroup": "direct_reports",
+          "raterCount": 7,
+          "value": 2.8
+        },
+        {
+          "label": "성장 지원",
+          "raterGroup": "self",
+          "raterCount": 1,
+          "value": 3.9
+        },
+        {
+          "label": "성장 지원",
+          "raterGroup": "manager",
+          "raterCount": 1,
+          "value": 3.6
+        },
+        {
+          "label": "성장 지원",
+          "raterGroup": "peers",
+          "raterCount": 3,
+          "value": 3.5
+        },
+        {
+          "label": "성장 지원",
+          "raterGroup": "direct_reports",
+          "raterCount": 7,
+          "value": 3
+        },
+        {
+          "label": "협업",
+          "raterGroup": "self",
+          "raterCount": 1,
+          "value": 3.7
+        },
+        {
+          "label": "협업",
+          "raterGroup": "manager",
+          "raterCount": 1,
+          "value": 3.9
+        },
+        {
+          "label": "협업",
+          "raterGroup": "peers",
+          "raterCount": 3,
+          "value": 3.8
+        },
+        {
+          "label": "협업",
+          "raterGroup": "direct_reports",
+          "raterCount": 7,
+          "value": 3.9
+        }
+      ]
+    }
+  ]
+}

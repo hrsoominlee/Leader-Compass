@@ -35,12 +35,31 @@ claude.ai 아티팩트로 공개되어 있다.
 - 다시 올릴 때: `publish_files`로 `leadership-coach-demo.html`을 `index.html`로 올린다. `shared_live: "public"`, `artifact_title`을 함께 넘기고, `base_version`은 `get_artifact`로 확인한다.
 - 아티팩트 도구가 없는 환경이면 빌드와 커밋까지만 하고, 배포는 아티팩트 도구가 있는 세션에서 한다.
 
+## 실제 서비스 (`app/`) — 지금의 주 작업
+
+수민님 목표는 데모가 아니라 실제 기업이 쓰는 서비스다. HTML 클릭 데모는 화면 설계 참고용이다.
+
+- Next.js 15 + PostgreSQL(Prisma) + Anthropic API + Resend. 설명과 실행 방법: `app/README.md`.
+- 고친 뒤 `cd app && npx tsc --noEmit && npm run build`, 앱을 띄우고 `npm run e2e`(처음부터 끝까지 자동 확인)를 통과시킨다.
+- 데이터 구조를 바꾸면 마이그레이션을 만든다. 이 환경은 대화형이 아니라 `migrate dev`가 안 되므로 `npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url <빈 DB> --script > prisma/migrations/<시각>_<이름>/migration.sql` 후 `npx prisma migrate deploy`.
+- 모든 조회·수정은 로그인한 사용자의 회사(`orgId`)로 거른다. 팀원 개별 응답은 어느 화면에도 보여 주지 않는다.
+- 작업 기록과 다음 할 일: `docs/work/2026-12-09-real-app.md`.
+
+## 서비스 정의 (2026-12-09 수민님 확정)
+
+Leader Compass는 특정 진단 회사와 무관한 독자 서비스다. 고객이 받은 진단이면 무엇이든(호건, MBTI, 콘페리, 버크만, 사내 360 등) 넣고, 진단이 없으면 AI 맞춤 문항이나 HR 제작 문항으로 시작한다. 진단 종류를 기준으로 "시나리오"를 나누지 않는다. 전체 기획 기록은 수민님이 프로젝트 채팅에 붙여 넣은 "Leader Compass (가칭) 기획 기록"이다.
+
+- 진단은 리더별 목록(`Diagnostic`: 이름, 시기, 강점, 개발 영역, 리스크, 주요 내용)으로 쌓는다. AI 요약은 HR이 확인해야 리더에게 보인다. 결과지에 적힌 내용 안에서만 해석하고, 더 받을 진단을 권하지 않는다.
+- 클릭 데모(`build-b.sh` → `leader-compass-b.html`, 아티팩트 slug `55dee12b-edbc-4d12-a888-36edb373e7f6`, 공개 범위 `owner`)는 화면 설계 참고용이다. 상태 키 `lc_b_v1`.
+
 ## 다음 작업 후보
 
-1. 진단 무관 입력: 결과지(PDF·엑셀) 업로드 → AI 요약(강점, 개발 영역, 리스크) → HR 확인
+기획 기록 8장 순서. 상태와 담당은 `docs/work/2026-12-09-real-app.md`.
+
+1. 진단 무관 입력(완료: 결과지 업로드 → AI 요약 → HR 확인, 받은 진단 목록, 진단 문의)
 2. HR 성과 리포트: 참여율, 주간 성공률 추이, 90일 전후 팀 펄스
-3. 팀 펄스 3문항(팀원이 느끼는 변화)
-4. 리더 첫 진입 흐름(동의 → 진단 요약 → 행동 선택)
+3. 팀 펄스 3문항(완료: HR 웹 "팀 펄스", 팀원 링크, 리더 앱 홈 추이, 성과 리포트 90일 전후 비교)
+4. 리더 첫 진입 흐름(동의 → 진단 요약 → 행동 선택, 3분 안)
 5. 90일 종료 리포트
 
 ## 에이전트 작업 흐름

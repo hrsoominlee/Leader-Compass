@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시안 · HR 할 일</title>
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="hr.css">
+<style>
+  .todo { grid-column: span 8; }
+  .stats { grid-column: span 4; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-24); align-content: start; align-self: start; padding: var(--s-24); background: var(--surface-quiet); border-radius: var(--r-12); }
+  .stats h2 { grid-column: 1 / -1; }
+  .todo-item { display: grid; grid-template-columns: 1fr auto; gap: var(--s-16); align-items: center; padding: var(--s-16) var(--s-16); border-bottom: var(--line); }
+  .todo-item.first { padding: var(--s-24); background: var(--b-50); border-radius: var(--r-12); border: 0; margin-bottom: var(--s-8); }
+  .todo-item .what { display: grid; gap: var(--s-4); }
+  .stat { display: grid; gap: var(--s-4); }
+  .stat .lab { font-size: var(--t-14); color: var(--n-700); }
+  .trend { margin-top: var(--s-48); }
+  .people { margin-top: var(--s-48); }
+  .rec-yes { display: inline-flex; gap: var(--s-4); align-items: center; font-weight: var(--w-strong); }
+  .rec-yes .ic { color: var(--d-700); }
+  .chart-legend { display: flex; gap: var(--s-16); align-items: center; }
+  .chart-legend span { display: inline-flex; gap: var(--s-8); align-items: center; }
+  .sw-line { width: 16px; height: 2px; background: var(--d-700); }
+  .sw-mask { width: 16px; height: 12px; border-radius: 2px; background: repeating-linear-gradient(135deg, var(--n-200) 0 3px, var(--n-0) 3px 6px); border: 1px solid var(--n-200); }
+  svg text { font-family: var(--font); font-variant-numeric: tabular-nums; }
+  .setup { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-24); margin-top: var(--s-24); }
+  .setup .stp { display: grid; gap: var(--s-8); align-content: start; padding-top: var(--s-16); border-top: 2px solid var(--n-200); }
+  .setup .stp.now { border-top-color: var(--b-700); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="nav" data-on="todo" aria-label="HR 메뉴"></nav>
+
+  <div class="content"><div class="wrap" id="wrap">
+    <div class="page-head">
+      <div><p class="t14 sub">12월 9일 수요일 · 2026 하반기 리더 과정</p><h1 class="t28">할 일</h1></div>
+      <button class="btn"><i class="ic s20 i-upload"></i>결과지 올리기</button>
+    </div>
+
+    <div class="g12" id="top">
+      <section class="todo" aria-label="지금 할 일">
+        <div class="todo-item first">
+          <div class="what">
+            <span class="t22">결과지 확인 3건</span>
+            <span class="t14 sub">정하린 Hogan HPI·HDS·MVPI · 확인이 필요한 줄 3개</span>
+          </div>
+          <a class="btn primary lg" href="#">확인 시작</a>
+        </div>
+        <div class="todo-item">
+          <div class="what"><span class="t16 strong">초대를 수락하지 않은 리더 4명</span><span class="t14 sub">보낸 지 7일이 지났어요</span></div>
+          <button class="btn">초대 다시 보내기</button>
+        </div>
+        <div class="todo-item">
+          <div class="what"><span class="t16 strong">팀 펄스 2회차 · 12월 11일 마감</span><span class="t14 sub">응답 3명이 안 된 팀 5곳은 결과가 가려져요</span></div>
+          <button class="btn">다시 알림 보내기</button>
+        </div>
+        <div class="todo-item">
+          <div class="what"><span class="t16 strong">점수 표로 바꿀 수 있는 진단 2건</span><span class="t14 sub">결과지를 다시 올리면 척도별 점수로 저장돼요</span></div>
+          <a class="t14 link" href="#">목록 보기</a>
+        </div>
+      </section>
+
+      <section class="stats" aria-labelledby="st-t" id="stats">
+        <h2 id="st-t" class="t14 strong">프로그램 현황</h2>
+        <div class="stat"><span class="lab">참여 리더</span><span><span class="t28 big num">18</span><span class="unit">/ 24명</span></span></div>
+        <div class="stat"><span class="lab">과제 진행</span><span><span class="t28 big num">15</span><span class="unit">명</span></span></div>
+        <div class="stat"><span class="lab">최근 7일 기록</span><span><span class="t28 big num">12</span><span class="unit">/ 15명</span></span></div>
+        <div class="stat"><span class="lab">지난주 성공률</span><span><span class="t28 big num data">66</span><span class="unit">%</span></span><span class="t12 sub num">그 전 주 61% · 12명</span></div>
+      </section>
+    </div>
+
+    <section class="trend" aria-labelledby="tr-t" id="trend">
+      <div class="sec-head">
+        <h2 id="tr-t" class="sec">주간 성공률 <span class="t14 sub" style="font-weight:400">회사 전체 · 월요일 시작 주</span></h2>
+        <div class="seg"><span class="on">최근 12주</span><span>과정 시작부터</span></div>
+      </div>
+      <div class="chart-legend t12 sub"><span><i class="sw-line"></i>했어요 ÷ 판정한 날, 기록한 리더 전체</span><span><i class="sw-mask"></i>가림: 기록한 리더 3명 미만</span></div>
+      <svg id="chart" width="100%" height="232" role="img" aria-label="최근 12주 주간 성공률"></svg>
+    </section>
+
+    <section class="people" aria-labelledby="pp-t" id="people">
+      <div class="sec-head">
+        <h2 id="pp-t" class="sec">리더 진행</h2>
+        <a class="t14 link" href="#">리더 24명 모두 보기</a>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>이름</th><th>팀</th><th>초대</th><th>진단</th><th>지금 과제</th><th>최근 7일 기록</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">정하린</td><td>플랫폼개발팀</td><td>수락</td><td>확정 1 · <span class="badge ink">확인 전 3</span></td><td>회의에서 결론을 말하기 전에 팀원 의견을 먼저 묻기</td><td><span class="rec-yes"><i class="ic s16 i-check"></i>기록함</span></td></tr>
+          <tr><td class="strong">박도현</td><td>영업1팀</td><td>수락</td><td>확정 2</td><td>1:1에서 칭찬 하나를 구체적으로 말하기</td><td><span class="rec-yes"><i class="ic s16 i-check"></i>기록함</span></td></tr>
+          <tr><td class="strong">이서윤</td><td>재무팀</td><td>수락</td><td>확정 1</td><td>업무를 넘길 때 기대 결과와 기한을 함께 말하기</td><td class="sub">기록 없음</td></tr>
+          <tr><td class="strong">최민재</td><td>물류운영팀</td><td>수락</td><td>확정 3</td><td class="sub">과제 고르는 중</td><td class="sub">–</td></tr>
+          <tr><td class="strong">한지우</td><td>디자인팀</td><td>수락</td><td>확정 1</td><td>회의 끝에 다음 할 일과 담당을 정리하기</td><td><span class="rec-yes"><i class="ic s16 i-check"></i>기록함</span></td></tr>
+          <tr><td class="strong">김태경</td><td>품질관리팀</td><td class="sub">보냄 · 9일 전</td><td class="sub">없음</td><td class="sub">–</td><td class="sub">–</td></tr>
+          <tr><td class="strong">윤소라</td><td>고객지원팀</td><td>수락</td><td>확정 2</td><td>팀원이 말할 때 끝까지 듣고 요약해 되묻기</td><td><span class="rec-yes"><i class="ic s16 i-check"></i>기록함</span></td></tr>
+        </tbody>
+      </table>
+      <p class="t12 sub" style="margin-top: var(--s-12)">리더별로는 과제 이름과 기록 여부만 보여요. 점수와 기록 내용은 리더 본인만 봅니다.</p>
+    </section>
+  </div></div>
+</div>
+<script>if (new URLSearchParams(location.search).get('state') === 'empty') document.querySelector('.nav').dataset.count = '0';</script>
+<script src="hr-nav.js"></script>
+<script>
+// 가상 데이터(가상 회사 세온물산)
+const st = new URLSearchParams(location.search).get('state');
+const $ = id => document.getElementById(id);
+const C = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function chart(weeks, v) {
+  const svg = $('chart'), W = svg.clientWidth, H = 232, L = 48, R = 56, T = 16, B = 40;
+  const step = (W - L - R) / weeks.length, x = i => L + step / 2 + i * step, y = p => T + (100 - p) / 100 * (H - T - B);
+  let s = `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${C('--n-0')}"/><rect width="3" height="6" fill="${C('--n-100')}"/></pattern></defs>`;
+  [0, 25, 50, 75, 100].forEach(g => s += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="${C('--n-100')}"/><text x="${L - 8}" y="${y(g) + 4}" font-size="12" fill="${C('--n-600')}" text-anchor="end">${g}%</text>`);
+  const cw = step;
+  v.forEach((p, i) => { if (p == null) s += `<rect x="${x(i) - cw / 2 + 4}" y="${T}" width="${cw - 8}" height="${H - T - B}" fill="url(#hatch)" rx="4"/><text x="${x(i)}" y="${y(50) + 4}" font-size="12" fill="${C('--n-700')}" text-anchor="middle">가림</text>`; });
+  let d = '', pen = false;
+  v.forEach((p, i) => { if (p == null) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i) + ' ' + y(p) + ' '; pen = true; });
+  s += `<path d="${d}" fill="none" stroke="${C('--d-700')}" stroke-width="2"/>`;
+  v.forEach((p, i) => {
+    s += `<text x="${x(i)}" y="${H - 16}" font-size="12" fill="${C('--n-600')}" text-anchor="middle">${weeks[i]}</text>`;
+    if (p != null && v[i - 1] == null && v[i + 1] == null && i < v.length - 1) s += `<text x="${x(i)}" y="${y(p) - 12}" font-size="14" font-weight="600" fill="${C('--d-700')}" text-anchor="middle">${p}%</text>`;
+    if (p != null) s += `<circle cx="${x(i)}" cy="${y(p)}" r="4" fill="${C('--d-700')}" stroke="${C('--n-0')}" stroke-width="2"/>`;
+  });
+  const li = v.length - 1;
+  if (v[li] != null) s += `<text x="${x(li) + 12}" y="${y(v[li]) + 5}" font-size="14" font-weight="600" fill="${C('--d-700')}">${v[li]}%</text>`;
+  svg.innerHTML = s;
+}
+const weeks = ['9/15', '9/22', '9/29', '10/6', '10/13', '10/20', '10/27', '11/3', '11/10', '11/17', '11/24', '12/1'];
+
+if (st === 'empty') {
+  $('wrap').innerHTML = `<div class="page-head"><div><p class="t14 sub">12월 9일 수요일</p><h1 class="t28">할 일</h1></div></div>
+  <section style="max-width: 880px">
+    <div class="todo-item first" style="padding: var(--s-32)">
+      <div class="what">
+        <span class="t22">과정에 참여할 리더를 등록해 주세요</span>
+        <span class="t14 sub">엑셀 한 장으로 여러 명을 한 번에 넣을 수 있어요.</span></div>
+      <a class="btn primary lg" href="#"><i class="ic s20 i-people"></i>리더 등록하기</a>
+    </div>
+    <div class="setup">
+      <div class="stp now"><span class="t12 strong num" style="color: var(--b-700)">1단계</span><span class="t16 strong">리더 등록</span><span class="t14 sub">이름, 팀, 이메일</span></div>
+      <div class="stp"><span class="t12 sub num">2단계</span><span class="t16 strong">결과지 올리기</span><span class="t14 sub">받은 진단이 없으면 건너뛰어도 돼요</span></div>
+      <div class="stp"><span class="t12 sub num">3단계</span><span class="t16 strong">초대 보내기</span><span class="t14 sub">리더가 수락하면 90일 과정이 시작돼요</span></div>
+    </div>
+    <p class="t14 sub" style="margin-top: var(--s-48)">리더가 기록을 시작하면 여기에 참여 현황과 주간 성공률이 보여요.</p>
+  </section>`;
+} else if (st === 'loading') {
+  document.querySelectorAll('.todo-item').forEach((e, i) => e.innerHTML = `<div class="what"><div class="sk line pulse" style="width:${i ? 40 : 30}%;height:${i ? 16 : 22}px"></div><div class="sk line pulse" style="width:60%"></div></div><div class="sk pulse" style="width:120px;height:36px"></div>`);
+  document.querySelectorAll('.stat').forEach(e => e.innerHTML = '<div class="sk line pulse" style="width:60%"></div><div class="sk pulse" style="width:70%;height:32px"></div>');
+  $('chart').outerHTML = '<div class="sk pulse" style="height:232px;margin-top:var(--s-8)" aria-busy="true"></div>';
+  document.querySelector('.tbl tbody').innerHTML = Array.from({ length: 5 }, () => '<tr>' + Array.from({ length: 6 }, (_, j) => `<td><div class="sk line pulse" style="width:${[50, 60, 40, 50, 80, 40][j]}%"></div></td>`).join('') + '</tr>').join('');
+} else if (st === 'anon') {
+  $('stats').innerHTML = `<h2 class="t14 strong">프로그램 현황</h2>
+    <div class="stat"><span class="lab">참여 리더</span><span><span class="t28 big num">4</span><span class="unit">/ 5명</span></span></div>
+    <div class="stat"><span class="lab">과제 진행</span><span><span class="t28 big num">3</span><span class="unit">명</span></span></div>
+    <div class="stat"><span class="lab">최근 7일 기록</span><span><span class="t28 big num">2</span><span class="unit">/ 3명</span></span></div>
+    <div class="stat"><span class="lab">지난주 성공률</span><div class="masked" style="margin-top: var(--s-4); width: fit-content"><i class="ic s16 i-lock"></i>가림</div><span class="t12 sub num">기록한 리더 2명</span></div>`;
+  chart(weeks.slice(6), [null, null, 58, null, null, null]);
+  const ti = document.querySelectorAll('.todo-item');
+  ti[1].querySelector('.strong').textContent = '초대를 수락하지 않은 리더 1명';
+  ti[2].querySelector('.sub').textContent = '응답 3명이 안 된 팀 2곳은 결과가 가려져요';
+  document.querySelector('#people .sec-head a').textContent = '리더 5명 모두 보기';
+  const rows = document.querySelectorAll('.tbl tbody tr'); [1, 2, 4].forEach(i => rows[i].remove());
+  document.querySelector('#tr-t .t14').textContent = '파일럿 5명 · 월요일 시작 주';
+} else {
+  chart(weeks, [null, null, 48, 52, 55, 51, 58, 60, 57, 62, 61, 66]);
+}
+</script>
+</body>
+</html>

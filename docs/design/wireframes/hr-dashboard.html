@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>와이어프레임 · HR 대시보드</title>
+<link rel="stylesheet" href="wireframe.css">
+<link rel="stylesheet" href="hr.css">
+<style>
+  .todo { grid-column: span 8; }
+  .stats { grid-column: span 4; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-24) var(--s-24); align-content: start; align-self: start; padding: var(--s-24); background: var(--n-50); border-radius: var(--r-12); }
+  .todo-list { border-top: 1.5px solid var(--n-800); }
+  .todo-item { display: grid; grid-template-columns: 1fr auto; gap: var(--s-16); align-items: center; padding: var(--s-16) 0; border-bottom: var(--line); }
+  .todo-item.first { padding: var(--s-24) 0; }
+  .todo-item .what { display: grid; gap: var(--s-4); }
+  .stat { display: grid; gap: var(--s-4); }
+  .stat .lab { font-size: var(--t-14); color: var(--n-700); }
+  .trend { margin-top: var(--s-48); }
+  .trend-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .seg { display: inline-flex; border: 1px solid var(--n-300); border-radius: var(--r-8); overflow: hidden; }
+  .seg span { padding: var(--s-4) var(--s-12); font-size: var(--t-14); }
+  .seg span.on { background: var(--n-900); color: var(--n-0); font-weight: var(--w-strong); }
+  svg text { font-family: var(--font); }
+  .people { margin-top: var(--s-48); }
+  .rec-yes { font-weight: var(--w-strong); }
+  .rec-no { color: var(--n-600); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="nav" aria-label="HR 메뉴">
+    <div class="org"><span class="t16 strong">세온물산</span><span class="t12 sub">오세진 · 인사팀</span></div>
+    <a class="on" href="#">할 일</a>
+    <a href="#">리더</a>
+    <a href="#">진단 확인 <span class="count num">3</span></a>
+    <a href="#">설문·팀 펄스</a>
+    <a href="#">성과 리포트</a>
+    <a href="#">설정</a>
+    <div class="bottom t12 sub">육성 전용 서비스입니다.<br><a class="link" style="height:auto;padding:0;display:inline" href="#">운영 원칙 보기</a></div>
+  </nav>
+
+  <div class="content"><div class="wrap">
+    <div class="page-head">
+      <div><p class="t14 sub">12월 9일 수요일 · 2026 하반기 리더 과정</p><h1 class="t28">할 일</h1></div>
+      <button class="btn">결과지 올리기</button>
+    </div>
+
+    <div class="g12">
+      <!-- 1순위 -->
+      <section class="todo" aria-label="지금 할 일">
+        <div class="todo-list">
+          <div class="todo-item first">
+            <div class="what">
+              <span class="t18">결과지 확인 3건</span>
+              <span class="t14 sub">정하린 Hogan HPI·HDS·MVPI. 확인이 필요한 줄 3개(빠진 척도 1개 포함)</span>
+            </div>
+            <button class="btn primary">확인 시작</button>
+          </div>
+          <div class="todo-item">
+            <div class="what"><span class="t16 strong">초대를 받지 않은 리더 4명</span><span class="t14 sub">보낸 지 7일이 지났어요</span></div>
+            <button class="btn">초대 다시 보내기</button>
+          </div>
+          <div class="todo-item">
+            <div class="what"><span class="t16 strong">팀 펄스 2회차, 12월 11일 마감</span><span class="t14 sub">응답 3명이 안 된 팀 5곳. 3명 미만이면 결과가 가려져요</span></div>
+            <button class="btn">다시 알림 보내기</button>
+          </div>
+          <div class="todo-item">
+            <div class="what"><span class="t16 strong">결과지를 다시 올리면 점수 표로 바뀌는 진단 2건</span><span class="t14 sub">이전 방식(문장 요약)으로 저장된 진단</span></div>
+            <a class="t14 link" href="#">목록 보기</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2순위 -->
+      <section class="stats" aria-label="프로그램 현황">
+        <div class="stat"><span class="lab">참여 리더</span><span><span class="t28 big num">18</span><span class="unit">/ 24명</span></span></div>
+        <div class="stat"><span class="lab">과제 진행</span><span><span class="t28 big num">15</span><span class="unit">명</span></span></div>
+        <div class="stat"><span class="lab">최근 7일 기록</span><span><span class="t28 big num">12</span><span class="unit">/ 15명</span></span></div>
+        <div class="stat"><span class="lab">지난주 성공률</span><span><span class="t28 big num">66</span><span class="unit">%</span></span><span class="t12 sub num">그 전 주 61%</span></div>
+      </section>
+    </div>
+
+    <section class="trend" aria-labelledby="tr-t">
+      <div class="trend-head">
+        <h2 id="tr-t" class="sec">주간 성공률 <span class="t14 sub" style="font-weight:400">회사 전체, 월요일 시작 주</span></h2>
+        <div class="seg"><span class="on">12주</span><span>기수 시작부터</span></div>
+      </div>
+      <p class="t12 sub" style="margin-bottom: var(--s-8)">가림: 그 주에 기록한 리더가 3명 미만</p>
+      <svg id="chart" width="1120" height="220" role="img" aria-label="최근 12주 주간 성공률"></svg>
+    </section>
+
+    <section class="people" aria-labelledby="pp-t">
+      <div class="trend-head">
+        <h2 id="pp-t" class="sec">리더 진행</h2>
+        <a class="t14 link" href="#">리더 24명 모두 보기</a>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>이름</th><th>팀</th><th>초대</th><th>진단</th><th>지금 과제</th><th>최근 7일 기록</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">정하린</td><td>플랫폼개발팀</td><td>수락</td><td>확정 1 · <span class="strong">확인 전 3</span></td><td>회의에서 결론을 말하기 전에 팀원 의견을 먼저 묻기</td><td class="rec-yes">기록함</td></tr>
+          <tr><td class="strong">박도현</td><td>영업1팀</td><td>수락</td><td>확정 2</td><td>1:1에서 칭찬 하나를 구체적으로 말하기</td><td class="rec-yes">기록함</td></tr>
+          <tr><td class="strong">이서윤</td><td>재무팀</td><td>수락</td><td>확정 1</td><td>업무를 넘길 때 기대 결과와 기한을 함께 말하기</td><td class="rec-no">–</td></tr>
+          <tr><td class="strong">최민재</td><td>물류운영팀</td><td>수락</td><td>확정 3</td><td class="sub">과제 고르는 중</td><td class="rec-no">–</td></tr>
+          <tr><td class="strong">한지우</td><td>디자인팀</td><td>수락</td><td>확정 1</td><td>회의 끝에 다음 할 일과 담당을 정리하기</td><td class="rec-yes">기록함</td></tr>
+          <tr><td class="strong">김태경</td><td>품질관리팀</td><td class="sub">보냄 (9일 전)</td><td class="sub">없음</td><td class="sub">–</td><td class="rec-no">–</td></tr>
+          <tr><td class="strong">윤소라</td><td>고객지원팀</td><td>수락</td><td>확정 2</td><td>팀원이 말할 때 끝까지 듣고 요약해 되묻기</td><td class="rec-yes">기록함</td></tr>
+        </tbody>
+      </table>
+      <p class="t12 sub" style="margin-top: var(--s-12)">리더별로는 과제 이름과 기록 여부만 보여요. 진단 점수, 성공률, 기록 내용은 리더 본인만 봅니다.</p>
+    </section>
+  </div></div>
+</div>
+<script>
+// 최근 12주(월요일 시작). null = 기록한 리더 3명 미만이라 가림
+const weeks = ['9/15','9/22','9/29','10/6','10/13','10/20','10/27','11/3','11/10','11/17','11/24','12/1'];
+const v = [null, null, 48, 52, 55, 51, 58, 60, 57, 62, 61, 66];
+const W = 1120, H = 220, L = 40, R = 40, T = 16, B = 40;
+const x = i => L + i * (W - L - R) / (weeks.length - 1), y = p => T + (100 - p) / 100 * (H - T - B);
+let s = '';
+[0, 25, 50, 75, 100].forEach(g => s += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="#E6E6E6"/><text x="${L - 8}" y="${y(g) + 4}" font-size="12" fill="#666" text-anchor="end">${g}</text>`);
+let d = '', pen = false;
+v.forEach((p, i) => { if (p == null) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i) + ' ' + y(p) + ' '; pen = true; });
+s += `<path d="${d}" fill="none" stroke="#2B2B2B" stroke-width="2"/>`;
+v.forEach((p, i) => {
+  s += `<text x="${x(i)}" y="${H - 12}" font-size="12" fill="#666" text-anchor="middle">${weeks[i]}</text>`;
+  if (p == null) s += `<rect x="${x(i) - 22}" y="${y(12)}" width="44" height="22" rx="4" fill="#F0F0F0"/><text x="${x(i)}" y="${y(12) + 15}" font-size="12" fill="#555" text-anchor="middle">가림</text>`;
+  else s += `<circle cx="${x(i)}" cy="${y(p)}" r="4" fill="#2B2B2B"/>`;
+});
+s += `<text x="${x(11) + 8}" y="${y(66) - 10}" font-size="14" font-weight="600" fill="#161616" text-anchor="end">66%</text>`;
+document.getElementById('chart').innerHTML = s;
+</script>
+</body>
+</html>

@@ -1,0 +1,352 @@
+{
+  "$comment": "Leader Compass 진단별 구조화 스키마 초안(2026-12-09, product-manager). 기획서: docs/specs/2026-12-09-structured-diagnostics.md. 척도 이름·점수 형식 같은 공개 사실만 담는다. 진단 회사의 척도 설명문·해석 문장은 넣지 않는다. verified=false 또는 '확인 필요' 표시는 공개 자료로 확인하지 못한 값이다. koLabel은 결과지가 영어일 때 화면에 쓸 임시 한국어 이름이며, 한국어 결과지가 있으면 결과지 표기를 우선한다(공식 한국어 표기 확인 필요).",
+  "schemaVersion": "0.1-draft",
+
+  "scoreTypes": {
+    "percentile": { "label": "백분위", "valueKind": "number", "defaultRange": [0, 100], "note": "규준 집단 대비 위치. 규준 이름(예: Global)을 함께 저장한다." },
+    "raw_count": { "label": "원점수(응답 개수)", "valueKind": "number", "note": "하위척도의 '해당 문항 수 / 전체 문항 수' 형태. 분모를 max로 저장한다." },
+    "raw_score": { "label": "원점수", "valueKind": "number" },
+    "standard": { "label": "표준점수", "valueKind": "number", "note": "T점수(평균 50), 스테나인, 스텐 등. subtype에 종류를 적는다." },
+    "rating": { "label": "평정 평균", "valueKind": "number", "note": "360처럼 1~5, 1~7 척도의 평균. 척도 최솟값·최댓값과 평정자 집단·응답 수를 함께 저장한다." },
+    "rank": { "label": "순위", "valueKind": "integer", "note": "CliftonStrengths처럼 점수 없이 순위만 있는 경우." },
+    "type_letter": { "label": "유형 문자", "valueKind": "text", "note": "MBTI 'ENTJ', DiSC 'Di'처럼 문자로 된 결과." },
+    "category": { "label": "범주", "valueKind": "text", "note": "결과지가 붙인 구간·명확도·태그(예: High Risk, Clear, 숨은 강점)." },
+    "percent": { "label": "백분율", "valueKind": "number", "defaultRange": [0, 100] },
+    "position": { "label": "그림 위 위치", "valueKind": "text", "note": "DiSC 점, Birkman 지도 기호처럼 숫자 없이 그림 위치로만 나오는 결과. 사분면·방향 이름으로 저장하고 신뢰도는 기본 '낮음'." }
+  },
+
+  "raterGroups": {
+    "self": "본인",
+    "manager": "상사",
+    "manager_manager": "상사의 상사",
+    "direct_reports": "팀원(직속 부하)",
+    "peers": "동료",
+    "customers": "고객",
+    "others": "기타",
+    "all_others": "본인 제외 전체",
+    "norm": "규준(비교 집단)"
+  },
+
+  "scoreRecord": {
+    "$comment": "추출 결과 한 줄(척도 하나, 평정자 집단 하나)의 필드. 모든 진단이 같은 모양을 쓴다.",
+    "fields": {
+      "instrumentKey": "아래 instruments[].key 또는 generic",
+      "scaleKey": "스키마의 척도 키. 스키마에 없는 척도는 null이고 scaleLabel만 둔다.",
+      "scaleLabel": "결과지에 적힌 척도 이름 그대로",
+      "parentScaleKey": "하위척도면 상위 척도 키",
+      "scoreType": "scoreTypes의 키",
+      "subtype": "standard일 때 T/sten/stanine 등",
+      "value": "숫자 값(숫자형)",
+      "valueText": "문자 값(유형 문자, 범주, 위치)",
+      "max": "raw_count의 분모, rating의 척도 최댓값",
+      "min": "rating의 척도 최솟값",
+      "raterGroup": "raterGroups의 키. 성격 진단은 self",
+      "raterCount": "그 집단 응답 수(결과지에 적힌 값)",
+      "bandPrinted": "결과지에 인쇄된 구간 이름(있을 때만)",
+      "bandComputed": "결과지에 구간이 없고 스키마 bands로 계산한 구간(HR 확인 필요 표시)",
+      "norm": "규준 이름(예: Global, Korea)",
+      "evidence": { "page": "결과지 쪽 번호(1부터)", "locator": "표·그래프 제목과 행 이름 등 위치 설명(우리 말, 30자 안)", "readFrom": "printed_number | chart_reading | text" },
+      "confidence": "high | medium | low",
+      "confidenceReasons": "낮은 이유 코드 목록(lowConfidenceRules 참고)",
+      "origin": "ai | hr_edited | hr_added",
+      "aiValue": "HR이 고치기 전 AI 값(수정 이력)"
+    }
+  },
+
+  "lowConfidenceRules": [
+    { "code": "chart_reading", "rule": "숫자가 인쇄되지 않아 그래프 위치로 읽은 값" },
+    { "code": "out_of_range", "rule": "값이 척도 범위(range, max) 밖" },
+    { "code": "label_fuzzy", "rule": "결과지 척도 이름이 스키마 이름·별칭과 정확히 맞지 않음" },
+    { "code": "conflict", "rule": "같은 척도 값이 결과지 두 곳에서 다르게 읽힘" },
+    { "code": "band_mismatch", "rule": "결과지에 인쇄된 구간과 값으로 계산한 구간이 다름(규준 버전 차이 가능)" },
+    { "code": "subscale_sum", "rule": "하위척도 개수·문항 수가 스키마와 맞지 않음" },
+    { "code": "scan_image", "rule": "글자 정보가 없는 스캔 쪽에서 읽은 값" },
+    { "code": "missing_expected", "rule": "스키마상 있어야 할 척도를 찾지 못함(값 없는 빈 줄로 표시)" },
+    { "code": "rater_count_missing", "rule": "평정 점수인데 응답 수를 찾지 못함" }
+  ],
+
+  "instruments": [
+    {
+      "key": "hogan_hpi",
+      "displayName": "Hogan Personality Inventory (HPI)",
+      "publisher": "Hogan Assessment Systems",
+      "family": "personality",
+      "detect": { "titleKeywords": ["Hogan Personality Inventory", "HPI"], "publisherKeywords": ["Hogan"], "minScaleMatches": 5 },
+      "scales": [
+        { "key": "adjustment", "name": "Adjustment", "koLabel": "적응", "scoreType": "percentile",
+          "subscales": ["Empathy", "Not Anxious", "No Guilt", "Calmness", "Even-tempered", "No Complaints", "Trusting", "Good Attachment"] },
+        { "key": "ambition", "name": "Ambition", "koLabel": "야망", "scoreType": "percentile",
+          "subscales": ["Competitive", "Self-confident", "Accomplishment", "Leadership", "Identity", "No Social Anxiety"] },
+        { "key": "sociability", "name": "Sociability", "koLabel": "사교성", "scoreType": "percentile",
+          "subscales": ["Likes Parties", "Likes Crowds", "Experience Seeking", "Exhibitionistic", "Entertaining"] },
+        { "key": "interpersonal_sensitivity", "name": "Interpersonal Sensitivity", "koLabel": "대인 감수성", "scoreType": "percentile",
+          "subscales": ["Easy to Live With", "Sensitive", "Caring", "Likes People", "No Hostility"] },
+        { "key": "prudence", "name": "Prudence", "koLabel": "신중성", "scoreType": "percentile",
+          "subscales": ["Moralistic", "Mastery", "Virtuous", "Not Autonomous", "Not Spontaneous", "Impulse Control", "Avoids Trouble"] },
+        { "key": "inquisitive", "name": "Inquisitive", "koLabel": "탐구성", "scoreType": "percentile",
+          "subscales": ["Science Ability", "Curiosity", "Thrill Seeking", "Intellectual Games", "Generates Ideas", "Culture"] },
+        { "key": "learning_approach", "name": "Learning Approach", "koLabel": "학습 접근", "scoreType": "percentile",
+          "subscales": ["Education", "Math Ability", "Good Memory", "Reading"] }
+      ],
+      "subscaleScoreType": "raw_count",
+      "subscaleMaxVerified": false,
+      "bands": [
+        { "id": "hogan_2024_quartile", "appliesTo": "primary", "ranges": [[0, 24, "Low"], [25, 49, "Below Average"], [50, 74, "Above Average"], [75, 100, "High"]], "source": "jvr_norm_2024", "note": "2024 규준 기준. 이전 보고서는 다른 구간을 쓸 수 있어 결과지 인쇄 구간을 우선한다(확인 필요)." }
+      ],
+      "reportShapes": ["주척도 7개 백분위 막대(0~100)", "하위척도는 해당 문항 수로 표시되는 보고서가 있음(보고서 종류에 따라 없음)"],
+      "unverified": ["하위척도별 문항 수(max)", "하위척도 총수: 공개 자료 목록은 41개, 같은 자료 본문은 42개로 적음", "직무 적합 척도(Occupational scales) 목록과 표기 형식"],
+      "sources": ["hogan_hpi_subscales", "hogan_scale_definitions", "jvr_norm_2024"]
+    },
+    {
+      "key": "hogan_hds",
+      "displayName": "Hogan Development Survey (HDS)",
+      "publisher": "Hogan Assessment Systems",
+      "family": "derailer",
+      "detect": { "titleKeywords": ["Hogan Development Survey", "HDS"], "publisherKeywords": ["Hogan"], "minScaleMatches": 7 },
+      "scales": [
+        { "key": "excitable", "name": "Excitable", "koLabel": "흥분성", "scoreType": "percentile", "subscales": ["Volatile", "Easily Disappointed", "No Direction"] },
+        { "key": "skeptical", "name": "Skeptical", "koLabel": "회의성", "scoreType": "percentile", "subscales": ["Cynical", "Mistrusting", "Grudges"] },
+        { "key": "cautious", "name": "Cautious", "koLabel": "조심성", "scoreType": "percentile", "subscales": ["Avoidant", "Fearful", "Unassertive"] },
+        { "key": "reserved", "name": "Reserved", "koLabel": "내성", "scoreType": "percentile", "subscales": ["Introverted", "Unsocial", "Tough"] },
+        { "key": "leisurely", "name": "Leisurely", "koLabel": "느긋함", "scoreType": "percentile", "subscales": ["Passive Aggressive", "Unappreciated", "Irritated"] },
+        { "key": "bold", "name": "Bold", "koLabel": "대담성", "scoreType": "percentile", "subscales": ["Entitled", "Overconfidence", "Fantasized Talent"] },
+        { "key": "mischievous", "name": "Mischievous", "koLabel": "장난기", "scoreType": "percentile", "subscales": ["Risky", "Impulsive", "Manipulative"] },
+        { "key": "colorful", "name": "Colorful", "koLabel": "화려함", "scoreType": "percentile", "subscales": ["Public Confidence", "Distractible", "Self-Display"] },
+        { "key": "imaginative", "name": "Imaginative", "koLabel": "상상력", "scoreType": "percentile", "subscales": ["Eccentric", "Special Sensitivity", "Creative Thinking"] },
+        { "key": "diligent", "name": "Diligent", "koLabel": "근면성", "scoreType": "percentile", "subscales": ["Standards", "Perfectionistic", "Organized"] },
+        { "key": "dutiful", "name": "Dutiful", "koLabel": "순종성", "scoreType": "percentile", "subscales": ["Indecisive", "Ingratiating", "Conforming"] }
+      ],
+      "subscaleScoreType": "raw_count",
+      "subscaleRule": "척도마다 하위척도 3개, 문항 수 5·5·4(합 14). 어느 하위척도가 4문항인지는 확인 필요.",
+      "subscaleMaxVerified": false,
+      "bands": [
+        { "id": "hds_risk", "appliesTo": "primary", "ranges": [[0, 39, "No Risk"], [40, 69, "Low Risk"], [70, 89, "Moderate Risk"], [90, 100, "High Risk"]], "source": "hogan_hds_insight_sample", "signal": { "minBand": "High Risk", "category": "pressure_watch" } }
+      ],
+      "reportShapes": ["11개 척도 백분위 막대와 위험 구간 음영", "하위척도는 '해당 문항 수 / 문항 수'로 나오는 보고서가 있음"],
+      "unverified": ["4문항 하위척도가 어느 것인지", "koLabel 공식 한국어 표기"],
+      "sources": ["hogan_scale_definitions", "hogan_hds_subscale_supplement", "hogan_hds_insight_sample", "jvr_norm_2024"]
+    },
+    {
+      "key": "hogan_mvpi",
+      "displayName": "Motives, Values, Preferences Inventory (MVPI)",
+      "publisher": "Hogan Assessment Systems",
+      "family": "values",
+      "detect": { "titleKeywords": ["Motives, Values, Preferences Inventory", "MVPI"], "publisherKeywords": ["Hogan"], "minScaleMatches": 7 },
+      "scales": [
+        { "key": "recognition", "name": "Recognition", "koLabel": "인정", "scoreType": "percentile" },
+        { "key": "power", "name": "Power", "koLabel": "권력", "scoreType": "percentile" },
+        { "key": "hedonism", "name": "Hedonism", "koLabel": "즐거움", "scoreType": "percentile" },
+        { "key": "altruistic", "name": "Altruistic", "aliases": ["Altruism"], "koLabel": "이타", "scoreType": "percentile" },
+        { "key": "affiliation", "name": "Affiliation", "koLabel": "소속", "scoreType": "percentile" },
+        { "key": "tradition", "name": "Tradition", "koLabel": "전통", "scoreType": "percentile" },
+        { "key": "security", "name": "Security", "koLabel": "안정", "scoreType": "percentile" },
+        { "key": "commerce", "name": "Commerce", "koLabel": "상업", "scoreType": "percentile" },
+        { "key": "aesthetics", "name": "Aesthetics", "koLabel": "미적 가치", "scoreType": "percentile" },
+        { "key": "science", "name": "Science", "koLabel": "과학", "scoreType": "percentile" }
+      ],
+      "bands": [
+        { "id": "hogan_2024_quartile", "appliesTo": "primary", "ranges": [[0, 24, "Low"], [25, 49, "Below Average"], [50, 74, "Above Average"], [75, 100, "High"]], "source": "jvr_norm_2024" }
+      ],
+      "reportShapes": ["10개 척도 백분위 막대"],
+      "unverified": ["MVPI 하위척도 이름과 표기 형식(공개 해석 핸드북이 있으나 이번에 확인하지 않음)"],
+      "sources": ["hogan_scale_definitions", "jvr_norm_2024"]
+    },
+    {
+      "key": "mbti",
+      "displayName": "Myers-Briggs Type Indicator (MBTI)",
+      "publisher": "The Myers-Briggs Company",
+      "family": "type",
+      "detect": { "titleKeywords": ["Myers-Briggs", "MBTI"], "minScaleMatches": 0 },
+      "scales": [
+        { "key": "type", "name": "Reported type", "koLabel": "보고된 유형", "scoreType": "type_letter", "pattern": "^[EI][SN][TF][JP]$" },
+        { "key": "ei", "name": "Extraversion–Introversion", "koLabel": "외향–내향", "poles": ["E", "I"], "scoreType": "category", "categories": ["Slight", "Moderate", "Clear", "Very Clear"], "numericScoreType": "raw_score" },
+        { "key": "sn", "name": "Sensing–Intuition", "koLabel": "감각–직관", "poles": ["S", "N"], "scoreType": "category", "categories": ["Slight", "Moderate", "Clear", "Very Clear"], "numericScoreType": "raw_score" },
+        { "key": "tf", "name": "Thinking–Feeling", "koLabel": "사고–감정", "poles": ["T", "F"], "scoreType": "category", "categories": ["Slight", "Moderate", "Clear", "Very Clear"], "numericScoreType": "raw_score" },
+        { "key": "jp", "name": "Judging–Perceiving", "koLabel": "판단–인식", "poles": ["J", "P"], "scoreType": "category", "categories": ["Slight", "Moderate", "Clear", "Very Clear"], "numericScoreType": "raw_score" }
+      ],
+      "recordRule": "양극 척도마다 선호 방향(문자) + 선호 명확도 범주(pcc) + 숫자(pci, 있을 때만)를 한 줄에 저장. Form M 자가 채점 보고서는 범주만, 컴퓨터 채점 보고서는 숫자도 나온다.",
+      "bands": [],
+      "reportShapes": ["4글자 유형", "양극 막대 4개와 명확도 범주", "Step II는 양극 척도별 하위 측면(facet) 점수"],
+      "unverified": ["pci 숫자 범위와 범주별 구간(예: 1~30 구간설)은 공식 자료로 확인하지 못함", "Step II facet 이름·개수", "2024년 이후 'MBTI Global' 판의 표기 차이"],
+      "sources": ["mbti_clarity"]
+    },
+    {
+      "key": "everything_disc",
+      "displayName": "Everything DiSC",
+      "publisher": "Wiley",
+      "family": "style",
+      "detect": { "titleKeywords": ["Everything DiSC", "DiSC"], "minScaleMatches": 0 },
+      "scales": [
+        { "key": "style", "name": "DiSC style", "koLabel": "DiSC 스타일", "scoreType": "type_letter", "allowed": ["D", "Di", "iD", "i", "iS", "Si", "S", "SC", "CS", "C", "CD", "DC"] },
+        { "key": "dot_position", "name": "Dot position", "koLabel": "점 위치", "scoreType": "position", "note": "원 위 방향과 중심에서의 거리(가까움/중간/가장자리). 숫자가 없으면 신뢰도 낮음." },
+        { "key": "priorities", "name": "Priorities", "koLabel": "우선순위", "scoreType": "category", "multi": true, "note": "보고서가 음영으로 표시한 3~5개 이름을 결과지 표기대로" }
+      ],
+      "optionalScales": {
+        "note": "퍼실리테이터용 부록에만 8개 척도 점수가 나옴",
+        "scaleNames": ["D", "iD/Di", "i", "iS/Si", "S", "SC/CS", "C", "CD/DC"],
+        "scoreType": "raw_score"
+      },
+      "reportShapes": ["원형 지도 위 점 하나와 음영", "우선순위 3~5개", "8개 척도 점수는 부록에만"],
+      "unverified": ["부록 8개 척도 점수의 범위", "보고서 종류(Workplace, Management, Work of Leaders 등)별 우선순위 이름 목록"],
+      "variants": "DiSC Classic(4개 척도 그래프)과 다른 회사의 DISC 검사(예: 자연형·적응형 그래프)는 형식이 달라 generic으로 받되 척도 이름 D·I·S·C를 맞춰 둔다(확인 필요).",
+      "sources": ["disc_faq", "disc_dot_priority"]
+    },
+    {
+      "key": "birkman_signature",
+      "displayName": "Birkman Method (Signature Report)",
+      "publisher": "Birkman International",
+      "family": "personality_interest",
+      "detect": { "titleKeywords": ["Birkman"], "minScaleMatches": 4 },
+      "scales": [
+        { "key": "social_energy", "name": "Social Energy", "scoreType": "raw_score", "range": [1, 99], "facets": ["usual", "needs", "stress"] },
+        { "key": "physical_energy", "name": "Physical Energy", "scoreType": "raw_score", "range": [1, 99], "facets": ["usual", "needs", "stress"] },
+        { "key": "emotional_energy", "name": "Emotional Energy", "scoreType": "raw_score", "range": [1, 99], "facets": ["usual", "needs", "stress"] },
+        { "key": "self_consciousness", "name": "Self-Consciousness", "aliases": ["Esteem"], "scoreType": "raw_score", "range": [1, 99], "facets": ["usual", "needs", "stress"] },
+        { "key": "assertiveness", "name": "Assertiveness", "scoreType": "raw_score", "range": [1, 99], "facets": ["usual", "needs", "stress"] },
+        { "key": "insistence", "name": "Insistence", "scoreType": "raw_score", "range": [1, 99], "facets": ["usual", "needs", "stress"] },
+        { "key": "incentives", "name": "Incentives", "scoreType": "raw_score", "range": [1, 99], "facets": ["usual", "needs", "stress"] },
+        { "key": "restlessness", "name": "Restlessness", "scoreType": "raw_score", "range": [1, 99], "facets": ["usual", "needs", "stress"] },
+        { "key": "thought", "name": "Thought", "scoreType": "raw_score", "range": [1, 99], "facets": ["usual", "needs", "stress"] }
+      ],
+      "facetLabels": { "usual": "평소 행동(Usual)", "needs": "욕구(Needs)", "stress": "스트레스 행동(Stress)" },
+      "interests": {
+        "scoreType": "percent",
+        "names": ["Outdoor", "Technical", "Social Service", "Artistic", "Persuasive", "Scientific", "Musical", "Numerical", "Administrative", "Literary"]
+      },
+      "map": {
+        "colors": ["Red", "Green", "Yellow", "Blue"],
+        "symbols": { "asterisk": "interests", "diamond": "usual", "circle": "needs", "square": "stress" },
+        "scoreType": "position",
+        "note": "기호마다 놓인 색 영역을 저장. 좌표 숫자는 없으면 저장하지 않음."
+      },
+      "reportShapes": ["구성요소 9개 × 평소·욕구·스트레스(1~99)", "흥미 10개 백분율", "4색 지도 위 기호 4개"],
+      "unverified": ["예전 보고서의 구성요소 11개 이름 목록(Esteem → Self-Consciousness 개명만 확인)", "보고서 종류별(Signature 외) 구성 차이"],
+      "sources": ["birkman_signature_sample", "birkman_patterns"]
+    },
+    {
+      "key": "kf_360_kfla",
+      "displayName": "Korn Ferry 360 (Leadership Architect)",
+      "publisher": "Korn Ferry",
+      "family": "multi_rater",
+      "detect": { "titleKeywords": ["Korn Ferry 360", "KF360", "Leadership Architect"], "publisherKeywords": ["Korn Ferry"], "minScaleMatches": 10 },
+      "scalesOpen": true,
+      "expectedScaleCount": 38,
+      "clusters": [
+        { "key": "thought", "name": "Thought", "count": 10 },
+        { "key": "results", "name": "Results", "count": 7 },
+        { "key": "people", "name": "People", "count": 12 },
+        { "key": "self", "name": "Self", "count": 9 }
+      ],
+      "scaleScoreType": "rating",
+      "ratingRange": [1, 5],
+      "extraPerScale": ["importance(1~5, 평정)", "norm(규준 점수)", "tags(category, 결과지 표기 그대로: 예 hidden strength, blind spot, potential overuse, agreement level)"],
+      "raterGroups": ["self", "manager", "direct_reports", "peers", "customers", "others", "manager_manager", "all_others"],
+      "stallers": { "scalesOpen": true, "scoreType": "rating", "note": "경력 걸림돌 항목(표본 보고서 10개)" },
+      "excluded": ["주관식 코멘트 원문(추출하지 않음)"],
+      "reportShapes": ["역량별 본인 vs 전체 타인 막대", "평정자 집단별 점수와 응답 수", "기술 수준×중요도 격자", "역량별 태그"],
+      "unverified": ["38개 역량 이름 전체 목록(결과지 표기를 그대로 받으므로 MVP에는 불필요)", "평정자 집단 공개 최소 인원(표본은 상사만 항상 공개, 나머지는 합산이라고만 적음)"],
+      "sources": ["kf360_sample"]
+    },
+    {
+      "key": "kf_voices",
+      "displayName": "VOICES 360 (Lominger)",
+      "publisher": "Korn Ferry (Lominger)",
+      "family": "multi_rater",
+      "detect": { "titleKeywords": ["VOICES"], "publisherKeywords": ["Lominger", "Korn Ferry"], "minScaleMatches": 10 },
+      "scalesOpen": true,
+      "expectedScaleCount": 67,
+      "scaleScoreType": "rating",
+      "ratingRange": null,
+      "reportShapes": ["확인 필요"],
+      "unverified": ["평정 척도 범위", "평정자 집단 이름", "걸림돌(staller) 항목 수", "보고서 구성. 67개 역량이라는 것만 확인"],
+      "sources": ["kf_voices_norms"]
+    },
+    {
+      "key": "kf_4d",
+      "displayName": "Korn Ferry KF4D / KFCTD",
+      "publisher": "Korn Ferry",
+      "family": "personality_competency",
+      "detect": { "titleKeywords": ["KF4D", "KFCTD", "Korn Ferry Assessment of Leadership Potential"], "publisherKeywords": ["Korn Ferry"], "minScaleMatches": 5 },
+      "scalesOpen": true,
+      "domains": [
+        { "key": "competencies", "name": "Competencies" },
+        { "key": "traits", "name": "Traits" },
+        { "key": "drivers", "name": "Drivers" },
+        { "key": "experiences", "name": "Experiences", "note": "KF4D 4차원 중 하나. 자기 보고 평가(KFCTD)에는 없음" }
+      ],
+      "exampleNamesUnverified": {
+        "traits": ["Assertiveness", "Risk taking", "Confidence", "Optimism", "Social astuteness", "Need for achievement", "Curiosity", "Persistence", "Adaptability", "Tolerance of ambiguity"],
+        "drivers": ["Power", "Status", "Autonomy", "Challenge", "Independence", "Structure", "Balance", "Collaboration", "Stability", "Responsibility"]
+      },
+      "scaleScoreType": "percentile",
+      "scoreTypeVerified": false,
+      "reportShapes": ["확인 필요(공개 자료는 '규준 점수'라고만 적음)"],
+      "unverified": ["점수 형식(백분위인지 스텐인지)", "특성·동인 정식 목록과 개수(위 이름은 백서 그림에서 읽은 예시)", "보고서 종류별 구성"],
+      "sources": ["kf_kfctd_validity", "kf_4d_whitepaper"]
+    },
+    {
+      "key": "clifton_strengths",
+      "displayName": "CliftonStrengths",
+      "publisher": "Gallup",
+      "family": "strengths_rank",
+      "detect": { "titleKeywords": ["CliftonStrengths", "StrengthsFinder"], "publisherKeywords": ["Gallup"], "minScaleMatches": 3 },
+      "scaleScoreType": "rank",
+      "rankRange": [1, 34],
+      "domains": {
+        "Strategic Thinking": ["Analytical", "Context", "Futuristic", "Ideation", "Input", "Intellection", "Learner", "Strategic"],
+        "Relationship Building": ["Adaptability", "Connectedness", "Developer", "Empathy", "Harmony", "Includer", "Individualization", "Positivity", "Relator"],
+        "Influencing": ["Activator", "Command", "Communication", "Competition", "Maximizer", "Self-Assurance", "Significance", "Woo"],
+        "Executing": ["Achiever", "Arranger", "Belief", "Consistency", "Deliberative", "Discipline", "Focus", "Responsibility", "Restorative"]
+      },
+      "recordRule": "테마마다 순위 하나. Top 5 보고서는 1~5위만, 34 보고서는 1~34위. 숫자 점수는 없다.",
+      "validation": ["순위 중복 없음", "테마 이름은 34개 목록 안", "Top 5면 정확히 5개"],
+      "reportShapes": ["순위 매긴 테마 목록과 소속 영역"],
+      "unverified": ["한국어 보고서의 테마 표기"],
+      "sources": ["gallup_themes", "gallup_top5_sample"]
+    },
+    {
+      "key": "inhouse_360",
+      "displayName": "사내 360·리더십 서베이",
+      "publisher": "고객사",
+      "family": "multi_rater",
+      "detect": { "titleKeywords": ["360", "다면", "리더십 진단", "리더십 서베이"], "minScaleMatches": 0 },
+      "scalesOpen": true,
+      "scaleScoreType": "rating",
+      "ratingRange": "결과지에서 읽음(예: 1~5, 1~7). 못 읽으면 HR이 입력",
+      "levels": ["영역(역량)", "문항(선택)"],
+      "raterGroups": ["self", "manager", "direct_reports", "peers", "others", "all_others"],
+      "perRecord": ["raterCount 필수", "회사 평균·규준이 있으면 norm으로 별도 줄"],
+      "mapToCommonDims": "영역마다 공통 6영역(dir, exec, grow, collab, comm, change) 중 하나를 AI가 제안하고 HR이 확인. 기존 '진단 결과 불러오기' 매핑과 같은 방식",
+      "excluded": ["주관식 코멘트 원문", "응답자 개인 점수"],
+      "privacy": "raterCount가 회사 기준(minRaters) 미만인 집단은 저장은 하되 리더·HR 화면과 AI 근거에서 '가림'(본인 제외, 상사는 열린 질문 5번)",
+      "sources": []
+    },
+    {
+      "key": "generic",
+      "displayName": "기타 진단(일반 구조)",
+      "family": "unknown",
+      "scalesOpen": true,
+      "recordRule": "척도 이름(결과지 표기) - 값 - 점수 유형(scoreTypes 중 하나) - 범위 - 평정자 집단·응답 수(있으면) - 결과지에 인쇄된 구간(있으면) - 짧은 메모(우리 말 40자 안, 결과지 문장 복제 금지)",
+      "note": "감지된 스키마가 없으면 이 구조로 추출한다. 같은 회사에서 같은 진단이 3건 이상 쌓이면 product-manager가 전용 스키마 추가를 검토한다."
+    }
+  ],
+
+  "sources": {
+    "hogan_scale_definitions": "https://www.hoganassessments.com/wp-content/uploads/2019/12/Hogan_Scale_Definitions_112519.pdf",
+    "hogan_hpi_subscales": "https://www.hoganassessments.com/wp-content/uploads/2013/08/Interpreting_HPI_Subscales.pdf",
+    "hogan_hds_subscale_supplement": "https://www.hoganassessments.com/sites/default/files/uploads/HDS_Subscale_Technical_Supplement.pdf",
+    "hogan_hds_insight_sample": "https://performanceprograms.com/wp-content/uploads/2025/01/Hogan-Insight-HDS-Report-Sample.pdf",
+    "jvr_norm_2024": "https://jvrpsychometrics.co.za/blog/hogan-norm-update-2024",
+    "mbti_clarity": "https://themyersbriggs.com/en-US/Connect-With-Us/Blog/clarifying-clarity",
+    "disc_faq": "https://discprofile.com/what-is-disc/faq",
+    "disc_dot_priority": "https://www.discprofile.com/fac-sup/tips/dot-priority",
+    "birkman_signature_sample": "https://static1.squarespace.com/static/5865c5c7d1758e4aacc1e87d/t/688252baa275d010a548bc07/1753371323165/Birkman-Signature-Report-Sample-2023.pdf",
+    "birkman_patterns": "https://birkman.zendesk.com/hc/en-us/articles/204252908-Components-Four-Possible-Patterns",
+    "kf360_sample": "https://hr.berkeley.edu/sites/default/files/kf360_sample_report.pdf",
+    "kf_voices_norms": "https://www.kornferry.com/insights/this-week-in-leadership/380-the-2006-north-american-voices-norms-an-examination-of-demographic-differences",
+    "kf_kfctd_validity": "https://www.kornferry.com/institute/a-concise-summary-of-validity-evidence-for-korn-ferrys-competencies-traits-and-drivers-kfctd-self-assessments",
+    "kf_4d_whitepaper": "https://issuu.com/kornferryinternational/docs/kf4dwhitepaper",
+    "gallup_themes": "https://www.gallup.com/cliftonstrengths/en/253715/cliftonstrengths-themes.aspx",
+    "gallup_top5_sample": "https://www.gallup.com/file/cliftonstrengths/en/545333/cliftonstrengths-top-sample-report.pdf"
+  }
+}
