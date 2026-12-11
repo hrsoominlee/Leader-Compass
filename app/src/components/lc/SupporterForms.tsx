@@ -8,11 +8,12 @@ import { saveSupporterAction, supporterMailAction } from "@/app/me/grow-actions"
 function EmailInput({ init, myDomain }: { init: string; myDomain: string }) {
   const { field } = useFormState();
   const [v, setV] = useState(init);
+  const [edited, setEdited] = useState(false); // 서버가 돌려준 오류는 고쳐 쓰기 시작하면 걷는다(회사 메일 경고가 가려지지 않게)
   const company = !!myDomain && v.includes("@") && v.trim().toLowerCase().endsWith("@" + myDomain);
-  const bad = field === "email";
+  const bad = field === "email" && !edited;
   return (
     <div className="field"><label htmlFor="sup-email">이메일</label>
-      <input id="sup-email" name="email" type="email" className={`inp${bad ? " err" : company ? " warn" : ""}`} aria-invalid={bad} value={v} onChange={(e) => setV(e.target.value)} maxLength={200} autoComplete="off" />
+      <input id="sup-email" name="email" type="email" className={`inp${bad ? " err" : company ? " warn" : ""}`} aria-invalid={bad} value={v} onChange={(e) => { setV(e.target.value); setEdited(true); }} maxLength={200} autoComplete="off" />
       <FieldErr name="email" />
       {company && !bad && <div className="note warn t14" role="status"><i className="ic s20 i-alert" /><div>회사 메일은 회사가 볼 수 있어요. 개인 메일을 권해요.</div></div>}
     </div>

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate",
-    "e2e": "node e2e/flow.mjs",
+    "e2e": "node e2e/flow.mjs && node e2e/growth.mjs",
     "db:migrate": "prisma migrate deploy",
     "vercel-build": "node deploy/vercel-build.mjs",
     "check:structured": "tsx scripts/structured-check.ts",

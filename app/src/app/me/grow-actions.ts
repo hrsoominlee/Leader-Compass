@@ -66,7 +66,8 @@ export async function changePlanAction(f: FormData) { return done(await G.change
 export async function claimRewardAction(f: FormData) { return done(await G.claimReward(await who(), hid(f), Number(s(f, "index")))); }
 export async function saveRelapseAction(f: FormData) { return done(await G.saveRelapse(await who(), hid(f), json(f, "pairs", []), s(f, "afterMiss"))); }
 export async function saveMaintPlanAction(f: FormData) { return done(await G.saveMaintPlan(await who(), hid(f), all(f, "dropCues"), s(f, "naturalResult"))); }
-export async function answerCheckAction(answer: "KEEP" | "SHAKY", f: FormData) { return done(await G.answerCheck(await who(), s(f, "checkId"), answer)); }
+// 흔들렸어요는 화면을 다시 그리지 않는다: 다시 그리면 카드가 사라져 "같은 계획 다시 시작" 안내를 볼 수 없다(카드가 "괜찮아요"·다시 시작에서 스스로 새로고침).
+export async function answerCheckAction(answer: "KEEP" | "SHAKY", f: FormData) { const r = await G.answerCheck(await who(), s(f, "checkId"), answer); return answer === "SHAKY" ? r : done(r); }
 export async function restartSameAction(f: FormData) { return done(await G.restartSame(await who(), s(f, "checkId"), Number(s(f, "level")), yes(f, "agree"))); }
 export async function saveRemindersAction(f: FormData) { return done(await G.saveReminders(await who(), { cueOn: yes(f, "cueOn"), dayEndOn: yes(f, "dayEndOn"), dayEndTime: s(f, "dayEndTime") || "18:00" })); }
 
