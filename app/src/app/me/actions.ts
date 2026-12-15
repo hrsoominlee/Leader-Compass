@@ -5,6 +5,9 @@ import { db } from "@/lib/db";
 import { requireConsentedLeader, requireLeader } from "@/lib/auth";
 import { readAnswers } from "@/components/QuestionForm";
 import { aiCall } from "@/lib/ai";
+import { chatGate, withAi } from "@/lib/ai-limits";
+
+const CHAT_FALLBACK = "지금은 AI 코치에 연결할 수 없습니다. 잠시 뒤 다시 물어봐 주세요. 계속 안 되면 HR 담당자에게 알려 주세요.";
 import { citedAnswer, commentText } from "@/lib/diagnostics";
 import { leaderDiagnostics } from "@/lib/diag-scores";
 import { factsOf, structuredDiagText } from "@/lib/diag-text";
@@ -38,6 +41,9 @@ export async function sendChat(f: FormData) {
   const u = await requireConsentedLeader();
   const q = s(f, "q").slice(0, 2000);
   if (!q) return;
+  // 사용 한도·연달아 보내기 확인(lib/ai-limits.ts). 막히면 질문을 저장하지 않고 이유를 보여 준다.
+  const gate = await chatGate(u);
+  if (!gate.ok) redirect("/me/coach?m=" + encodeURIComponent(gate.reason));
   await db.chatMessage.create({ data: { leaderId: u.id, role: "me", text: q, logged: u.org.chatLogging } });
   const [ds, cmt, hist, habit] = await Promise.all([
     leaderDiagnostics(u.orgId, u.id), // 확정만, 회사로 거름, 응답 수 미달 집단 가림
@@ -49,14 +55,17 @@ export async function sendChat(f: FormData) {
     name: u.name, title: u.title, jd: u.jd, useJd: u.org.useJd, principles: u.org.leaderPrinciples,
     diagText: structuredDiagText(ds), commentText: cmt, habitLine: habitLine(habit),
   });
-  const convo = hist.reverse().map((m) => `${m.role === "me" ? "리더" : "코치"}: ${m.text}`).join("\n\n");
+  // 연결 실패 안내문은 대화 맥락에서 뺀다(AI가 그 문장을 따라 하지 않게).
+  const convo = hist.reverse().filter((m) => m.text !== CHAT_FALLBACK).map((m) => `${m.role === "me" ? "리더" : "코치"}: ${m.text}`).join("\n\n");
   // 답은 인용 검사기로 거른다(확정 점수 표에 없는 숫자·받지 않은 진단을 인용한 문장은 다시 만들거나 지움).
-  const { text: a } = await citedAnswer(async (note) => {
-    const r = await aiCall(system, coachUser(convo) + note, 3000);
+  // max_tokens: 생각 토큰도 여기서 센다. 길게 답해 달라는 요청에도 잘리지 않게 넉넉히(쓴 만큼만 과금).
+  const { text: a } = await withAi({ orgId: u.orgId, userId: u.id, kind: "chat" }, () => citedAnswer(async (note) => {
+    const r = await aiCall(system, coachUser(convo) + note, 6000);
     return r.text ? finishCoachReply(r.text, { truncated: r.truncated, diagNames: ds.map((d) => d.name), jd: u.org.useJd ? u.jd : "" }) : null;
-  }, factsOf(ds));
-  await db.chatMessage.create({ data: { leaderId: u.id, role: "bot", logged: u.org.chatLogging, text: a ?? "지금은 AI 코치에 연결할 수 없습니다. 잠시 뒤 다시 물어봐 주세요. 계속 안 되면 HR 담당자에게 알려 주세요." } });
+  }, factsOf(ds)));
+  await db.chatMessage.create({ data: { leaderId: u.id, role: "bot", logged: u.org.chatLogging, text: a ?? CHAT_FALLBACK } });
   revalidatePath("/me/coach");
+  redirect("/me/coach"); // 앞서 보인 한도 안내(?m=)를 지운다
 }
 
 export async function askHR(f: FormData) {

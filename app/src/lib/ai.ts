@@ -1,11 +1,14 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { aiScope, orgGate, recordUsage } from "./ai-limits";
 
 // 실제 AI 호출. ANTHROPIC_API_KEY가 없거나 호출이 실패하면 null을 돌려주고, 부르는 쪽이 대체 동작을 한다.
 export const aiReady = () => !!process.env.ANTHROPIC_API_KEY;
 const model = () => process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 
 let client: Anthropic | null = null;
-const getClient = () => (client ??= new Anthropic());
+// 실패 시 SDK가 2번 더 시도한다(과부하 529, 일시 오류). 한 번 시도의 기다림은 아래 시간으로 끊는다.
+const getClient = () => (client ??= new Anthropic({ maxRetries: 2 }));
+const TIMEOUT_MS = { short: 60_000, normal: 120_000, long: 280_000 }; // long: 배포 함수 최대 300초 안
 
 // 주의: Sonnet 5.5는 기본으로 생각(adaptive thinking)을 켜고, 생각에 쓴 토큰도 max_tokens 안에서 센다.
 // 한국어 답은 토큰도 많이 든다. 그래서 max_tokens를 넉넉히 잡는다(쓴 만큼만 과금).
@@ -15,6 +18,7 @@ export type AiResult = {
   truncated: boolean; // max_tokens에서 잘림
   outputTokens: number;
   error?: string; // 사람이 읽을 원인(키 값은 담지 않음)
+  limited?: boolean; // 사용 한도 때문에 부르지 않음
 };
 
 // 오류 메시지에서 키처럼 보이는 문자열을 지운다.
@@ -32,9 +36,17 @@ export const lastAiResult = () => lastAi;
 // stream: max_tokens가 크면(약 2만 이상) SDK가 비스트리밍 요청을 거부한다(10분 넘을 수 있음). 결과지 추출처럼 긴 출력은 스트리밍으로 받고 끝난 메시지만 쓴다.
 async function call(system: string, content: string | Anthropic.ContentBlockParam[], maxTokens: number, stream = false): Promise<AiResult> {
   if (!aiReady()) return (lastAi = { text: null, stopReason: null, truncated: false, outputTokens: 0, error: "API 키 없음" });
+  // 누가 부르는지(aiScope)가 있으면 회사 하루 한도를 확인하고 사용량을 남긴다. 코칭 질문 한도는 보내기 전에 chatGate가 확인한다.
+  const sc = aiScope.getStore();
+  if (sc && sc.kind !== "chat") {
+    const g = await orgGate(sc.orgId);
+    if (!g.ok) return (lastAi = { text: null, stopReason: null, truncated: false, outputTokens: 0, error: g.reason, limited: true });
+  }
   try {
     const params = { model: model(), max_tokens: maxTokens, system, messages: [{ role: "user" as const, content }] };
-    const res = stream ? await getClient().messages.stream(params).finalMessage() : await getClient().messages.create(params);
+    const timeout = stream ? TIMEOUT_MS.long : sc?.kind === "chat" ? TIMEOUT_MS.short : TIMEOUT_MS.normal;
+    const res = stream ? await getClient().messages.stream(params, { timeout }).finalMessage() : await getClient().messages.create(params, { timeout });
+    if (sc) await recordUsage(sc, res.usage.input_tokens, res.usage.output_tokens, true);
     const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
     const truncated = res.stop_reason === "max_tokens";
     const r: AiResult = { text: text || null, stopReason: res.stop_reason, truncated, outputTokens: res.usage.output_tokens };
@@ -46,6 +58,7 @@ async function call(system: string, content: string | Anthropic.ContentBlockPara
   } catch (e) {
     const error = errText(e);
     console.error("AI 호출 실패:", error);
+    if (sc) await recordUsage(sc, 0, 0, false);
     return (lastAi = { text: null, stopReason: null, truncated: false, outputTokens: 0, error });
   }
 }

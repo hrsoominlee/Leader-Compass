@@ -9,6 +9,8 @@ import { aiMapping, guessMapping, parseFile, scaleOf, type Mapping, type Row } f
 import { BANK, closeAndAggregate, generateQuestions } from "@/lib/survey";
 import { DIMS, isDim } from "@/lib/dims";
 import { summarizeFile, summaryFromScores } from "@/lib/diagnostics";
+import { withAi } from "@/lib/ai-limits";
+import { lastAiResult } from "@/lib/ai";
 import { addScore, confirmStructured, createEmptyStructured, deleteScore, resolveScore, updateScore, writeInhouse360FromLeaderScores, type ScoreInput } from "@/lib/diag-scores";
 import { purgeDiagnosticFiles } from "@/lib/diag-files";
 import { MVP_INSTRUMENTS } from "@/lib/instruments";
@@ -89,7 +91,7 @@ export async function uploadImport(f: FormData) {
   try { rows = await parseFile(file!.name, await file!.arrayBuffer()); } catch { go("/hr/import", "파일을 읽지 못했습니다. 첫 줄에 열 이름이 있는지 확인해 주세요.", true); }
   if (!rows.length) go("/hr/import", "파일에 데이터가 없습니다.", true);
   const cols = Object.keys(rows[0]);
-  const mapping = (await aiMapping(cols, rows)) ?? guessMapping(cols, rows);
+  const mapping = (await withAi({ orgId: hr.orgId, userId: hr.id, kind: "mapping" }, () => aiMapping(cols, rows))) ?? guessMapping(cols, rows);
   const b = await db.importBatch.create({ data: { orgId: hr.orgId, fileName: file!.name, title: s(f, "title") || file!.name.replace(/\.\w+$/, ""), mapping: cols.map((c) => [c, mapping[c]]), rows } });
   go(`/hr/import/${b.id}`);
 }
@@ -155,14 +157,16 @@ export async function uploadDiagnostic(f: FormData) {
   if (hasFile && file!.size > 10 * 1024 * 1024) go(back, "파일이 너무 큽니다(10MB까지).", true);
   if (hasFile && !/\.(pdf|xlsx|csv|txt)$/i.test(file!.name)) go(back, "PDF, 엑셀(.xlsx), CSV, 텍스트(.txt) 파일을 올려 주세요.", true);
   let sm = null;
-  if (hasFile) { try { sm = await summarizeFile(file!.name, await file!.arrayBuffer(), name); } catch { sm = null; } }
+  const buf = hasFile ? await file!.arrayBuffer() : null;
+  if (buf) { try { sm = await withAi({ orgId: hr.orgId, userId: hr.id, kind: "summary" }, () => summarizeFile(file!.name, buf, name)); } catch { sm = null; } }
+  const limitNote = !sm && lastAiResult()?.limited ? ` (${lastAiResult()!.error})` : "";
   const d = await db.diagnostic.create({ data: {
     // 지금 업로드는 줄글 요약 흐름(구조화 추출은 lib/extract.ts 구현 뒤 바꾼다)이라 "구조화 전 진단"으로 둔다.
     orgId: hr.orgId, leaderId: L!.id, kind: "FILE", legacy: true, fileName: hasFile ? file!.name : "",
     name: name || sm?.name || file!.name.replace(/\.\w+$/, ""), takenOn: s(f, "takenOn", 20) || sm?.takenOn || "",
     strengths: sm?.strengths ?? [], devAreas: sm?.devAreas ?? [], risks: sm?.risks ?? [], detail: sm?.detail ?? "",
   } });
-  go(`/hr/diagnostics/${d.id}`, hasFile ? (sm ? "AI가 요약했습니다. 결과지와 맞는지 확인해 주세요." : "AI 요약을 만들지 못했습니다. 결과지를 보고 직접 적어 주세요.") : "결과지 내용을 적어 주세요.", hasFile && !sm);
+  go(`/hr/diagnostics/${d.id}`, hasFile ? (sm ? "AI가 요약했습니다. 결과지와 맞는지 확인해 주세요." : "AI 요약을 만들지 못했습니다. 결과지를 보고 직접 적어 주세요." + limitNote) : "결과지 내용을 적어 주세요.", hasFile && !sm);
 }
 
 export async function saveDiagnostic(f: FormData) { await writeDiagnostic(f, false); }
@@ -280,9 +284,9 @@ export async function createSurvey(f: FormData) {
   if (source === "AI") {
     const L = leaderIds.length ? await db.user.findFirst({ where: { id: leaderIds[0], orgId: hr.orgId } }) : null;
     const jd = s(f, "jd") || L?.jd || "";
-    const r = await generateQuestions(jd, hr.org.leaderPrinciples);
+    const r = await withAi({ orgId: hr.orgId, userId: hr.id, kind: "survey" }, () => generateQuestions(jd, hr.org.leaderPrinciples));
     qs = r.qs;
-    note = r.ai ? "AI가 문항을 만들었습니다. 읽고 고쳐 주세요." : "AI 연결이 설정되지 않아 기본 문항으로 시작했습니다. 고쳐서 쓰세요.";
+    note = r.ai ? "AI가 문항을 만들었습니다. 읽고 고쳐 주세요." : r.info?.limited ? `${r.info.error} 기본 문항으로 시작했습니다.` : "AI 연결이 설정되지 않아 기본 문항으로 시작했습니다. 고쳐서 쓰세요.";
     title ||= `${L?.title || "리더"} 맞춤 문항`;
   } else {
     const picked = f.getAll("bank").map(Number).filter((i) => BANK[i]);

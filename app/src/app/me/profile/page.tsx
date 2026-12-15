@@ -2,12 +2,13 @@ import { Top } from "@/components/lc/Top";
 import { requireLeader } from "@/lib/auth";
 import { leaderProfile } from "@/lib/profile";
 import { confirmedDiags, synthesis, KIND_LABEL } from "@/lib/diagnostics";
+import { withAi } from "@/lib/ai-limits";
 
 export default async function MyProfile() {
   const u = await requireLeader();
   const ds = await confirmedDiags(u.id);
   if (!ds.length) return <><Top back="/me" title="내 프로필" /><main><div className="card" style={{ marginTop: 12 }}><p className="sub">아직 HR이 확인한 진단이 없어요. 진단 결과가 올라오거나 설문이 마감되면 여기에 나타납니다.</p></div></main></>;
-  const [syn, p] = await Promise.all([synthesis(u, ds), leaderProfile(u.id)]);
+  const [syn, p] = await Promise.all([withAi({ orgId: u.orgId, userId: u.id, kind: "synthesis" }, () => synthesis(u, ds)), leaderProfile(u.id)]);
   return (
     <>
       <Top back="/me" title="내 프로필" /><main>

@@ -2,13 +2,16 @@ import { Top } from "@/components/lc/Top";
 import { requireLeader } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { aiReady } from "@/lib/ai";
+import { chatGate } from "@/lib/ai-limits";
 import { sendChat } from "../actions";
 import { SubmitButton } from "@/components/SubmitButton";
 
 const EX = ["다음 주에 성과가 낮은 팀장과 면담이 있어요. 어떻게 시작하죠?", "팀원들이 회의에서 의견을 안 내요.", "다른 부서와 일정 때문에 계속 부딪혀요."];
 
-export default async function Coach() {
+export default async function Coach({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
   const u = await requireLeader();
+  const { m: notice } = await searchParams;
+  const gate = await chatGate(u);
   // 최신 60개를 가져와 화면에는 오래된 것부터 보여 준다.
   const msgs = (await db.chatMessage.findMany({ where: { leaderId: u.id }, orderBy: { createdAt: "desc" }, take: 60 })).reverse();
   return (
@@ -27,8 +30,11 @@ export default async function Coach() {
         })}
       </div>
       {msgs.length === 0 && <div className="stack" style={{ marginBottom: 12 }}>{EX.map((q) => <form key={q} action={sendChat}><input type="hidden" name="q" value={q} /><button className="btn gh sm" style={{ textAlign: "left", height: "auto", padding: "8px 12px" }}>{q}</button></form>)}</div>}
+      {notice ? <p className="alert" role="status" style={{ marginBottom: 8 }}>{notice}</p>
+        : !gate.ok ? <p className="alert" role="status" style={{ marginBottom: 8 }}>{gate.reason}</p>
+        : gate.leftToday <= 5 ? <p className="sub" style={{ marginBottom: 8 }}>오늘 남은 질문 {gate.leftToday}번</p> : null}
       <form action={sendChat} className="row" style={{ flexWrap: "nowrap" }}>
-        <input type="text" name="q" placeholder="무엇이든 물어보세요" required style={{ flex: 1 }} aria-label="질문" />
+        <input type="text" name="q" placeholder="무엇이든 물어보세요" required maxLength={2000} style={{ flex: 1 }} aria-label="질문" />
         <SubmitButton>보내기</SubmitButton>
       </form>
     </main></>
