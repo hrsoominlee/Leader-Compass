@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>와이어프레임 · 리더 내 진단</title>
+<link rel="stylesheet" href="wireframe.css">
+<link rel="stylesheet" href="leader.css">
+<style>
+  .head { padding: var(--s-8) var(--leader-pad) var(--s-16); display: grid; gap: var(--s-4); }
+  section.dg { padding-top: var(--s-32); scroll-margin-top: 56px; }
+  .dg-head { display: grid; gap: var(--s-4); margin-bottom: var(--s-16); }
+  .notes { display: grid; border-top: var(--line); }
+  .note { display: grid; grid-template-columns: 76px 1fr auto; gap: var(--s-12); align-items: start; padding: var(--s-16) 0; border-bottom: var(--line); }
+  .note .kind { font-size: var(--t-12); line-height: var(--lh-12); font-weight: var(--w-strong); color: var(--n-700); padding-top: 5px; }
+  .note .what { display: grid; gap: var(--s-4); }
+  .note .fig { text-align: right; }
+  .synth { margin-top: var(--s-16); padding: var(--s-16); background: var(--n-50); border-radius: var(--r-8); display: grid; gap: var(--s-8); }
+  .axis { position: relative; height: 32px; margin: 0 0 var(--s-4); }
+  .axis .ruler { position: absolute; left: 0; right: 0; top: 0; }
+  .axis .lab { position: absolute; top: 16px; font-size: var(--t-12); line-height: var(--lh-12); color: var(--n-600); transform: translateX(-50%); white-space: nowrap; }
+  .axis .lab.edge0 { transform: none; } .axis .lab.edge1 { transform: translateX(-100%); }
+  .rows { display: grid; border-top: var(--line); }
+  .r { display: grid; grid-template-columns: 1fr auto; column-gap: var(--s-12); row-gap: var(--s-8); padding: var(--s-12) 0; border-bottom: var(--line); }
+  .r .name { display: grid; }
+  .r .val { text-align: right; display: grid; justify-items: end; }
+  .r .ruler { grid-column: 1 / -1; }
+  .rows.pc .r, .axis.pc { grid-template-columns: 104px 1fr 76px; column-gap: var(--s-12); align-items: center; }
+  .rows.pc .r { padding: var(--s-8) 0; }
+  .rows.pc .r .name { grid-column: 1; grid-row: 1; min-width: 0; }
+  .rows.pc .r .ruler { grid-column: 2; grid-row: 1; }
+  .rows.pc .r .val { grid-column: 3; grid-row: 1; }
+  .axis.pc { display: grid; height: 32px; }
+  .axis.pc .inner { grid-column: 2; position: relative; height: 32px; }
+  .rows.pc .val .t18 { font-size: var(--t-16); }
+  .r.flag .name > .t16::after { content: "주목"; margin-left: var(--s-8); font-size: var(--t-12); font-weight: var(--w-strong); border: 1px solid var(--n-800); border-radius: var(--r-4); padding: 0 var(--s-4); vertical-align: 2px; }
+  .legend3 { display: flex; gap: var(--s-16); flex-wrap: wrap; align-items: center; }
+  .legend3 span { display: inline-flex; gap: var(--s-4); align-items: center; }
+  .lg-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .lg-dot.hollow { border: 2px solid var(--d-700); } .lg-dot.fill { background: var(--d-compare); }
+  .lg-dia { width: 9px; height: 9px; transform: rotate(45deg); border: 2px solid var(--n-600); display: inline-block; margin: 0 2px; }
+  .diff { font-weight: var(--w-strong); }
+  .foot { padding: var(--s-32) 0 var(--s-16); display: grid; gap: var(--s-8); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top"><span class="title">내 진단</span><span class="avatar">정</span></header>
+  <div class="head">
+    <p class="t14 sub">진단 4개, 모두 HR이 결과지와 대조해 확인했어요.</p>
+  </div>
+  <nav class="jump" aria-label="진단 이동">
+    <a class="on" href="#notes">주목 항목</a><a href="#s360">사내 360</a><a href="#hds">HDS</a><a href="#hpi">HPI</a><a href="#mvpi">MVPI</a>
+  </nav>
+
+  <main>
+    <!-- 1순위: 주목 항목 -->
+    <section class="dg" id="notes" aria-labelledby="notes-t">
+      <div class="dg-head">
+        <h1 id="notes-t" class="t22">주목 항목</h1>
+        <p class="t14 sub">결과지가 직접 구분한 것만 모았어요.</p>
+      </div>
+      <div class="notes">
+        <div class="note"><span class="kind">압박 상황 주의</span><div class="what">
+          <span class="t16 strong">대담성 <span class="mute t14">Bold</span></span>
+          <span class="t14 sub">HDS · 결과지 구간 High Risk</span></div>
+          <div class="fig"><span class="t22 big num">92</span><div class="t12 mute">백분위</div></div></div>
+        <div class="note"><span class="kind">인식 차이</span><div class="what">
+          <span class="t16 strong">경청·소통</span>
+          <span class="t14 sub num">사내 360 · 본인 4.3, 팀원 2.9 (6명)</span></div>
+          <div class="fig"><span class="t22 big num">−1.4</span><div class="t12 mute">팀원−본인</div></div></div>
+        <div class="note"><span class="kind">개발 영역</span><div class="what">
+          <span class="t16 strong">경청·소통, 구성원 육성</span>
+          <span class="t14 sub num">사내 360 · 팀원 평균이 낮은 2개</span></div>
+          <div class="fig"><span class="t16 strong num">2.9 · 3.4</span><div class="t12 mute">5점 중</div></div></div>
+        <div class="note"><span class="kind">강점</span><div class="what">
+          <span class="t16 strong">실행 관리, 협업</span>
+          <span class="t14 sub num">사내 360 · 팀원 평균이 높은 2개</span></div>
+          <div class="fig"><span class="t16 strong num">4.1 · 3.9</span><div class="t12 mute">5점 중</div></div></div>
+      </div>
+      <div class="synth">
+        <span class="t12 mute">AI 종합 · HR 확인</span>
+        <p class="t16">압박이 큰 회의에서 내 판단을 먼저 밀고 나가는 모습이 두 진단에서 함께 보입니다.</p>
+        <p class="t12 sub num">근거: HDS 대담성 92, High Risk / 사내 360 경청·소통 팀원 2.9, 6명</p>
+      </div>
+    </section>
+
+    <!-- 사내 360 -->
+    <section class="dg" id="s360" aria-labelledby="s360-t">
+      <div class="dg-head">
+        <h2 id="s360-t" class="t18">사내 360 리더십 서베이</h2>
+        <p class="t12 sub">2026년 11월 · 1~5점 평균 · 결과지 순서</p>
+        <div class="legend3 t12 sub">
+          <span><i class="lg-dot hollow"></i>본인</span><span><i class="lg-dot fill"></i>팀원 6명</span><span><i class="lg-dia"></i>상사 1명</span><span>오른쪽 숫자: 팀원−본인(0.3 이상)</span>
+        </div>
+      </div>
+      <div class="axis" data-min="1" data-max="5" data-ticks="1,2,3,4,5" data-labels="1,2,3,4,5"></div>
+      <div class="rows" id="rows360"></div>
+      <p class="hidden-cell" style="margin-top: var(--s-12)">동료 2명 응답 · 가림 (3명 이상부터 보여요)</p>
+    </section>
+
+    <!-- HDS -->
+    <section class="dg" id="hds" aria-labelledby="hds-t">
+      <div class="dg-head">
+        <h2 id="hds-t" class="t18">Hogan HDS</h2>
+        <p class="t12 sub">2026년 3월 · Global 규준 · 백분위 · 결과지 순서</p>
+        <p class="t12 sub">구간: 결과지 표기(No · Low · Moderate · High Risk)</p>
+      </div>
+      <div class="axis pc" data-min="0" data-max="100" data-ticks="0,40,70,90,100" data-labels="0,40,70,90"></div>
+      <div class="rows pc" id="rowsHDS"></div>
+    </section>
+
+    <!-- HPI -->
+    <section class="dg" id="hpi" aria-labelledby="hpi-t">
+      <div class="dg-head">
+        <h2 id="hpi-t" class="t18">Hogan HPI</h2>
+        <p class="t12 sub">2026년 3월 · Global 규준 · 백분위 · 결과지 순서</p>
+      </div>
+      <div class="axis pc" data-min="0" data-max="100" data-ticks="0,25,50,75,100" data-labels="0,25,50,75,100"></div>
+      <div class="rows pc" id="rowsHPI"></div>
+    </section>
+
+    <!-- MVPI -->
+    <section class="dg" id="mvpi" aria-labelledby="mvpi-t">
+      <div class="dg-head">
+        <h2 id="mvpi-t" class="t18">Hogan MVPI</h2>
+        <p class="t12 sub">2026년 3월 · Global 규준 · 백분위 · 결과지 순서</p>
+      </div>
+      <div class="axis pc" data-min="0" data-max="100" data-ticks="0,25,50,75,100" data-labels="0,25,50,75,100"></div>
+      <div class="rows pc" id="rowsMVPI"></div>
+    </section>
+
+    <div class="foot">
+      <p class="t12 sub">척도 이름의 한국어는 임시 표기예요. 점수는 육성에만 쓰고 평가에 쓰지 않아요.</p>
+      <a class="t14 link" href="#">결과지 내용이 다르면 HR에 묻기</a>
+    </div>
+  </main>
+
+  <nav class="tabbar" aria-label="주 메뉴">
+    <a href="#">오늘</a><a class="on" href="#">내 진단</a><a href="#">성장 계획</a><a href="#">AI 코칭</a>
+  </nav>
+</div>
+
+<script>
+// 가상 데이터(가상 리더 정하린, 가상 회사 세온물산)
+const pct = (v, a, b) => ((v - a) / (b - a)) * 100;
+function axis(el) {
+  const a = +el.dataset.min, b = +el.dataset.max;
+  let h = '<div class="ruler"><div class="track"></div>';
+  el.dataset.ticks.split(',').forEach(t => h += `<div class="tick" style="left:${pct(+t, a, b)}%"></div>`);
+  h += '</div>';
+  if (el.dataset.labels) el.dataset.labels.split(',').forEach((t, i, arr) =>
+    h += `<span class="lab num ${+t === a ? 'edge0' : +t === b ? 'edge1' : ''}" style="left:${pct(+t, a, b)}%">${t}</span>`);
+  if (el.dataset.bands) el.dataset.bands.split(',').forEach(s => {
+    const [r, n] = s.split(':'); const [x, y] = r.split('-').map(Number);
+    h += `<span class="lab" style="left:${pct((x + y) / 2, a, b)}%">${n}</span>`;
+  });
+  el.innerHTML = el.classList.contains('pc') ? `<div class="inner">${h}</div>` : h;
+}
+document.querySelectorAll('.axis').forEach(axis);
+
+function ruler(ticks, a, b, inner) {
+  let h = '<div class="ruler"><div class="track"></div>';
+  ticks.forEach(t => h += `<div class="tick" style="left:${pct(t, a, b)}%"></div>`);
+  return h + inner + '</div>';
+}
+function pctRows(id, ticks, data) {
+  document.getElementById(id).innerHTML = data.map(([ko, en, v, band, flag]) => `
+    <div class="r${flag ? ' flag' : ''}">
+      <div class="name"><span class="t16 strong">${ko}</span><span class="t12 mute" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${en}</span></div>
+      <div class="val"><span><span class="t18 num">${v}</span><span class="unit">백분위</span></span><span class="t12 sub">${band.replace(' Average','').replace(' Risk','')}</span></div>
+      ${ruler(ticks, 0, 100, `<div class="dot" style="left:${v}%"></div>`)}
+    </div>`).join('');
+}
+const hds = [0, 40, 70, 90, 100], q = [0, 25, 50, 75, 100];
+pctRows('rowsHDS', hds, [
+  ['흥분성', 'Excitable', 35, 'No Risk'], ['회의성', 'Skeptical', 22, 'No Risk'], ['조심성', 'Cautious', 18, 'No Risk'],
+  ['내성', 'Reserved', 61, 'Low Risk'], ['느긋함', 'Leisurely', 44, 'Low Risk'], ['대담성', 'Bold', 92, 'High Risk', 1],
+  ['장난기', 'Mischievous', 74, 'Moderate Risk'], ['화려함', 'Colorful', 58, 'Low Risk'], ['상상력', 'Imaginative', 41, 'Low Risk'],
+  ['근면성', 'Diligent', 88, 'Moderate Risk'], ['순종성', 'Dutiful', 12, 'No Risk']]);
+pctRows('rowsHPI', q, [
+  ['적응', 'Adjustment', 63, 'Above Average'], ['야망', 'Ambition', 89, 'High'], ['사교성', 'Sociability', 47, 'Below Average'],
+  ['대인 감수성', 'Interpersonal Sensitivity', 28, 'Below Average'], ['신중성', 'Prudence', 71, 'Above Average'],
+  ['탐구성', 'Inquisitive', 66, 'Above Average'], ['학습 접근', 'Learning Approach', 54, 'Above Average']]);
+pctRows('rowsMVPI', q, [
+  ['인정', 'Recognition', 72, 'Above Average'], ['권력', 'Power', 85, 'High'], ['즐거움', 'Hedonism', 30, 'Below Average'],
+  ['이타', 'Altruistic', 38, 'Below Average'], ['소속', 'Affiliation', 45, 'Below Average'], ['전통', 'Tradition', 52, 'Above Average'],
+  ['안정', 'Security', 33, 'Below Average'], ['상업', 'Commerce', 69, 'Above Average'], ['미적 가치', 'Aesthetics', 21, 'Low'],
+  ['과학', 'Science', 77, 'High']]);
+
+// 360: [영역, 본인, 팀원, 상사, 주목]
+const r360 = [['방향 제시', 4.0, 3.8, 4.0], ['실행 관리', 4.2, 4.1, 4.0], ['구성원 육성', 3.6, 3.4, 3.0],
+  ['협업', 3.8, 3.9, 4.0], ['경청·소통', 4.3, 2.9, 3.5, 1], ['변화 주도', 3.5, 3.7, 4.0]];
+document.getElementById('rows360').innerHTML = r360.map(([n, s, t, m, f]) => {
+  const d = +(t - s).toFixed(1), lo = Math.min(s, t), hi = Math.max(s, t);
+  const ds = Math.abs(d) < 0.3 ? ''
+    : `<span class="${Math.abs(d) >= 0.8 ? 'diff t16' : 't14 sub'} num">${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}</span>`;
+  return `<div class="r${f ? ' flag' : ''}">
+    <div class="name"><span class="t16 strong">${n}</span><span class="t12 sub num">본인 ${s.toFixed(1)} · 팀원 ${t.toFixed(1)} · 상사 ${m.toFixed(1)}</span></div>
+    <div class="val">${ds}</div>
+    ${ruler([1, 2, 3, 4, 5], 1, 5, `<div class="link" style="left:${pct(lo, 1, 5)}%;width:${pct(hi, 1, 5) - pct(lo, 1, 5)}%"></div>
+      <div class="dia" style="left:${pct(m, 1, 5)}%"></div><div class="dot compare" style="left:${pct(t, 1, 5)}%"></div><div class="dot hollow" style="left:${pct(s, 1, 5)}%"></div>`)}
+  </div>`;
+}).join('');
+</script>
+</body>
+</html>

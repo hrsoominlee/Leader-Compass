@@ -1,0 +1,50 @@
+/* 리더 앱 시안 레이아웃 (390px) */
+body { background: var(--n-100); }
+.app { position: relative; max-width: var(--leader-w); margin: 0 auto; min-height: 100vh; padding-bottom: calc(var(--tabbar-h) + var(--s-32)); background: var(--surface); }
+main { padding: 0 var(--leader-pad); }
+.top { display: flex; justify-content: space-between; align-items: center; height: 56px; padding: 0 var(--leader-pad); }
+.top .title { font-size: var(--t-22); line-height: var(--lh-22); font-weight: var(--w-strong); letter-spacing: var(--track-title); }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--b-50); color: var(--b-700); display: inline-flex; align-items: center; justify-content: center; font-size: var(--t-14); font-weight: var(--w-strong); }
+.row-between { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-12); }
+.block { margin-top: var(--s-48); display: grid; gap: var(--s-16); }
+
+/* 오늘 기록: 화면 1순위. 리더 앱에서 유일한 진한 덩어리 */
+.hero { background: var(--surface-hero); color: var(--on-hero); border-radius: var(--r-12); padding: var(--s-24) var(--s-16) var(--s-16); display: grid; gap: var(--s-8); margin-top: var(--s-8); }
+.hero .meta { display: flex; justify-content: space-between; align-items: center; color: var(--on-hero-sub); }
+.hero .prog { height: 4px; border-radius: 2px; background: var(--b-800); position: relative; margin: var(--s-4) 0 var(--s-16); }
+.hero .prog i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--b-300); }
+.hero .sit { color: var(--on-hero-sub); }
+.hero .ask { margin-top: var(--s-24); }
+.rec3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--s-8); margin-top: var(--s-4); }
+.rec { height: 52px; border-radius: var(--r-8); border: 0; background: var(--n-0); font: inherit; font-size: var(--t-14); font-weight: var(--w-strong); color: var(--b-900); cursor: pointer; }
+.rec.ghost { background: transparent; color: var(--n-0); box-shadow: inset 0 0 0 1px var(--b-300); }
+
+/* 이번 주 */
+.week-cells { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--s-8); text-align: center; }
+.week-cells > div { display: grid; gap: var(--s-4); justify-items: center; }
+.week-cells .cell { width: 36px; height: 36px; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--s-12); }
+.legend span { display: inline-flex; align-items: center; gap: var(--s-4); }
+.legend .cell { width: 12px; height: 12px; display: inline-block; border-radius: 3px; }
+.figs { display: flex; gap: var(--s-32); align-items: flex-end; }
+
+.list { gap: 0; border-top: var(--line); }
+.list-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s-4) var(--s-12); align-items: center; padding: var(--s-16) 0; border-bottom: var(--line); color: inherit; text-decoration: none; }
+.list-row .chev { width: 8px; height: 8px; border-right: 1.75px solid var(--n-500); border-top: 1.75px solid var(--n-500); transform: rotate(45deg); grid-row: 1 / span 3; grid-column: 2; }
+.list-row > :not(.chev) { grid-column: 1; }
+
+/* 하단 탭: 맨 아래 고정, 아이콘 + 글자 */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; max-width: var(--leader-w); margin: 0 auto; height: var(--tabbar-h); display: grid; grid-template-columns: repeat(4, 1fr);
+  background: var(--n-0); border-top: var(--line); z-index: 10; }
+.tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--t-12); line-height: var(--lh-12); color: var(--n-600); text-decoration: none; }
+.tabbar a.on { color: var(--b-700); font-weight: var(--w-strong); }
+
+/* 진단 구역 이동 */
+.jump { position: sticky; top: 0; z-index: 5; background: var(--n-0); display: flex; gap: var(--s-8); padding: var(--s-8) var(--leader-pad); border-bottom: var(--line); overflow-x: auto; }
+.jump a { flex: none; height: 32px; padding: 0 var(--s-12); border-radius: 16px; border: 1px solid var(--n-200); display: inline-flex; align-items: center; font-size: var(--t-14); color: var(--n-700); text-decoration: none; }
+.jump a.on { background: var(--b-700); color: var(--n-0); border-color: var(--b-700); font-weight: var(--w-strong); }
+
+/* 토스트(떠 있는 것, 그림자 1) */
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-h) + var(--s-16)); width: calc(var(--leader-w) - 2 * var(--leader-pad)); z-index: 20;
+  background: var(--n-900); color: var(--n-0); border-radius: var(--r-8); padding: var(--s-12) var(--s-16); display: flex; justify-content: space-between; align-items: center; gap: var(--s-12); box-shadow: var(--shadow-1); }
+.toast a { color: var(--b-100); font-weight: var(--w-strong); }

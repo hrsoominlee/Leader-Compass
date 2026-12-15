@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>와이어프레임 · 리더 홈</title>
+<link rel="stylesheet" href="wireframe.css">
+<link rel="stylesheet" href="leader.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="t14 sub">12월 9일 수요일</span>
+    <span class="avatar" aria-label="내 정보">정</span>
+  </header>
+
+  <main>
+    <!-- 1순위: 오늘 기록 -->
+    <section class="today" aria-labelledby="today-title">
+      <div class="today-meta t14">
+        <span class="strong">오늘의 행동</span>
+        <span class="num sub">26일째 <span class="mute">/ 90일</span></span>
+      </div>
+      <h1 id="today-title" class="t22">회의에서 결론을 말하기 전에 팀원 의견을 먼저 묻기</h1>
+      <p class="t14 sub">연습 상황: 주간회의, 1:1</p>
+      <p class="t16 strong ask">오늘 이 상황에서 해 보셨나요?</p>
+      <div class="rec3">
+        <button class="rec">했어요</button>
+        <button class="rec">못 했어요</button>
+        <button class="rec">상황 없었어요</button>
+      </div>
+    </section>
+
+    <!-- 2순위: 이번 주 -->
+    <section class="block" aria-labelledby="week-title">
+      <div class="row-between">
+        <h2 id="week-title" class="t18">이번 주</h2>
+        <a class="t14 link" href="#">성장 계획 보기</a>
+      </div>
+      <div class="week">
+        <div class="week-cells">
+          <div><div class="cell done"></div><span class="t12 mute num">22</span></div>
+          <div><div class="cell miss"></div><span class="t12 mute num">23</span></div>
+          <div><div class="cell na"></div><span class="t12 mute num">24</span></div>
+          <div><div class="cell done"></div><span class="t12 mute num">25</span></div>
+          <div><div class="cell is-today"></div><span class="t12 strong num">26</span></div>
+          <div><div class="cell future"></div><span class="t12 mute num">27</span></div>
+          <div><div class="cell future"></div><span class="t12 mute num">28</span></div>
+        </div>
+        <div class="legend t12 sub">
+          <span><i class="cell done"></i>했어요</span><span><i class="cell miss"></i>못 했어요</span><span><i class="cell na"></i>상황 없었어요</span><span><i class="cell"></i>기록 없음</span>
+        </div>
+        <div class="week-figs">
+          <div><span class="t28 big num">67</span><span class="unit">%</span>
+            <div class="t12 sub">이번 주 성공률 <span class="num">(2/3일)</span></div></div>
+          <div><span class="t28 big num mute">55</span><span class="unit">%</span>
+            <div class="t12 sub">목표</div></div>
+        </div>
+      </div>
+      <p class="t14 sub">포인트 <span class="strong num">5점</span>, '원두 한 봉 사기'까지 <span class="num">3점</span></p>
+    </section>
+
+    <!-- 3순위: 링크 -->
+    <section class="block list" aria-label="더 보기">
+      <a class="list-row" href="#">
+        <span class="t12 mute">이번 주 코칭 포인트</span>
+        <span class="t16 strong">경청·소통: 팀원이 본 점수가 본인보다 1.4 낮아요</span>
+        <span class="t12 sub num">사내 360 · 팀원 2.9 · 본인 4.3 · 팀원 6명</span>
+      </a>
+      <a class="list-row" href="#">
+        <span class="t16 strong">AI 코치에게 묻기</span>
+        <span class="t14 sub">내일 1:1에서 먼저 물어볼 말을 함께 정해요</span>
+      </a>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="주 메뉴">
+    <a class="on" href="#">오늘</a><a href="#">내 진단</a><a href="#">성장 계획</a><a href="#">AI 코칭</a>
+  </nav>
+</div>
+</body>
+</html>

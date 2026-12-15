@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>와이어프레임 · HR 결과지 확인 표</title>
+<link rel="stylesheet" href="wireframe.css">
+<link rel="stylesheet" href="hr.css">
+<style>
+  .content { padding: var(--s-24) var(--s-32) var(--s-48); }
+  .page-head { margin-bottom: var(--s-16); }
+  .actions { display: grid; justify-items: end; gap: var(--s-4); }
+  .actions .btns { display: flex; gap: var(--s-8); }
+  .tabs { display: flex; gap: var(--s-32); border-bottom: var(--line); }
+  .tabs a { padding: var(--s-12) 0; font-size: var(--t-16); color: var(--n-600); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; gap: var(--s-8); align-items: center; }
+  .tabs a.on { color: var(--n-900); font-weight: var(--w-strong); border-bottom-color: var(--b-700); }
+  .facts { display: flex; gap: var(--s-32); padding: var(--s-16) 0; font-size: var(--t-14); }
+  .facts div { display: grid; gap: 2px; }
+  .facts .k { font-size: var(--t-12); color: var(--n-600); }
+  .split { display: grid; grid-template-columns: 8fr 4fr; gap: var(--s-24); align-items: start; }
+  .bar2 { display: flex; justify-content: space-between; align-items: center; padding: var(--s-12) 0; border-top: 1.5px solid var(--n-800); }
+  .seg { display: inline-flex; border: 1px solid var(--n-300); border-radius: var(--r-8); overflow: hidden; }
+  .seg span { padding: var(--s-4) var(--s-12); font-size: var(--t-14); }
+  .seg span.on { background: var(--n-900); color: var(--n-0); font-weight: var(--w-strong); }
+  .tbl td { font-size: var(--t-14); white-space: nowrap; }
+  .sc { display: grid; }
+  .val-in { width: 64px; height: 32px; border: 1px solid var(--n-300); border-radius: var(--r-4); display: inline-flex; align-items: center; justify-content: flex-end; padding: 0 var(--s-8); font-weight: var(--w-strong); font-variant-numeric: tabular-nums; background: var(--n-0); }
+  .val-in.edited { border-color: var(--n-900); border-width: 2px; }
+  .val-in.empty { color: var(--n-500); font-weight: var(--w-regular); justify-content: center; border-style: dashed; }
+  .ev { color: var(--n-800); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--n-400); }
+  .conf-low { display: inline-flex; align-items: center; gap: var(--s-4); font-weight: var(--w-strong); }
+  .conf-low::before { content: "!"; width: 16px; height: 16px; border-radius: 50%; background: var(--n-900); color: var(--n-0); font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+  .conf-ok { color: var(--n-600); }
+  .chk { display: inline-flex; align-items: center; gap: var(--s-8); white-space: nowrap; }
+  .box { width: 18px; height: 18px; border: 1.5px solid var(--n-700); border-radius: var(--r-4); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+  .box.on { background: var(--n-900); color: var(--n-0); border-color: var(--n-900); }
+  tr.low td:first-child { box-shadow: inset 3px 0 0 var(--n-900); }
+  tr.sub td { height: 36px; background: var(--n-25); font-size: var(--t-12); color: var(--n-700); }
+  tr.sub td:first-child { padding-left: var(--s-32); }
+  .src { font-size: var(--t-12); color: var(--n-600); }
+  .viewer { position: sticky; top: var(--s-24); border: var(--line); border-radius: var(--r-12); overflow: hidden; }
+  .v-head { display: flex; justify-content: space-between; align-items: center; padding: var(--s-8) var(--s-16); border-bottom: var(--line); background: var(--n-25); }
+  .v-page { padding: var(--s-24); background: var(--n-100); }
+  .paper { background: var(--n-0); aspect-ratio: 1 / 1.25; padding: var(--s-32); display: grid; align-content: start; gap: var(--s-8); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .ln { height: 8px; background: var(--n-200); border-radius: 2px; }
+  .ptbl { margin-top: var(--s-16); display: grid; gap: 0; border-top: 1px solid var(--n-300); }
+  .prow { display: grid; grid-template-columns: 1fr 48px 88px; gap: var(--s-8); align-items: center; padding: 6px var(--s-4); border-bottom: 1px solid var(--n-200); font-size: 11px; color: var(--n-600); }
+  .prow.hit { outline: 2px solid var(--n-900); outline-offset: 1px; background: var(--n-100); color: var(--n-900); font-weight: var(--w-strong); }
+  .v-foot { padding: var(--s-12) var(--s-16); border-top: var(--line); }
+  .notable { margin-top: var(--s-32); }
+  .notable-row { display: flex; justify-content: space-between; align-items: center; padding: var(--s-12) 0; border-top: var(--line); border-bottom: var(--line); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="nav" aria-label="HR 메뉴">
+    <div class="org"><span class="t16 strong">세온물산</span><span class="t12 sub">오세진 · 인사팀</span></div>
+    <a href="#">할 일</a><a href="#">리더</a><a class="on" href="#">진단 확인 <span class="count num">3</span></a>
+    <a href="#">설문·팀 펄스</a><a href="#">성과 리포트</a><a href="#">설정</a>
+  </nav>
+
+  <div class="content">
+    <div class="crumb"><a href="#">진단 확인</a> › 정하린, 플랫폼개발팀</div>
+    <div class="page-head">
+      <div style="display:grid; gap: var(--s-8)">
+        <h1 class="t28">Hogan 결과지 확인</h1>
+        <div style="display:flex; gap: var(--s-12); align-items:center">
+          <span class="badge dark">확인 전 · 리더에게 안 보임</span>
+          <span class="t14 sub">hogan_report_2026-03.pdf, 12쪽 · 12월 8일 올림 · 진단 3개 감지</span>
+        </div>
+      </div>
+      <div class="actions">
+        <div class="btns"><button class="btn">임시 저장</button><button class="btn primary" disabled>HDS 확정하고 리더에게 보이기</button></div>
+        <span class="t12 sub">확인 필요 2줄이 남았어요</span>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="감지된 진단">
+      <a href="#">HPI <span class="t12 sub">7척도 · 확인 끝</span></a>
+      <a class="on" href="#">HDS <span class="badge">확인 필요 2</span></a>
+      <a href="#">MVPI <span class="badge">확인 필요 1</span></a>
+    </nav>
+
+    <div class="facts">
+      <div><span class="k">진단 종류</span><span>Hogan HDS <span class="sub">(자동 감지)</span> <a class="link t12" href="#">바꾸기</a></span></div>
+      <div><span class="k">규준</span><span>Global <span class="sub">(결과지 2쪽)</span></span></div>
+      <div><span class="k">받은 시기</span><span class="num">2026년 3월</span></div>
+      <div><span class="k">점수</span><span>백분위 0~100, 하위척도는 응답 수</span></div>
+      <div><span class="k">구간</span><span>결과지 인쇄 구간 사용</span></div>
+    </div>
+
+    <div class="split">
+      <section aria-label="척도 표">
+        <div class="bar2">
+          <span class="t14"><span class="strong">11척도 중 10개 값 있음</span> <span class="sub">· 빠진 척도 1개 · 고친 값 1개</span></span>
+          <div class="seg"><span class="on">전체 11</span><span>확인 필요 2</span><span>고친 값 1</span></div>
+        </div>
+        <table class="tbl">
+          <thead><tr><th>척도</th><th class="r">값</th><th>구간</th><th>근거 <span style="font-weight:400">(누르면 원본 표시)</span></th><th>신뢰도</th><th>출처</th><th>확인</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div style="margin-top: var(--s-12)"><a class="link t14" href="#">척도 줄 추가</a></div>
+
+        <div class="notable">
+          <h2 class="sec">리더에게 보일 주목 항목</h2>
+          <div class="notable-row">
+            <span class="t14"><span class="strong">압박 상황 주의</span> <span class="sub">대담성 Bold 92, 결과지 구간 High Risk</span></span>
+            <a class="link t14" href="#">빼기</a>
+          </div>
+          <p class="t12 sub" style="margin-top: var(--s-8)">HDS는 결과지 구간이 High Risk인 척도만 주목 항목이 돼요. 문장을 새로 쓰지 않습니다.</p>
+        </div>
+      </section>
+
+      <aside class="viewer" aria-label="원본 결과지">
+        <div class="v-head">
+          <span class="t14"><span class="strong num">4쪽</span> <span class="sub num">/ 12쪽</span></span>
+          <span class="t14" style="display:flex; gap: var(--s-12)"><a class="link" href="#">이전 쪽</a><a class="link" href="#">다음 쪽</a><span class="sub">맞춤 폭</span></span>
+        </div>
+        <div class="v-page">
+          <div class="paper">
+            <div class="ln" style="width: 45%; height: 12px; background: var(--n-400)"></div>
+            <div class="ln" style="width: 80%"></div><div class="ln" style="width: 70%"></div>
+            <div class="ptbl" id="ptbl"></div>
+            <div class="ln" style="width: 75%; margin-top: var(--s-16)"></div><div class="ln" style="width: 60%"></div>
+          </div>
+        </div>
+        <div class="v-foot t12 sub">원본 결과지는 확정하면 지워져요(올린 뒤 최대 30일). 이후엔 쪽 번호만 남아요.</div>
+      </aside>
+    </div>
+  </div>
+</div>
+<script>
+// [원명, 한국어, 값, 구간, 근거, 신뢰도(null=높음 / 이유), 출처, 확인 상태, 선택 여부]
+const R = [
+  ['Excitable', '흥분성', 35, 'No Risk', '4쪽 표 1행', null, 'AI'],
+  ['Skeptical', '회의성', null, '–', '찾지 못함', '빠진 척도', '–', 'todo-missing'],
+  ['Cautious', '조심성', 18, 'No Risk', '4쪽 표 2행', null, 'AI'],
+  ['Reserved', '내성', 61, 'Low Risk', '4쪽 표 3행', null, 'AI'],
+  ['Leisurely', '느긋함', 44, 'Low Risk', '5쪽 막대 5번', '그래프 읽기', 'AI', 'done'],
+  ['Bold', '대담성', 92, 'High Risk', '4쪽 표 5행', '구간 불일치', 'HR 수정 · AI 값 82', 'fixed', 1],
+  ['Mischievous', '장난기', 74, 'Moderate Risk', '4쪽 표 6행', '이름 불일치', 'AI', 'todo'],
+  ['Colorful', '화려함', 58, 'Low Risk', '4쪽 표 7행', null, 'AI'],
+  ['Imaginative', '상상력', 41, 'Low Risk', '4쪽 표 8행', null, 'AI'],
+  ['Diligent', '근면성', 88, 'Moderate Risk', '4쪽 표 9행', null, 'AI'],
+  ['Dutiful', '순종성', 12, 'No Risk', '4쪽 표 10행', null, 'AI'],
+];
+const sub = [['Entitled', '4 / 5'], ['Overconfidence', '5 / 5'], ['Fantasized Talent', '3 / 4']];
+let h = '';
+R.forEach(([en, ko, v, band, ev, low, src, st, sel]) => {
+  const conf = low ? `<span class="conf-low">낮음</span><div class="src">${low}</div>` : '<span class="conf-ok">높음</span>';
+  const val = v == null ? '<span class="val-in empty">값 넣기</span>' : `<span class="val-in${st === 'fixed' ? ' edited' : ''}">${v}</span>`;
+  const chk = st === 'done' ? '<span class="chk"><span class="box on">✓</span>확인함</span>'
+    : st === 'fixed' ? '<span class="chk sub">고쳐서 끝</span>'
+    : st === 'todo' ? '<span class="chk"><span class="box"></span>확인</span>'
+    : st === 'todo-missing' ? '<span class="chk"><a class="link" href="#">빈칸으로 두기</a></span>' : '';
+  const pending = st === 'todo' || st === 'todo-missing';
+  h += `<tr class="${pending ? 'low' : ''} ${sel ? 'sel' : ''}">
+    <td><div class="sc"><span class="strong">${en}</span><span class="t12 sub">${ko}${en === 'Mischievous' ? ' · 결과지 표기 Mischevious' : ''}</span></div></td>
+    <td class="r">${val}</td>
+    <td>${band}</td>
+    <td>${v == null ? '<span class="sub">결과지에서 못 찾음</span>' : `<a class="ev" href="#">${ev}</a>${low === '그래프 읽기' ? '<div class="src">숫자 없음, 막대 위치로 읽음</div>' : ''}`}</td>
+    <td>${conf}</td><td>${src === 'AI' ? '<span class="sub">AI</span>' : src.startsWith('HR') ? '<span class="strong">HR 수정</span><div class="src">AI 값 82</div>' : src}</td><td>${chk}</td></tr>`;
+  if (sel) sub.forEach(([n, c]) => h += `<tr class="sub"><td>${n}</td><td class="r num">${c}</td><td>응답 수</td><td>4쪽 하위척도 표</td><td>높음</td><td>AI</td><td></td></tr>`);
+});
+document.getElementById('rows').innerHTML = h;
+// 원본 4쪽 표(가상). 5행 강조
+let p = '';
+['Excitable 35', 'Cautious 18', 'Reserved 61', 'Leisurely –', 'Bold 92', 'Mischevious 74', 'Colorful 58', 'Imaginative 41', 'Diligent 88', 'Dutiful 12'].forEach((t, i) => {
+  const [n, v] = t.split(' ');
+  const band = { 'Bold': 'High Risk', 'Mischevious': 'Moderate', 'Diligent': 'Moderate' }[n] || (+v >= 40 ? 'Low Risk' : 'No Risk');
+  p += `<div class="prow${n === 'Bold' ? ' hit' : ''}"><span>${n}</span><span class="num">${v}</span><span>${v === '–' ? '' : band}</span></div>`;
+});
+document.getElementById('ptbl').innerHTML = p;
+</script>
+</body>
+</html>

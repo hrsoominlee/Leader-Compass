@@ -1,0 +1,764 @@
+// Leader Compass 데이터 구조. 모든 업무 데이터는 회사(Organization) 단위로 나뉜다.
+generator client {
+  provider = "prisma-client-js"
+}
+
+// 주소는 DATABASE_URL 하나로 받는다. Vercel(Supabase 연결)에서는 POSTGRES_PRISMA_URL·POSTGRES_URL_NON_POOLING을
+// src/lib/db-url.mjs가 골라 넘긴다(앱: lib/db.ts의 datasourceUrl, 마이그레이션: deploy/vercel-build.mjs).
+// directUrl을 두지 않는 이유: 로컬에서 DIRECT_URL 없이도 `prisma migrate deploy`가 그대로 되게 하려고.
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  HR
+  LEADER
+}
+
+enum Source {
+  OWN // 회사 자체 진단 결과 불러오기
+  AI // AI 맞춤 문항
+  HR // HR이 직접 만든 문항
+}
+
+enum SurveyStatus {
+  DRAFT
+  LIVE
+  CLOSED
+}
+
+model Organization {
+  id               String    @id @default(cuid())
+  name             String
+  leaderPrinciples String    @default("")
+  chatLogging      Boolean   @default(false)
+  useJd            Boolean   @default(true)
+  minRaters        Int       @default(3)
+  createdAt        DateTime  @default(now())
+  // 이용 계약이 끝난 시각. 이 시각부터 lib/retention.ts ORG_PURGE_AFTER_CONTRACT_END_DAYS가 지나면 하루 1번 작업이 회사 전체를 지운다.
+  contractEndedAt  DateTime?
+
+  users       User[]
+  surveys     Survey[]
+  imports     ImportBatch[]
+  scores      LeaderScore[]
+  comments    LeaderComment[]
+  outbox      OutboxMail[]
+  diagnostics Diagnostic[]
+  diagScores  DiagnosticScore[]
+  diagFiles   DiagnosticFile[]
+  inquiries   Inquiry[]
+  pulseRounds PulseRound[]
+
+  habits          Habit[]
+  habitTargets    HabitTarget[]
+  habitAbcs       HabitAbc[]
+  habitEvents     HabitEvent[]
+  habitRewards    HabitReward[]
+  habitChecks     HabitCheck[]
+  reminderSets    ReminderSetting[]
+  reminderItems   ReminderItem[]
+  supporters      Supporter[]
+  supporterBlocks SupporterBlock[]
+  supporterLogs   SupporterMailLog[]
+  auditLogs       AuditLog[]
+}
+
+model User {
+  id             String       @id @default(cuid())
+  orgId          String
+  org            Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  email          String       @unique
+  name           String
+  title          String       @default("")
+  role           Role
+  passwordHash   String?
+  inviteToken    String?      @unique
+  inviteExpires  DateTime?
+  consentAt      DateTime?
+  growthSeenSteps Int[]     @default([]) // 성장 계획 단계 설명 카드를 본 단계(1~8). 리더 단위, 새 계획에서도 다시 뜨지 않음. HR 화면에 없음
+  consentVersion Int          @default(0) // 동의한 문구 버전(lib/consent.ts CONSENT_VERSION). 다르면 다시 동의를 받는다.
+  jd             String       @default("")
+  employeeNo     String?
+  resetToken     String?      @unique
+  resetExpires   DateTime?
+  createdAt      DateTime     @default(now())
+
+  sessions    Session[]
+  targets     SurveyTarget[]
+  scores      LeaderScore[]
+  comments    LeaderComment[]
+  chats       ChatMessage[]
+  habits      Habit[]
+  diagnostics Diagnostic[]
+  inquiries   Inquiry[]
+  synth       String          @default("") // 진단이 둘 이상일 때 AI가 만든 종합 해석
+  synthKey    String          @default("") // 종합 해석을 만든 진단 목록(바뀌면 다시 만든다)
+  pulseOn     Boolean         @default(false) // 팀 펄스 진행 중(HR이 시작/중지)
+  pulseEmails String[] // 팀 펄스를 받는 팀원 이메일(발송에만 쓴다)
+  pulseIdleAt DateTime? // 팀 펄스가 멈춘(또는 시작 전 저장된) 시각. 진행 중이면 null. 보관 기간이 지나면 pulseEmails를 비운다
+  pulseRounds PulseRound[]
+
+  habitTargets    HabitTarget[]
+  habitAbcs       HabitAbc[]
+  habitEvents     HabitEvent[]
+  habitRewards    HabitReward[]
+  habitChecks     HabitCheck[]
+  reminderSet     ReminderSetting?
+  reminderItems   ReminderItem[]
+  supporters      Supporter[]
+  supporterBlocks SupporterBlock[]
+
+  @@index([orgId])
+}
+
+model Session {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+}
+
+model Survey {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  source    Source
+  title     String
+  status    SurveyStatus @default(DRAFT)
+  dueAt     DateTime?
+  createdAt DateTime     @default(now())
+  closedAt  DateTime?
+
+  questions Question[]
+  targets   SurveyTarget[]
+
+  @@index([orgId])
+}
+
+model Question {
+  id       String  @id @default(cuid())
+  surveyId String
+  survey   Survey  @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  order    Int
+  text     String
+  dim      String // dir, exec, grow, collab, comm, change, cmt
+  open     Boolean @default(false)
+
+  responses Response[]
+}
+
+model SurveyTarget {
+  id         String    @id @default(cuid())
+  surveyId   String
+  survey     Survey    @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  leaderId   String
+  leader     User      @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  selfDoneAt DateTime?
+
+  raters    Rater[]
+  responses Response[]
+
+  @@unique([surveyId, leaderId])
+}
+
+// 팀원 응답자. 로그인 없이 개인 링크(token)로 답한다. 이메일은 발송에만 쓰고 결과에 연결하지 않는다.
+model Rater {
+  id          String       @id @default(cuid())
+  targetId    String
+  target      SurveyTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  email       String
+  token       String       @unique
+  submittedAt DateTime? // 한 링크에 한 번만 답한다(r/actions.ts가 이 칸을 조건부로 채운 뒤 응답을 쓴다)
+}
+
+// 설문 응답. 팀원 응답은 응답자(Rater)와 잇지 않는다(fromRater만). id는 무작위 uuid라 만든 순서·시각으로 응답자를 짐작할 수 없다.
+model Response {
+  id         String       @id @default(uuid())
+  targetId   String
+  target     SurveyTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  fromRater  Boolean      @default(false) // false면 리더 본인 응답
+  questionId String
+  question   Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  value      Int?
+  text       String?
+
+  @@index([targetId])
+}
+
+// 회사 자체 진단 결과 불러오기
+model ImportBatch {
+  id            String       @id @default(cuid())
+  orgId         String
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  fileName      String
+  title         String
+  mapping       Json // { 열이름: 영역 }
+  rows          Json // 원본 행(확인 전 보관). 반영하면 바로 비우고, 반영하지 않은 것도 lib/retention.ts 기한이 지나면 비운다
+  status        String       @default("REVIEW") // REVIEW, APPLIED
+  rowsClearedAt DateTime? // 원본 행을 비운 시각(비운 뒤에는 다시 반영할 수 없음)
+  createdAt     DateTime     @default(now())
+
+  @@index([orgId])
+}
+
+model LeaderScore {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId  String
+  leader    User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  source    Source
+  refId     String // ImportBatch.id 또는 Survey.id
+  label     String
+  dim       String
+  self      Float?
+  others    Float?
+  raters    Int          @default(0)
+  createdAt DateTime     @default(now())
+
+  @@index([leaderId])
+}
+
+model LeaderComment {
+  id       String       @id @default(cuid())
+  orgId    String
+  org      Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId String
+  leader   User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  source   Source
+  refId    String
+  text     String
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  leaderId  String
+  leader    User     @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  role      String // me, bot
+  text      String
+  logged    Boolean  @default(false) // 쓸 당시 회사 정책이 "기록"이었는지. true인 것만 HR이 볼 수 있다.
+  createdAt DateTime @default(now())
+}
+
+// 성장 계획 하나(기획서 docs/specs/2026-12-09-growth-plan-8steps.md 2판). 규칙 계산은 lib/growth-rules.ts(순수 함수), 저장은 lib/growth.ts.
+// 날짜는 모두 한국 시간 달력 날짜. 시작일(관찰 1일째) = startedAt의 한국 날짜이고, 나머지 날짜는 "N일째"(정수)로 저장한다.
+// 그래서 e2e가 startedAt만 앞당기면 계획 전체가 그만큼 지난 것처럼 보인다.
+// HR 쪽은 newB(과제 이름), startedAt, active와 기록 날짜·했어요 수·못 했어요 수·구분만 읽는다(기획서 6-1 HR 조회 열).
+model Habit {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId  String
+  leader    User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  oldB      String // 대신할 예전 행동
+  newB      String // 새 행동 = 과제 이름
+  metric    String // 기록 기준
+  startedAt DateTime     @default(now()) // "목표 확정하고 관찰 시작"을 누른 시각. 이전 방식 계획은 기존 값
+  active    Boolean      @default(true) // 진행 중(state가 OBSERVE·PLAN·RUN·MAINTAIN·LEGACY). 리더당 하나
+  state     String       @default("OBSERVE") // OBSERVE 관찰 / PLAN 계획 중 / RUN 실행 / MAINTAIN 유지 / DONE 마침 / CHANGED 바꿈 / LEGACY 이전 방식
+  mode      String       @default("day") // day 일 기록(하루 한 번 이하) / count 횟수 기록(하루 여러 번). 계획 안에서 바꾸지 않음
+
+  // 1단계
+  situation String   @default("")
+  cueTimes  Json     @default("[]") // [{ dow: 0(일)~6(토), time: "10:00" }] 최대 3개. 상황 직전 알림
+  gains     String[]
+  losses    String[]
+  reminder  String   @default("") // 목표를 떠올리게 할 장치
+  origin    String   @default("") // 후보 id 또는 custom
+  basis     String   @default("") // 근거(진단 id와 개발 영역 문장, 또는 설문 영역)
+
+  // 관찰 끝(한 번 정하면 고정)
+  obsEndDay Int? // 관찰 끝 날 E(N일째)
+  baseline  Int? // 기준선 %. obsEndDay가 있는데 null이면 "기준선 없음"
+
+  // 3단계 패턴
+  patternA    String    @default("")
+  patternB    String    @default("")
+  patternC    String    @default("")
+  chain       String[]
+  breakAt     Int? // 끊을 고리 순번(0부터)
+  breakAction String    @default("")
+  patternAt   DateTime?
+
+  // 4단계 계획
+  cues         String[]
+  selfTalk     String    @default("")
+  incompatible Boolean   @default(false) // 새 행동과 예전 행동을 함께 할 수 없음 확인
+  rehearsal    String    @default("")
+  level1Sits   String[]
+  level2Sits   String[]
+  rewardMenu   Json      @default("[]") // [{ points: 1~200, label, kind?: GIFT 선물 | ENJOY 즐기는 일 미루기 }]
+  selfPraise   String    @default("") // 했어요를 누를 때 나에게 할 칭찬 한 줄(40자 이내). 리더 본인만, HR에 가지 않음
+  favorite     String    @default("")
+  teamResult   String    @default("")
+  startLevel   Int       @default(1) // 기준선 70% 이상에서 "수준 3부터 시작"을 고르면 3
+  planAt       DateTime?
+
+  // 5단계 자기 계약
+  runDay          Int? // "이대로 시작하기"를 누른 날(N일째)
+  contractAt      DateTime?
+  contract        String    @default("") // 누른 시점의 계약서 문장 전체
+  contractChanges Json      @default("[]") // [{ day, date, line }] 시작 뒤 바뀐 줄
+
+  // 실행 상태(한 번 정하면 바뀌지 않는 값만. 판정·카드·포인트는 매번 계산)
+  levels     Json @default("[]") // 연습 수준 이력 [{ day, level }]. 마지막이 지금 수준
+  blockFrom  Int? // 막힘 셈 기준 주(W주차). 비면 실행 1주차
+  stage8Day  Int? // 8단계 열린 날(한 번만)
+  stage8From Int? // 8단계 열림(유지 시작 카드) 셈을 시작할 주. "실행으로 돌아가기" 때 바뀜
+  maintDay   Int? // 유지 단계 시작일
+
+  // 7·8단계
+  relapse       Json     @default("[]") // [{ situation, action }]
+  afterMiss     String   @default("")
+  dropCues      String[]
+  naturalResult String   @default("")
+
+  // 마침
+  endedDay  Int?
+  endedAt   DateTime?
+  endKind   String? // GOAL 목표 도달 / STOP 여기서 마침 / CHANGE 다른 행동으로 바꿈
+  restartOf String? // 같은 계획 다시 시작의 원래 계획 id
+
+  logs      HabitLog[]
+  targets   HabitTarget[]
+  abcs      HabitAbc[]
+  events    HabitEvent[]
+  rewards   HabitReward[]
+  checks    HabitCheck[]
+  supporter Supporter?
+  reminders ReminderItem[]
+  mailLogs  SupporterMailLog[]
+
+  @@index([orgId])
+  @@index([leaderId, active])
+}
+
+// 하루 기록. 두 기록 방식을 한 모양으로: 일 기록 했어요 = 1·0·false, 못 했어요 = 0·1·false, 상황 없었어요 = 0·0·true.
+// 판정일 = done + miss > 0인 날. kind: OBS 관찰 / RUN 실행(유지 포함) / LEGACY 이전 방식.
+model HabitLog {
+  id      String  @id @default(cuid())
+  habitId String
+  habit   Habit   @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  day     Int // N일째
+  done    Int     @default(0)
+  miss    Int     @default(0)
+  none    Boolean @default(false)
+  kind    String  @default("OBS")
+  level   Int? // 실행 기록의 그날 연습 수준
+  note    String  @default("")
+
+  @@unique([habitId, day])
+}
+
+// 수준별 주간 목표 이력. 한 주의 목표 = 그 주 마지막 날 기준 수준의, 그날까지 적용 시작한 가장 최근 줄.
+model HabitTarget {
+  id          String       @id @default(cuid())
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId    String
+  leader      User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  habitId     String
+  habit       Habit        @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  level       Int // 1~3
+  kind        String // pct 주간 성공률 % 이상 / count 한 주에 했어요 n번 이상
+  value       Int
+  fromDay     Int // 적용 시작(N일째)
+  recommended Boolean      @default(false) // 추천값 그대로인지
+  recKind     String
+  recValue    Int
+  createdAt   DateTime     @default(now())
+
+  @@index([habitId])
+  @@index([orgId])
+}
+
+// ABC 장면 기록(리더 본인만)
+model HabitAbc {
+  id         String       @id @default(cuid())
+  orgId      String
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId   String
+  leader     User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  habitId    String
+  habit      Habit        @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  day        Int
+  kind       String // OBS / RUN
+  when       String // am 오전 / pm 오후 / eve 저녁
+  a          String
+  b          String
+  c          String
+  later      String       @default("") // 나중에 생길 일
+  nextChange String       @default("") // 다음에 바꿀 것(A 또는 C)
+  createdAt  DateTime     @default(now())
+
+  @@index([habitId])
+  @@index([orgId])
+}
+
+// 계획 수정 기록과 카드 선택. kind는 lib/growth-rules.ts EVENT_LABEL. week는 카드가 근거로 삼은 주차.
+model HabitEvent {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId  String
+  leader    User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  habitId   String
+  habit     Habit        @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  day       Int
+  kind      String
+  week      Int?
+  line      String       @default("")
+  createdAt DateTime     @default(now())
+
+  @@index([habitId])
+  @@index([orgId])
+}
+
+// 보상 받기 기록. 충족한 주 하나당 1번.
+model HabitReward {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId  String
+  leader    User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  habitId   String
+  habit     Habit        @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  day       Int // 받은 날
+  week      Int // 근거가 된 주차
+  label     String
+  points    Int
+  createdAt DateTime     @default(now())
+
+  @@unique([habitId, week])
+  @@index([orgId])
+}
+
+// 마친 뒤 확인(목표 도달로 마친 계획만). round 1·2·3 = 마친 날 + 28·56·84일.
+model HabitCheck {
+  id         String       @id @default(cuid())
+  orgId      String
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId   String
+  leader     User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  habitId    String
+  habit      Habit        @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  round      Int
+  dueDay     Int // 확인일(원래 계획의 N일째)
+  answer     String? // KEEP 이어짐 / SHAKY 흔들림. 답 없이 지나가면 null(답 없음)
+  answeredAt DateTime?
+  restartId  String? // 다시 시작한 새 계획 id
+
+  @@unique([habitId, round])
+  @@index([orgId])
+}
+
+// 리더 본인 알림 설정(기획서 4-8)
+model ReminderSetting {
+  id         String       @id @default(cuid())
+  orgId      String
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId   String       @unique
+  leader     User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  cueOn      Boolean      @default(true) // 상황 직전 "오늘 할 행동"
+  dayEndOn   Boolean      @default(true) // 하루 끝 기록 알림
+  dayEndTime String       @default("18:00")
+}
+
+// 보낼 알림 목록. 보내는 수단은 다음 할 일 6번에서 정하므로 지금은 쌓기만 한다(status HELD). 하루 기록이 들어오면 그날 하루 끝 알림은 CANCELED.
+model ReminderItem {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId  String
+  leader    User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  habitId   String
+  habit     Habit        @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  kind      String // CUE 상황 직전 / DAY_END 하루 끝
+  at        DateTime
+  text      String
+  status    String       @default("HELD") // HELD 보낼 수단 없음 / CANCELED / SENT
+  createdAt DateTime     @default(now())
+
+  @@unique([leaderId, kind, at])
+  @@index([orgId])
+}
+
+// 지지자(계획당 0~1명). 법무 초안 docs/legal/2026-12-09-growth-supporter-email.md 9절.
+// HR 경로(app/hr, lib/report.ts 등)에서 이 표와 아래 두 표를 읽는 코드를 만들지 않는다(점검 스크립트가 확인).
+// orgId는 회사 삭제 연쇄용. 토큰은 SHA-256 해시만 저장한다. 실제 발송은 꺼져 있다(lib/supporter.ts SUPPORTER_SENDING).
+model Supporter {
+  id                      String       @id @default(cuid())
+  orgId                   String
+  org                     Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId                String
+  leader                  User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  habitId                 String       @unique
+  habit                   Habit        @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  name                    String? // 부르는 이름(20자, 주소 제거). 그만 받기·종료 때 지움
+  role                    String       @default("")
+  email                   String? // 메일을 켤 때 필수. 그만 받기·종료 때 지움
+  mailOn                  Boolean      @default(false) // 리더가 "매주 주간 성공률 보내기"를 켬
+  status                  String       @default("NONE") // NONE 메일 꺼짐 / INVITED 받는 분 확인 기다림 / ACTIVE 보내는 중 / ENDED 끝
+  stopReason              String? // SUPPORTER 그만 받음 / LEADER 리더가 끔 / EXPIRED 14일 안 받음 / PLAN_END 계획 끝 / CHANGED 사람 바꿈
+  leaderConsentAt         DateTime?
+  leaderConsentVersion    Int?
+  supporterConsentAt      DateTime?
+  supporterConsentVersion Int?
+  supporterAge14          Boolean      @default(false)
+  acceptTokenHash         String?      @unique
+  acceptExpires           DateTime?
+  unsubTokenHash          String?      @unique
+  inviteCount             Int          @default(0) // 계획당 초대 최대 3번(다른 주소 포함)
+  lastSentWeek            Int?
+  lastFailed              Boolean      @default(false) // 지난 메일을 보내지 못함(4단계 칸에 한 줄)
+  invitedAt               DateTime?
+  acceptedAt              DateTime?
+  endedAt                 DateTime?
+  createdAt               DateTime     @default(now())
+
+  mailLogs SupporterMailLog[]
+
+  @@index([orgId])
+  @@index([leaderId])
+}
+
+// 그만 받은 주소 재초대 방지. 이메일 원문이 아닌 HMAC(SUPPORTER_HMAC_KEY)만. 1년 뒤 지움.
+model SupporterBlock {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId  String
+  leader    User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  emailHmac String
+  createdAt DateTime     @default(now())
+
+  @@unique([leaderId, emailHmac])
+  @@index([orgId])
+}
+
+// 지지자 메일 기록(본문·주소·성공률 없음). 90일 보관. 발송이 꺼져 있으면 status HELD로만 남는다.
+model SupporterMailLog {
+  id          String       @id @default(cuid())
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  habitId     String
+  habit       Habit        @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  supporterId String?
+  supporter   Supporter?   @relation(fields: [supporterId], references: [id], onDelete: SetNull)
+  kind        String // INVITE / WEEKLY / END
+  week        Int          @default(0) // 주간 메일은 리더 주차, 초대·끝은 그 계획의 몇 번째 초대인지(inviteCount)
+  dueAt       DateTime
+  sentAt      DateTime?
+  status      String       @default("HELD") // HELD 발송 꺼짐 / SENT / FAILED / STOPPED
+  providerId  String?
+  createdAt   DateTime     @default(now())
+
+  @@unique([habitId, kind, week])
+  @@index([orgId])
+  @@index([createdAt])
+}
+
+// 메일 발송함. 메일 서비스 키가 없으면 여기에만 쌓이고 HR 화면에서 링크를 복사해 보낼 수 있다.
+model OutboxMail {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  to        String
+  subject   String
+  body      String
+  link      String // 팀원 응답 링크(/r/, /p/)는 메일 서비스가 연결되어 있으면 저장하지 않는다(빈 문자열)
+  leaderId  String? // 어느 리더에 관한 메일인지(리더 삭제 때 함께 지움). 관계를 걸지 않는다
+  team      Boolean      @default(false) // 팀원(설문·팀 펄스)에게 간 메일. 팀원 이메일 보관 기간으로 지운다
+  sentAt    DateTime?
+  error     String?
+  createdAt DateTime     @default(now())
+
+  @@index([orgId, leaderId])
+  @@index([createdAt])
+}
+
+// 감사·접근 기록. 누가(행위자 이름을 그때 값으로 저장) 언제 무엇을 했는지. 내용(대화 원문 등)은 담지 않는다.
+// action: CHAT_VIEW(HR이 리더 코칭 대화를 열람, targetId = 리더) / LEADER_DELETE / CONTRACT_END / CONTRACT_END_CANCEL
+// 보관 기간: lib/retention.ts AUDIT_LOG_RETENTION_DAYS. 리더를 지우면 그 리더 대상 CHAT_VIEW도 지운다.
+model AuditLog {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  actorId   String?
+  actorName String
+  actorRole String // HR / LEADER / SYSTEM
+  action    String
+  targetId  String?
+  createdAt DateTime     @default(now())
+
+  @@index([orgId, action, targetId, createdAt])
+  @@index([createdAt])
+}
+
+// 로그인 시도 기록(잠금 판단용)
+model LoginAttempt {
+  id    String   @id @default(cuid())
+  email String
+  ok    Boolean
+  at    DateTime @default(now())
+
+  @@index([email, at])
+  @@index([at])
+}
+
+// 리더가 받은 진단 하나. 진단 종류(호건, MBTI, 콘페리, 사내 360, 앱 설문 등)는 가리지 않는다.
+// 결과지를 올리면 AI가 강점·개발 영역·리스크로 요약하고, HR이 확인(CONFIRMED)해야 리더에게 보인다.
+model Diagnostic {
+  id          String       @id @default(cuid())
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId    String
+  leader      User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  name        String // 진단 이름(예: Hogan HPI, MBTI, 2026 사내 360)
+  takenOn     String       @default("") // 받은 시기(예: 2026-03)
+  kind        String // FILE 결과지 / BULK 여러 리더 엑셀 / SURVEY 앱 설문
+  refId       String? // ImportBatch.id 또는 Survey.id
+  fileName    String       @default("")
+  strengths   String[]
+  devAreas    String[]
+  risks       String[]
+  detail      String       @default("") // 결과지에 적힌 주요 내용 요약(코칭 근거)
+  status      String       @default("REVIEW") // REVIEW, CONFIRMED
+  createdAt   DateTime     @default(now())
+  confirmedAt DateTime?
+
+  // 구조화 진단(척도별 점수 줄). docs/specs/2026-12-09-structured-diagnostics.md
+  // instrument: 스키마 키(lib/diagnostic-schemas.json, 예 hogan_hds, inhouse_360, generic). 빈 문자열이면 구조화 전 진단.
+  // legacy: 구조화 전(줄글 요약) 진단. strengths·devAreas·risks·detail은 이것만 쓴다(새 결과지에는 쓰지 않음).
+  instrument    String            @default("")
+  legacy        Boolean           @default(false)
+  detectedBy    String            @default("") // auto | hr (진단 종류를 누가 정했나)
+  norm          String            @default("") // 결과지에 적힌 규준(예: Global)
+  reportEdition String            @default("") // 보고서 판
+  pageCount     Int?
+  hiddenSignals String[] // HR이 확정 때 뺀 주목 항목 키(lib/diag-signals.ts signalKey)
+  replacesId    String? // 다시 올려 대신하는 이전 방식(legacy) 진단 id. 이 진단이 확정되면 이전 진단은 리더에게 숨긴다.
+  fileId        String? // 원본 결과지 임시 보관(DiagnosticFile). 확정·기한 지나면 파일은 지워지고 null이 된다.
+  file          DiagnosticFile?   @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  scores        DiagnosticScore[]
+
+  @@index([orgId])
+  @@index([leaderId])
+}
+
+// 진단 점수 한 줄 = 척도 하나 × 평정자 집단 하나. 필드 뜻은 diagnostic-schemas.json scoreRecord.
+// 척도 설명·해석 문장은 저장하지 않는다(척도 이름, 숫자, 결과지가 인쇄한 구간 이름만).
+model DiagnosticScore {
+  id                String       @id @default(cuid())
+  orgId             String
+  org               Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  diagnosticId      String
+  diagnostic        Diagnostic   @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  order             Int          @default(0)
+  scaleKey          String? // 스키마 척도 키. 스키마에 없는 척도(열린 척도)는 null
+  scaleLabel        String // 결과지에 적힌 척도 이름 그대로
+  parentScaleKey    String? // 하위척도면 상위 척도 키(열린 척도는 상위 척도 이름)
+  dim               String? // 사내 360: 공통 6영역 연결(dir, exec, grow, collab, comm, change)
+  scoreType         String // percentile, raw_count, raw_score, standard, rating, rank, type_letter, category, percent, position
+  subtype           String? // standard일 때 T, sten 등
+  value             Float?
+  valueText         String?
+  min               Float?
+  max               Float?
+  raterGroup        String       @default("self") // self, manager, direct_reports, peers, all_others ...
+  raterCount        Int?
+  bandPrinted       String? // 결과지에 인쇄된 구간
+  bandComputed      String? // 인쇄 구간이 없을 때 스키마 공개 기준으로 계산한 구간
+  bandConfirmed     Boolean      @default(false) // 계산 구간을 HR이 확인함(확인 전에는 주목 항목·리더 화면에 쓰지 않음)
+  norm              String?
+  evidencePage      Int?
+  evidenceLocator   String       @default("") // 표·그래프 제목, 행 이름(우리 말 30자 안)
+  evidenceReadFrom  String? // printed_number | chart_reading | text
+  confidence        String       @default("high") // high | medium | low
+  confidenceReasons String[] // lowConfidenceRules 코드
+  resolved          Boolean      @default(false) // 신뢰도 낮음 줄을 HR이 "확인함"
+  origin            String       @default("ai") // ai | hr_edited | hr_added | system(앱 설문·엑셀 집계)
+  aiValue           Float? // HR이 고치기 전 AI 값
+  aiValueText       String?
+  note              String       @default("") // 일반 구조 메모(우리 말 40자 안)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@index([diagnosticId])
+  @@index([orgId])
+}
+
+// 원본 결과지 임시 보관(AES-256-GCM 암호문). HR 확정 또는 30일 지나면 지운다(lib/diag-files.ts purgeDiagnosticFiles).
+model DiagnosticFile {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  fileName  String
+  mime      String
+  size      Int
+  keyId     String // 암호화 키 버전(DIAG_FILE_KEY_ID)
+  iv        Bytes
+  tag       Bytes
+  data      Bytes
+  createdAt DateTime     @default(now())
+  expiresAt DateTime
+
+  diagnostics Diagnostic[]
+
+  @@index([orgId])
+  @@index([expiresAt])
+}
+
+// 리더가 진단에 대해 HR에 묻는 글
+model Inquiry {
+  id         String       @id @default(cuid())
+  orgId      String
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId   String
+  leader     User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  text       String
+  answer     String?
+  createdAt  DateTime     @default(now())
+  answeredAt DateTime?
+
+  @@index([orgId])
+}
+
+// 팀 펄스: 리더의 팀원이 2주마다 3문항에 답한다.
+// 응답(PulseAnswer)은 회차에만 연결하고 응답자(PulseInvite)와 잇지 않는다. 개별 응답은 어디에도 보여 주지 않는다.
+model PulseRound {
+  id       String       @id @default(cuid())
+  orgId    String
+  org      Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId String
+  leader   User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  no       Int // 리더별 회차 번호(1부터)
+  sentAt   DateTime     @default(now())
+
+  invites PulseInvite[]
+  answers PulseAnswer[]
+
+  @@index([orgId])
+  @@index([leaderId, sentAt])
+}
+
+model PulseInvite {
+  id          String     @id @default(cuid())
+  roundId     String
+  round       PulseRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  email       String
+  token       String     @unique
+  submittedAt DateTime?
+}
+
+model PulseAnswer {
+  id      String     @id @default(cuid())
+  roundId String
+  round   PulseRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  q       Int // 문항 번호 1~3
+  value   Int // 1~5
+
+  @@index([roundId])
+}

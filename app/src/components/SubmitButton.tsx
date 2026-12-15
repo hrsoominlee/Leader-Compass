@@ -1,0 +1,6 @@
+"use client";
+import { useFormStatus } from "react-dom";
+export function SubmitButton({ children }: { children: React.ReactNode }) {
+  const { pending } = useFormStatus();
+  return <button className="btn" disabled={pending}>{pending ? "생각 중…" : children}</button>;
+}
