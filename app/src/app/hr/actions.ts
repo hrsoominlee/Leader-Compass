@@ -111,7 +111,7 @@ export async function applyImport(f: FormData) {
   if (!scoreCols.length) go(`/hr/import/${b.id}`, "점수 열을 하나 이상 영역에 맞춰 주세요.", true);
   const k = scaleOf(rows, mapping);
   const leaders = await db.user.findMany({ where: { orgId: hr.orgId, role: "LEADER" } });
-  let matched = 0; const missed: string[] = [];
+  let matched = 0, noScore = 0; const missed: string[] = [];
   await db.leaderScore.deleteMany({ where: { orgId: hr.orgId, refId: b.id } });
   await db.leaderComment.deleteMany({ where: { orgId: hr.orgId, refId: b.id } });
   for (const r of rows) {
@@ -132,6 +132,8 @@ export async function applyImport(f: FormData) {
     }
     const cm = Object.entries(mapping).filter(([c, role]) => role === "cmt" && r[c]).map(([c]) => r[c]);
     for (const text of cm) await db.leaderComment.create({ data: { orgId: hr.orgId, leaderId: L.id, source: "OWN", refId: b.id, text } });
+    // 점수 칸이 모두 비어 있으면 빈 진단을 만들지 않는다(확정된 빈 진단이 리더 화면에 보이는 문제).
+    if (!Object.keys(byDim).length) { noScore++; continue; }
     const sm = summaryFromScores(Object.entries(byDim).map(([dim, x]) => ({ label: DIMS[dim as keyof typeof DIMS], self: mean(x.self), others: mean(x.others) })));
     await db.diagnostic.deleteMany({ where: { leaderId: L.id, refId: b.id } });
     const dg = await db.diagnostic.create({ data: { orgId: hr.orgId, leaderId: L.id, name: b.title, takenOn: b.createdAt.toISOString().slice(0, 7), kind: "BULK", refId: b.id, fileName: b.fileName, ...sm, status: "CONFIRMED", confirmedAt: new Date() } });
@@ -139,7 +141,7 @@ export async function applyImport(f: FormData) {
   }
   await db.importBatch.update({ where: { id: b.id }, data: { mapping: cols.map((c) => [c, mapping[c]]), status: "APPLIED", rows: [], rowsClearedAt: new Date() } });
   revalidatePath("/hr");
-  go(`/hr/import/${b.id}`, `${matched}명에게 반영했습니다.${missed.length ? ` 찾지 못한 리더 ${missed.length}명: ${missed.slice(0, 5).join(", ")}${missed.length > 5 ? " 외" : ""}` : ""}`);
+  go(`/hr/import/${b.id}`, `${matched - noScore}명에게 반영했습니다.${noScore ? ` 점수 칸이 비어 있는 리더 ${noScore}명은 건너뛰었습니다.` : ""}${missed.length ? ` 찾지 못한 리더 ${missed.length}명: ${missed.slice(0, 5).join(", ")}${missed.length > 5 ? " 외" : ""}` : ""}`);
 }
 
 /* ---------- 1-1. 결과지 하나 올리기(어떤 진단이든) ---------- */

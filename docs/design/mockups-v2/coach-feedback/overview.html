@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>AI 코칭 답 표시·평가 상태 모음</title>
+<link rel="stylesheet" href="../mockup.css">
+<style>
+  body { background: var(--n-100); padding: var(--s-48); margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(4, 390px); gap: var(--s-48) var(--s-32); }
+  figure { margin: 0; display: grid; gap: var(--s-12); }
+  figcaption { font-size: var(--t-16); line-height: var(--lh-16); font-weight: var(--w-strong); }
+  figcaption span { display: block; font-size: var(--t-14); line-height: var(--lh-14); font-weight: var(--w-regular); color: var(--n-600); }
+  iframe { width: 390px; height: 844px; border: 0; background: var(--n-0); border-radius: var(--r-12); }
+  h1 { margin-bottom: var(--s-32); }
+</style></head><body>
+<h1 class="t28">AI 코칭 · AI 답 표시와 답 평가 (리더 390px)</h1>
+<div class="grid" id="g"></div>
+<script>
+const L = [['first','첫 대화','대화 맨 위 안내 한 줄, 첫 인사에도 AI 답변 표시'],['answered','답 받음','답마다 근거(말풍선 안)와 AI 답변·평가(말풍선 아래)'],['helpful','도움이 됐어요 누름','눌림 상태 + HR에는 비율만 간다는 한 줄'],['reasons','아쉬워요 누름','이유 칩 고르기, 자유 입력 없음'],['sent','이유 보낸 뒤','고른 이유를 한 줄로 확인'],['loading','답 만드는 중','평가 버튼은 답이 끝난 뒤에 나옴'],['error','평가 저장 실패','눌림을 되돌리고 다시 보내기']];
+document.getElementById('g').innerHTML = L.map(([s,t,d]) => `<figure><figcaption>${t}<span>${d}</span></figcaption><iframe src="leader-coach-feedback.html?s=${s}" title="${t}"></iframe></figure>`).join('');
+</script></body></html>

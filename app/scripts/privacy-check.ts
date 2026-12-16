@@ -143,9 +143,13 @@ async function main() {
     ok(stored.every((r) => Object.keys(r).sort().join() === "fromRater,id,questionId,targetId,text,value"), "G3: 저장된 응답에는 응답자를 가리키는 값이 없음");
     const agg = await closeAndAggregate(sv.id);
     const sc = await db.leaderScore.findFirst({ where: { orgId: A.id, leaderId: y.L.id, refId: sv.id, dim: "comm" } });
-    ok(agg[0]?.applied && agg[0].raters === 3 && sc?.others === 3 && sc.self === 1 && sc.raters === 3, "G3: 마감 집계 유지(팀원 3명 평균 3.0, 본인 1, 응답 수 3)");
+    // 동시 제출 두 건 중 어느 쪽이 저장될지는 경쟁으로 정해진다(2점·"첫째" 또는 5점·"둘째"). 저장된 쪽으로 기대값을 계산한다.
+    const first = stored.find((r) => r.fromRater && r.questionId === q1.id && (r.value === 2 || r.value === 5))!;
+    const won = first.value === 2 ? "첫째" : "둘째";
+    const avg = Math.round(((first.value ?? 0) + 4 + 3) / 3 * 100) / 100;
+    ok(agg[0]?.applied && agg[0].raters === 3 && Math.abs((sc?.others ?? 0) - avg) < 0.01 && sc!.self === 1 && sc!.raters === 3, `G3: 마감 집계 유지(팀원 3명 평균 ${avg}, 본인 1, 응답 수 3)`);
     const cm = await db.leaderComment.findMany({ where: { orgId: A.id, leaderId: y.L.id, refId: sv.id } });
-    ok(cm.length === 2 && cm.map((c) => c.text).sort().join() === "둘째 의견,첫째", "G3: 팀원 코멘트 집계 유지(2건)");
+    ok(cm.length === 2 && cm.map((c) => c.text).sort().join() === ["둘째 의견", won].sort().join(), "G3: 팀원 코멘트 집계 유지(2건)");
 
     /* ───── G2 보관 기간 정리 ───── */
     const rtSrc = src("lib/retention.ts");
