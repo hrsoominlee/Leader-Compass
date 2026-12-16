@@ -6,7 +6,7 @@ type Item = { k: string; href: string; icon: string; label: string; count?: numb
 
 const starts = (...b: string[]) => (p: string) => b.some((x) => p === x || p.startsWith(x + "/"));
 
-// 왼쪽 내비 묶음. 문항 은행은 화면이 생기면 설문 묶음에 넣습니다.
+// 왼쪽 내비 묶음.
 function groups(leaders: number, review: number): { t: string; items: Item[] }[] {
   return [
     { t: "", items: [
@@ -15,10 +15,14 @@ function groups(leaders: number, review: number): { t: string; items: Item[] }[]
       { k: "diag", href: "/hr/import", icon: "i-doc", label: "진단 확인", count: review, due: true, match: starts("/hr/import", "/hr/diagnostics") },
     ] },
     { t: "설문", items: [
+      { k: "bank", href: "/hr/bank", icon: "i-bank", label: "문항 은행", match: starts("/hr/bank") },
       { k: "surveys", href: "/hr/surveys", icon: "i-survey", label: "설문", match: starts("/hr/surveys") },
       { k: "pulse", href: "/hr/pulse", icon: "i-chat", label: "팀 펄스", match: starts("/hr/pulse") },
     ] },
-    { t: "결과", items: [{ k: "report", href: "/hr/report", icon: "i-report", label: "성과 리포트", match: starts("/hr/report") }] },
+    { t: "결과", items: [
+      { k: "report", href: "/hr/report", icon: "i-report", label: "성과 리포트", match: starts("/hr/report") },
+      { k: "usage", href: "/hr/usage", icon: "i-chat", label: "코칭 사용량", match: starts("/hr/usage") },
+    ] },
     { t: "관리", items: [
       { k: "outbox", href: "/hr/outbox", icon: "i-mail", label: "보낸 메일", match: starts("/hr/outbox") },
       { k: "settings", href: "/hr/settings", icon: "i-gear", label: "설정", match: starts("/hr/settings") },
@@ -28,7 +32,7 @@ function groups(leaders: number, review: number): { t: string; items: Item[] }[]
 
 const TITLE: [string, string][] = [
   ["/hr/leaders", "리더"], ["/hr/import", "진단 확인"], ["/hr/diagnostics", "진단 확인"], ["/hr/surveys", "설문"], ["/hr/pulse", "팀 펄스"],
-  ["/hr/report", "성과 리포트"], ["/hr/outbox", "보낸 메일"], ["/hr/settings", "설정"],
+  ["/hr/report", "성과 리포트"], ["/hr/bank", "문항 은행"], ["/hr/usage", "코칭 사용량"], ["/hr/outbox", "보낸 메일"], ["/hr/settings", "설정"],
 ];
 
 export function SideNav({ orgName, leaders, review }: { orgName: string; leaders: number; review: number }) {
