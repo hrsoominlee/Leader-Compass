@@ -22,6 +22,7 @@ export function ConsentText({ org }: { org: Org }) {
       <h3>HR이 볼 수 있는 것</h3>
       <ul>
         <li>진단 요약(HR이 확인한 내용), 지금 연습 중인 행동 이름, 최근 7일 기록 여부</li>
+        <li>AI 코칭에 보낸 질문 수(기간별). 질문 내용은 이 숫자와 함께 보이지 않습니다.</li>
         <li>기록 메모, 성공률, 팀원 개별 응답은 HR이 볼 수 없습니다.</li>
       </ul>
       {org.chatLogging

@@ -13,7 +13,7 @@ const bcrypt = require("bcryptjs");
 
 export const DAY = 86400000;
 export const PASSWORD = "leaderpass1";
-export const CONSENT_VERSION = 2; // src/lib/consent.ts 와 같은 값. 올리면 여기도 올립니다.
+export const CONSENT_VERSION = 3; // src/lib/consent.ts 와 같은 값. 올리면 여기도 올립니다.
 
 export function connect() {
   return new PrismaClient();
