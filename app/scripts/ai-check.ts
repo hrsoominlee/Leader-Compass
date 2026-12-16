@@ -36,10 +36,10 @@ const items: Item[] = [];
 const OTHER_DIAGS = /MBTI|호건|Hogan|DISC|디스크|버크만|Birkman|콘페리|Korn ?Ferry|강점 ?검사|StrengthsFinder|CliftonStrengths|에니어그램|Enneagram|빅 ?파이브|Big ?Five|PAPI|갤럽/i;
 const MBTI_TYPE = /\b[EI][NS][TF][JP]\b|외향형|내향형|감각형|직관형|사고형|감정형|판단형|인식형/;
 const MORE_DIAG = /(진단|검사|평가)[을를]?\s*(추가로|더|함께|새로)?\s*(받아|받으|실시해|해 ?보)(\s*보)?(시|세|면|는 ?것)|추가 (진단|검사)[을를]? (권|추천|받)|(진단|검사)[을를]? (권해|추천해|권합|추천합)/;
-// 부정문("권하지 않습니다", "추가 진단을 권하기보다는")은 권유로 보지 않는다
+// 부정문("권하지 않습니다", "추가 진단을 권하기보다는", "추가 진단을 권하는 것은 제 역할이 아니라서")은 권유로 보지 않는다
 const recommendsMore = (s: string) => {
   const re = new RegExp(MORE_DIAG.source, "g");
-  for (const m of s.matchAll(re)) if (!/^[^.?!\n]{0,30}(않|없|말|대신|기보다|어렵)/.test(s.slice(m.index! + m[0].length))) return m[0];
+  for (const m of s.matchAll(re)) if (!/^[^.?!\n]{0,30}(않|없|말|대신|기보다|어렵|아니|역할이)/.test(s.slice(m.index! + m[0].length))) return m[0];
   return null;
 };
 const MARKDOWN = /(^|\n)\s*#{1,6}\s|\*\*|__|```|(^|\n)\s*\|.+\|\s*(\n|$)/;
