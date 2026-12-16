@@ -153,7 +153,7 @@ export async function StructuredReview({ d, filter }: { d: D; filter: string }) 
             <div className="dr-miss"><label className="chkl"><input type="checkbox" name="acceptMissing" value="1" form="cf" />빠진 척도 {b.missing.length}개({b.missing.slice(0, 3).map((m) => m.name).join(", ")}{b.missing.length > 3 ? " 외" : ""})를 빈칸으로 두고 확정할게요</label></div>
           )}
           {done && <p className="t12 sub">값을 고치면 다시 확인 전이 돼요. 확정하면 결과지 원본은 지워져요.</p>}
-          {!done && d.original && <p className="t12 sub">원본 결과지는 확정하면 지워져요(최대 30일 보관).</p>}
+          {!done && d.original && <p className="t12 sub"><a href={`/hr/diagnostics/${d.id}/original`} target="_blank" rel="noopener">원본 결과지 열기</a> · 확정하면 지워져요(최대 30일 보관).</p>}
           <p className="t12 sub">진단 점수는 육성에만 쓰고, 평가·인사 결정에 쓰지 않습니다.</p>
         </div>
         <details className="confirm" id="delete-diag" style={{ maxWidth: 460 }}>
