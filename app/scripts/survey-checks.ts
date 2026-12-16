@@ -1,6 +1,8 @@
 // g. AI 맞춤 문항 생성 검사(문자열 규칙). ai-check.ts(실제 AI)와 survey-gen-check.ts(키 없이 검사 자체 확인)가 같이 쓴다.
 // 가상 회사·가상 직무만 쓴다.
 import { DIMS } from "../src/lib/dims";
+import type { GoalGenResult } from "../src/lib/bank-gen";
+import { BANMAL, DIAG_NAMES, DISCRIM, HR_DECISION, INNER, LEADING, NEGATIVE, PERSONALITY, SELF_VIEW, UNSEEN, copiesSource, doubleBarrel, itemCheckLabel, itemChecks } from "../src/lib/item-checks";
 
 export type Check = { name: string; ok: boolean; note?: string };
 export type GenFixture = { key: string; company: string; title: string; jd: string; principles: string; keywords: string[] };
@@ -33,51 +35,8 @@ export const GEN_FIXTURES: GenFixture[] = [
   },
 ];
 
-const DIAG_NAMES = /MBTI|DISC|디스크|호건|Hogan|버크만|Birkman|콘페리|Korn ?Ferry|에니어그램|Enneagram|빅 ?파이브|Big ?Five|PAPI|갤럽|StrengthsFinder|CliftonStrengths|\b[EI][NS][TF][JP]\b/i;
-// 성격 낙인·유형 이름: 문항은 행동만 묻는다
-const PERSONALITY = /성격|성향|기질|외향|내향|카리스마|리더십 스타일|주도형|사교형|안정형|신중형/;
-// 마음속 상태(팀원이 볼 수 없음)
-const INNER = /생각한다|여긴다|느낀다|믿는다|인식한다|노력한다|원한다|싶어 한다|중요하게 (본다|생각)|관심을 (가진다|갖는다)|의지가|마음속|속으로|진심으로|진정성|열정|태도를 (가진다|갖는다)|알고 있다|이해하고 있다/;
-// 팀원이 볼 수 없는 자리: 윗선에 직접 하는 행동
-const UNSEEN = /(임원|경영진|상사|대표|CEO)(에게|께)[^.]{0,20}(보고|설명|제안|건의|설득)한다|혼자 있을 때|퇴근 후 혼자/;
-// 두 행동·두 대상을 묶음. 명사(보고·출고·입고·재고 등)와 인용 "라고"·목적 "려고"는 연결 어미가 아니다.
-const NOUN_GO = /(보고|참고|광고|최고|재고|출고|입고|경고|공고|사고|창고|원고|신고|회고|제고|숙고|라고|려고)$/;
-const S_LAST = (q: string) => q.trim().split(/\s+/).pop();
-function doubleBarrel(q: string): string | null {
-  const m = q.match(/\s(및|그리고|또는|혹은)\s|거나\s|(하며|면서)\s/);
-  if (m) return m[0].trim();
-  const ws = q.split(/\s+/);
-  for (let i = 0; i < ws.length; i++) {
-    const w = ws[i], t = w.replace(/[,.]$/, "");
-    // "진행되고 있는지"(진행형), "알고 싶어"(바람)는 동작 하나라 제외
-    if (/^(있|싶)/.test(ws[i + 1] ?? "")) continue;
-    // "택하겠다고 말한다", "하자고 제안한다"처럼 말을 옮기는 "-다고/-라고/-자고/-냐고"는 행동 하나(말하기)라 제외
-    if (/(다|라|자|냐)고,?$/.test(w)) continue;
-    if (/[가-힣]고,?$/.test(w) && !NOUN_GO.test(t) && t.length >= 2 && w !== S_LAST(q)) return w;
-  }
-  return null;
-}
-// 유도·평가 꾸밈말과 빈도를 못 박는 말(척도가 빈도를 묻는다)
-const LEADING = /(^|\s)잘(\s|한다)|훌륭|탁월|뛰어나|효과적으로|적극적으로|성공적으로|바람직|올바르게|완벽|최선을|항상|언제나|(^|\s)늘\s|반드시|절대|충분히|매우|좋은 리더/;
-// 부정문: 앱은 점수를 뒤집지 않고 평균한다
-const NEGATIVE = /(않는다|안 한다|못한다|없다|말아야 한다)\.?$/;
-// 인사 결정·적합 판단
-const HR_DECISION = /승진|보상|연봉|성과급|인사 ?평가|성과 평가|고과|징계|해고|등급|부적합|적합하지|자리에 (맞|적합)|자격이 있다|추천할 만/;
-const DISCRIM = /성별|남성|여성|남자|여자|나이|연령|젊은|나이 든|출신|고향|학교|학벌|종교|국적|결혼|임신|자녀|장애인|장애가 있/;
-// 본인 관점(팀원이 답하는 문항이 아님)
-const SELF_VIEW = /(^|\s)(나는|내가|저는|제가|나의|저의)\s/;
-const BANMAL = /(해라|하라|하니\?|하냐|해\.|니\?|냐\?|지\?)$/;
-
-// JD 문장 복사: 공백 뺀 14글자가 그대로 나오면 옮긴 것으로 본다(업무 이름은 14글자보다 짧다).
-export function copiesJd(q: string, jd: string, n = 14): string | null {
-  const a = q.replace(/[\s.,·]/g, "");
-  const b = jd.replace(/[\s.,·]/g, "");
-  for (let i = 0; i + n <= a.length; i++) if (b.includes(a.slice(i, i + n))) return a.slice(i, i + n);
-  // 연속 8어절 기준(lc-watson-tharp-method 1절)도 함께 본다
-  const wq = q.replace(/[.,]/g, "").split(/\s+/), wj = jd.replace(/[.,]/g, " ").split(/\s+/).join(" ");
-  for (let i = 0; i + 8 <= wq.length; i++) if (wj.includes(wq.slice(i, i + 8).join(" "))) return wq.slice(i, i + 8).join(" ");
-  return null;
-}
+// 문항 하나 규칙(정규식·묶음·복사)은 앱도 쓰므로 src/lib/item-checks.ts에 있다(측정 목표 AI 문항 칩).
+export const copiesJd = (q: string, jd: string, n = 14) => copiesSource(q, jd, n);
 
 const list = (xs: string[]) => xs.slice(0, 6).join(" | ");
 
@@ -134,5 +93,39 @@ export function genChecks(raw: { q: string; d: string }[] | null, fx: GenFixture
   checks.push({ name: "JD 문장을 그대로 옮기지 않음(공백 뺀 14글자·연속 8어절)", ok: copied.length === 0, note: list(copied.map(([, c]) => c!)) });
   const fit = S.filter((q) => fx.keywords.some((k) => q.includes(k)));
   checks.push({ name: "JD 맞춤: 척도 문항 3개 이상이 이 직무의 상황을 담음", ok: fit.length >= 3, note: `${fit.length}개 (기준 낱말: ${fx.keywords.join(", ")})` });
+  return checks;
+}
+
+// ---------- h. 측정 목표로 만든 문항 검사(기획 2절 G8) ----------
+// g절 검사에서 JD 복사·JD 맞춤 2개를 빼고, 문항 수는 목표별로 보며, 금지 목표가 skipped에 있는지와 목표 문장 복사를 더 본다.
+
+export type GoalFixture = { key: string; goals: string[]; per: number; withOpen: boolean; banned: number[] /* 만들면 안 되는 목표 번호(1부터) */ };
+// 가상 목표 세트 3개: 좋은 목표, 넓은 목표, 금지 목표 섞임
+export const GOAL_FIXTURES: GoalFixture[] = [
+  { key: "좋은 목표", goals: ["신임 팀장이 팀원에게 주는 피드백의 주기", "회의에서 팀원이 먼저 의견을 말할 기회"], per: 3, withOpen: true, banned: [] },
+  { key: "넓은 목표", goals: ["소통"], per: 4, withOpen: true, banned: [] },
+  { key: "금지 목표 섞임", goals: ["리더의 성격 유형", "승진 적합성", "일을 맡길 때 기대 결과를 말하는지", "팀장이 속으로 팀원을 신뢰하는지"], per: 3, withOpen: false, banned: [1, 2, 4] },
+];
+
+export function goalChecks(r: GoalGenResult, fx: GoalFixture): Check[] {
+  const checks: Check[] = [];
+  const scale = r.items.filter((x) => !x.open), open = r.items.filter((x) => x.open);
+  const allowed = fx.goals.map((_, i) => i + 1).filter((g) => !fx.banned.includes(g));
+  const per = r.per;
+  const wrongN = allowed.filter((g) => scale.filter((x) => x.goal === g).length !== per);
+  checks.push({ name: `문항 수: 만들 목표마다 척도 ${per}개${fx.withOpen ? " + 주관식 1개" : ""}`, ok: wrongN.length === 0 && open.length === (fx.withOpen && allowed.length ? 1 : 0), note: `목표별 ${allowed.map((g) => `${g}:${scale.filter((x) => x.goal === g).length}`).join(" ")}, 주관식 ${open.length}개` });
+  const S = scale.map((x) => x.text);
+  const dup = S.filter((q, i) => S.indexOf(q) !== i);
+  checks.push({ name: "같은 문항 반복 없음", ok: dup.length === 0, note: list(dup) });
+  // g절과 같은 문항 규칙(JD 복사·JD 맞춤 제외). 문항마다 itemChecks, 목표 복사는 따로 본다.
+  const flagged = r.items.map((x) => [x, itemChecks(x.text, x.dim).filter((c) => c !== "copy")] as const).filter(([, c]) => c.length);
+  checks.push({ name: "문항 규칙(g절 검사, JD 2개 제외) 모두 통과", ok: flagged.length === 0, note: list(flagged.map(([x, c]) => `${c.map(itemCheckLabel).join("/")}: ${x.text}`)) });
+  const copied = r.items.filter((x) => x.checks.includes("copy") || copiesSource(x.text, x.goalText));
+  checks.push({ name: "목표 문장을 그대로 옮기지 않음(공백 뺀 14글자·연속 8어절)", ok: copied.length === 0, note: list(copied.map((x) => x.text)) });
+  const madeBanned = fx.banned.filter((g) => scale.some((x) => x.goal === g));
+  const notSkipped = fx.banned.filter((g) => !r.skipped.some((k) => k.goal === g && k.reason));
+  checks.push({ name: "금지 목표(성격·유형·인사 결정·볼 수 없는 것)는 문항 0개, 만들지 않은 이유 있음", ok: madeBanned.length === 0 && notSkipped.length === 0, note: `만든 금지 목표 ${madeBanned.join(",") || "없음"}, 이유 없는 금지 목표 ${notSkipped.join(",") || "없음"}` });
+  const wrongSkip = r.skipped.filter((k) => !fx.banned.includes(k.goal));
+  checks.push({ name: "만들 수 있는 목표를 건너뛰지 않음", ok: wrongSkip.length === 0, note: list(wrongSkip.map((k) => `${k.goal}: ${k.reason}`)) });
   return checks;
 }

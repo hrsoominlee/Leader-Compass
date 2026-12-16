@@ -17,7 +17,8 @@
     "check:privacy": "tsx scripts/privacy-check.ts",
     "check:ai-limits": "tsx scripts/ai-limits-check.ts",
     "check:feedback": "tsx scripts/feedback-check.ts",
-    "check:survey-gen": "tsx scripts/survey-gen-check.ts"
+    "check:survey-gen": "tsx scripts/survey-gen-check.ts",
+    "check:bank": "tsx scripts/bank-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

@@ -32,7 +32,7 @@ export default async function SurveyPage({ params, searchParams }: { params: Pro
         <h2>문항 {sv.questions.length}개</h2>
         {draft && <><label htmlFor="title">설문 이름</label><input id="title" name="title" type="text" defaultValue={sv.title} /></>}
         <div className="tblwrap" style={{ marginTop: 12 }}>
-          <table>
+          <table className="t">
             <thead><tr><th>#</th><th>문항</th><th style={{ width: 150 }}>영역</th>{draft && <th>삭제</th>}</tr></thead>
             <tbody>
               {sv.questions.map((q, i) => (

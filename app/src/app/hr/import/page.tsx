@@ -19,7 +19,7 @@ export default async function ImportPage({ searchParams }: { searchParams: SP })
       <Flash {...sp} />
       <p className="policy" style={{ marginBottom: 14 }}><b>육성 전용:</b> 올린 결과는 리더 성장 코칭에만 씁니다. 평가·보상·승진 판단에 쓰지 않습니다.</p>
       {review.length > 0 && (
-        <div className="card" style={{ border: "1.5px solid #F2C94C" }}>
+        <div className="card">
           <h3>확인을 기다리는 결과지 {review.length}건</h3>
           <ul className="stack" style={{ paddingLeft: 18 }}>{review.map((d) => <li key={d.id}><Link href={`/hr/diagnostics/${d.id}`}>{d.leader.name} · {d.name}</Link></li>)}</ul>
         </div>
@@ -38,7 +38,7 @@ export default async function ImportPage({ searchParams }: { searchParams: SP })
       </div>
       <h2>엑셀로 올린 결과</h2>
       <div className="tblwrap">
-        <table>
+        <table className="t">
           <thead><tr><th>일자</th><th>이름</th><th>파일</th><th>상태</th></tr></thead>
           <tbody>
             {list.length === 0 && <tr><td colSpan={4} className="mute">아직 없습니다.</td></tr>}

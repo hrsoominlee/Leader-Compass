@@ -50,7 +50,7 @@ export default async function Pulse({ searchParams }: { searchParams: SP }) {
               <span><b>{r.name}</b> <span className="mute">{r.title}</span></span>
               <span style={{ display: "flex", gap: 6 }}>
                 {r.due && <span className="chip warn">보낼 차례</span>}
-                {r.on ? <span className="chip ok">진행 중</span> : <span className="chip gray">꺼짐</span>}
+                {r.on ? <span className="chip">진행 중</span> : <span className="chip gray">꺼짐</span>}
               </span>
             </div>
             <p className="mute" style={{ margin: "6px 0" }}>
