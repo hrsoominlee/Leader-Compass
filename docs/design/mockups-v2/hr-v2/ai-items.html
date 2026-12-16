@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>HR v2 · AI로 문항 만들기</title>
+<link rel="stylesheet" href="hr-v2.css">
+<style>
+  .stepsbar { display: flex; gap: var(--s-32); border-bottom: var(--line); margin-bottom: var(--s-32); }
+  .stepsbar span { display: flex; gap: var(--s-8); align-items: center; padding: var(--s-12) 0; color: var(--n-600); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .stepsbar b { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--n-400); display: inline-flex; align-items: center; justify-content: center; font-size: var(--t-12); font-weight: var(--w-strong); }
+  .stepsbar .d b { background: var(--b-700); border-color: var(--b-700); color: var(--n-0); }
+  .stepsbar .n { color: var(--n-900); font-weight: var(--w-strong); border-bottom-color: var(--b-700); }
+  .stepsbar .n b { border-color: var(--b-700); color: var(--b-700); }
+  .ask { display: grid; grid-template-columns: 1fr auto; gap: var(--s-16); align-items: end; padding-bottom: var(--s-32); border-bottom: var(--line); }
+  .bigin { display: flex; flex-wrap: wrap; gap: var(--s-8); align-items: center; min-height: 48px; padding: var(--s-8) var(--s-12); border: 1px solid var(--n-300); border-radius: var(--r-8); background: var(--n-0); }
+  .chip { display: inline-flex; align-items: center; gap: var(--s-4); height: 32px; padding: 0 var(--s-8) 0 var(--s-12); border-radius: var(--r-4); background: var(--n-100); font-weight: var(--w-strong); color: var(--n-900); }
+  .chip .ic { color: var(--n-600); }
+  .bigin .ph { color: var(--n-500); }
+  .opts { display: flex; gap: var(--s-24); margin-top: var(--s-16); color: var(--n-700); align-items: center; }
+  .opts .field { height: 32px; }
+  .grp-h { display: flex; align-items: baseline; gap: var(--s-12); margin: var(--s-32) 0 var(--s-8); }
+  .grp-h h2 { font-size: var(--t-18); line-height: var(--lh-18); font-weight: var(--w-strong); }
+  .t .ck { width: 64px; text-align: center; padding-left: 0; padding-right: 0; }
+  .t th.ck { white-space: normal; line-height: var(--lh-12); }
+  .ok { color: var(--n-500); }
+  .bad { color: var(--warn-600); }
+  .t td .fix { display: flex; gap: var(--s-8); align-items: center; margin-top: var(--s-8); font-size: var(--t-12); line-height: var(--lh-12); color: var(--warn-600); }
+  .t td .fix .link { font-weight: var(--w-strong); }
+  .sim { margin-top: var(--s-8); font-size: var(--t-12); line-height: var(--lh-12); color: var(--n-600); }
+  .t tr.flag td { background: var(--n-25); }
+  .savebar { position: sticky; bottom: 0; margin-top: var(--s-32); display: flex; align-items: center; gap: var(--s-16); padding: var(--s-16) 0; background: var(--n-0); border-top: 1px solid var(--n-900); }
+</style></head>
+<body data-on="bank" data-path="문항 은행/AI로 문항 만들기">
+<div class="page">
+  <div class="head">
+    <div><p class="ctx">직무기술서 없이 측정할 것만으로 만들어요</p><h1>AI로 문항 만들기</h1></div>
+    <div class="acts"><button class="btn ghost">취소</button></div>
+  </div>
+  <div class="stepsbar"><span class="d"><b>1</b>측정할 것</span><span class="n"><b>2</b>문항 확인</span><span><b>3</b>문항 은행에 저장</span></div>
+
+  <section class="ask" aria-label="측정할 것">
+    <div>
+      <label class="lb">무엇을 재고 싶으세요?</label>
+      <div class="bigin"><span class="chip">심리적 안전감<i class="ic s16 i-x"></i></span><span class="chip">위임<i class="ic s16 i-x"></i></span><span class="ph">쉼표로 더 넣기</span></div>
+      <div class="opts"><span>응답자</span><div class="field select" style="width:120px">팀원</div><span>영역마다</span><div class="field select" style="width:96px">4개</div><span>응답 방식</span><div class="field select" style="width:136px">5점 동의</div></div>
+    </div>
+    <button class="btn"><i class="ic s16 i-refresh"></i>다시 만들기</button>
+  </section>
+
+  <div class="grp-h"><h2>심리적 안전감</h2><span class="sub">4개 중 3개 통과</span></div>
+  <table class="t">
+    <thead><tr><th class="cb"><span class="chk mid"></span></th><th>만든 문항</th><th class="ck">행동<br>하나</th><th class="ck">직접<br>본 행동</th><th class="ck">이중 부정<br>없음</th><th class="ck">유도<br>없음</th><th class="ck">60자<br>이내</th></tr></thead>
+    <tbody>
+      <tr class="sel"><td class="cb"><span class="chk on"></span></td><td>팀장은 팀원이 "모르겠다"고 말해도 불편한 기색을 보이지 않는다.</td><td class="ck ok"><i class="ic s16 i-check" aria-label="통과"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td></tr>
+      <tr class="sel"><td class="cb"><span class="chk on"></span></td><td>팀장은 회의에서 팀원 의견을 들은 뒤에 자기 의견을 말한다.</td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td></tr>
+      <tr class="flag"><td class="cb"><span class="chk"></span></td><td>팀장은 팀원의 질문에 답하고, 그 질문을 회의에서 다시 소개한다.<div class="fix"><i class="ic s16 i-alert"></i>행동 두 개가 섞였어요<a class="link" href="#">두 문항으로 나누기</a><a class="link" href="#">직접 고치기</a></div></td><td class="ck bad"><i class="ic s16 i-alert" aria-label="확인 필요"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td></tr>
+      <tr class="sel"><td class="cb"><span class="chk on"></span></td><td>팀장은 실수 이야기를 들은 뒤 다음에 할 일을 함께 정한다.</td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td></tr>
+    </tbody>
+  </table>
+
+  <div class="grp-h"><h2>위임</h2><span class="sub">4개 모두 통과</span></div>
+  <table class="t">
+    <thead><tr><th class="cb"><span class="chk on"></span></th><th>만든 문항</th><th class="ck">행동<br>하나</th><th class="ck">직접<br>본 행동</th><th class="ck">이중 부정<br>없음</th><th class="ck">유도<br>없음</th><th class="ck">60자<br>이내</th></tr></thead>
+    <tbody>
+      <tr class="sel"><td class="cb"><span class="chk on"></span></td><td>팀장은 일을 맡길 때 결과물이 갖출 기준을 먼저 말한다.<div class="sim">문항 은행에 비슷한 문항: "팀장은 위임한 일의 기대 결과와 기한을 함께 말한다." <a class="link" href="#">비교</a></div></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td></tr>
+      <tr class="sel"><td class="cb"><span class="chk on"></span></td><td>팀장은 맡긴 일을 어떻게 할지 팀원이 정하게 둔다.</td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td></tr>
+      <tr class="sel"><td class="cb"><span class="chk on"></span></td><td>팀장은 맡긴 일을 마감 전에 직접 가져가 처리한다. <span class="tag">반대 방향</span></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td></tr>
+      <tr class="sel"><td class="cb"><span class="chk on"></span></td><td>팀장은 팀원이 혼자 결정해도 되는 범위를 분명히 말한다.</td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td><td class="ck ok"><i class="ic s16 i-check"></i></td></tr>
+    </tbody>
+  </table>
+
+  <div class="savebar">
+    <span><span class="strong num">7개</span> <span class="sub">선택</span></span>
+    <span class="vr"></span>
+    <span class="sub">저장할 곳</span><div class="field select" style="width:280px">영역 이름 폴더에 나눠 저장</div>
+    <span class="fine">심리적 안전감에 3개, 위임에 4개</span>
+    <button class="btn primary right">문항 은행에 저장</button>
+  </div>
+</div>
+<script src="shell.js"></script>
+</body></html>

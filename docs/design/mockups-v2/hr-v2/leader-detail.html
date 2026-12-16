@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>HR v2 · 리더 상세</title>
+<link rel="stylesheet" href="hr-v2.css">
+<style>
+  .who { display: flex; gap: var(--s-16); align-items: center; }
+  .av { width: 56px; height: 56px; border-radius: 50%; background: var(--n-100); color: var(--n-800); display: inline-flex; align-items: center; justify-content: center; font-size: var(--t-18); font-weight: var(--w-strong); }
+  .facts { display: flex; gap: var(--s-24); color: var(--n-600); margin-top: var(--s-4); }
+  .cols { display: grid; grid-template-columns: 1fr 320px; gap: var(--s-48); }
+  .stepper { display: grid; grid-template-columns: repeat(8, 1fr); gap: var(--s-4); margin: var(--s-16) 0 var(--s-8); }
+  .stepper div { display: grid; gap: var(--s-8); }
+  .stepper i { height: 4px; border-radius: 2px; background: var(--n-200); }
+  .stepper .d i { background: var(--b-300); }
+  .stepper .n i { background: var(--b-700); }
+  .stepper span { font-size: var(--t-12); line-height: var(--lh-12); color: var(--n-600); }
+  .stepper .n span { color: var(--n-900); font-weight: var(--w-strong); }
+  .beh { font-size: var(--t-18); line-height: var(--lh-18); font-weight: var(--w-strong); letter-spacing: var(--track-title); margin-top: var(--s-24); }
+  .wk { display: grid; grid-template-columns: repeat(7, 28px); gap: var(--s-4); }
+  .wk .c { height: 28px; border-radius: var(--r-4); border: 1px solid var(--n-300); }
+  .wk .c.r { background: var(--n-700); border-color: var(--n-700); }
+  .wk .c.t { outline: 2px solid var(--b-700); outline-offset: 1px; }
+  aside.meta { display: grid; gap: var(--s-32); align-content: start; }
+  aside.meta h3 { font-size: var(--t-14); font-weight: var(--w-strong); margin-bottom: var(--s-12); display: flex; justify-content: space-between; }
+  .jd { color: var(--n-800); padding-left: var(--s-12); border-left: 2px solid var(--n-200); }
+</style></head>
+<body data-on="leaders" data-path="리더/한서윤">
+<div class="page">
+  <div class="head" style="align-items:center">
+    <div class="who"><span class="av">서윤</span><div><h1>한서윤</h1><div class="facts"><span>영업기획팀 · 팀장</span><span>팀원 6명</span><span>seoyun.han@hangyeol.example</span><span class="st ok">초대 수락 11월 9일</span></div></div></div>
+    <div class="acts"><button class="btn"><i class="ic s16 i-upload"></i>결과지 올리기</button><button class="btn" aria-label="더 보기"><i class="ic s16 i-more"></i></button></div>
+  </div>
+  <nav class="tabs"><a class="on" href="#">개요</a><a href="#">진단 <span class="n">2</span></a><a href="#">성장 계획</a><a href="#">정보·JD</a></nav>
+
+  <div class="cols">
+    <div>
+      <section aria-labelledby="g-t">
+        <div class="row" style="justify-content:space-between"><h2 id="g-t" class="t18">성장 계획</h2><span class="sub">11월 16일 시작 · <span class="num strong" style="color:var(--n-900)">31</span> / 90일째</span></div>
+        <p class="beh">주간 실적 회의에서 결론 전에 팀원 두 명에게 먼저 묻기</p>
+        <div class="stepper" role="img" aria-label="8단계 중 6단계 실행">
+          <div class="d"><i></i><span>1 목표</span></div><div class="d"><i></i><span>2 관찰</span></div><div class="d"><i></i><span>3 패턴</span></div><div class="d"><i></i><span>4 계획</span></div><div class="d"><i></i><span>5 자기 계약</span></div><div class="n"><i></i><span>6 실행</span></div><div><i></i><span>7 재발 대비</span></div><div><i></i><span>8 유지</span></div>
+        </div>
+        <div class="row" style="margin-top: var(--s-24); gap: var(--s-16)">
+          <span class="sub">최근 7일 기록</span>
+          <div class="wk" role="img" aria-label="최근 7일 중 5일 기록"><i class="c r"></i><i class="c r"></i><i class="c"></i><i class="c r"></i><i class="c r"></i><i class="c"></i><i class="c r t"></i></div>
+          <span class="num">5 / 7일</span><span class="fine">기록 여부만 보여요</span>
+        </div>
+      </section>
+
+      <section class="sec" aria-labelledby="d-t">
+        <div class="sh"><h2 id="d-t">받은 진단</h2><a class="link" href="#">진단 탭에서 점수 보기</a></div>
+        <table class="t">
+          <thead><tr><th>진단</th><th>받은 시기</th><th class="r">척도</th><th>상태</th><th>확인</th></tr></thead>
+          <tbody>
+            <tr><td class="nm">2026 사내 360 피드백</td><td class="num">2026년 11월</td><td class="r">8</td><td><span class="st ok">확정 · 리더에게 보임</span></td><td>정유진 · 11월 20일</td></tr>
+            <tr><td class="nm">Hogan HPI</td><td class="num">2026년 9월</td><td class="r">7</td><td><span class="st ok">확정 · 리더에게 보임</span></td><td>정유진 · 11월 12일</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="sec" aria-labelledby="p-t">
+        <div class="sh"><h2 id="p-t">팀 펄스</h2><span class="aside">팀원 6명</span></div>
+        <table class="t">
+          <thead><tr><th>회차</th><th>기간</th><th class="r">응답</th><th>결과</th></tr></thead>
+          <tbody>
+            <tr><td class="nm">1회차</td><td class="num">11월 16일 – 11월 22일</td><td class="r">5 / 6명</td><td>리더 본인에게 보임</td></tr>
+            <tr><td class="nm">2회차</td><td class="num">12월 21일 – 12월 27일</td><td class="r dim">–</td><td class="dim">발송 예정</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <aside class="meta">
+      <div><h3>직무기술서(JD) <a class="link" href="#" style="font-weight:400">고치기</a></h3>
+        <p class="jd">영업기획팀(팀원 6명) 리드. 분기 영업 목표 수립, 지역 영업팀 실적 분석 보고, 신규 프로모션 기획. 주간 실적 회의 진행.</p></div>
+      <div><h3>정보</h3>
+        <dl class="dl"><dt>사번</dt><dd class="num">HG-20871</dd><dt>상위 조직</dt><dd>영업본부</dd><dt>등록</dt><dd>11월 6일 · 정유진</dd><dt>최근 접속</dt><dd>오늘 08:42</dd></dl></div>
+      <div><h3>AI 코칭 사용</h3>
+        <dl class="dl"><dt>12월 질문</dt><dd class="num">14개</dd><dt>11월 질문</dt><dd class="num">22개</dd><dt>마지막 사용</dt><dd>12월 15일</dd></dl>
+        <p class="fine" style="margin-top: var(--s-12)">대화 내용은 이 화면에 나오지 않아요.</p></div>
+    </aside>
+  </div>
+</div>
+<script src="shell.js"></script>
+</body></html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>HR v2 · 대시보드</title>
+<link rel="stylesheet" href="hr-v2.css">
+<style>
+  .top { display: grid; grid-template-columns: 1fr 304px; gap: var(--s-48); }
+  .todo { border-top: 1px solid var(--n-900); }
+  .td { display: grid; grid-template-columns: 56px 1fr auto; gap: var(--s-16); align-items: center; padding: var(--s-16) 0; border-bottom: var(--line); }
+  .td .n { font-size: var(--t-28); line-height: var(--lh-28); font-weight: var(--w-number); font-variant-numeric: tabular-nums; letter-spacing: var(--track-title); text-align: right; padding-right: var(--s-8); }
+  .td .what { display: grid; gap: 2px; }
+  .td .what .ttl { font-size: var(--t-16); line-height: var(--lh-16); font-weight: var(--w-strong); }
+  .td .who { color: var(--n-600); }
+  .td.first .n { color: var(--b-700); }
+  .prog { display: grid; gap: var(--s-16); align-content: start; }
+  .prog .row2 { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: var(--s-12) 0; border-bottom: var(--line); }
+  .prog .row2:first-of-type { border-top: 1px solid var(--n-900); }
+  .prog .big2 { font-size: var(--t-18); line-height: var(--lh-18); font-weight: var(--w-number); font-variant-numeric: tabular-nums; }
+  .prog .big2 small { font-size: var(--t-12); font-weight: var(--w-regular); color: var(--n-600); margin-left: 2px; }
+  .railwrap { padding: var(--s-16) 0 var(--s-8); }
+  .railhead { display: flex; justify-content: space-between; align-items: baseline; }
+</style></head>
+<body data-on="home" data-path="한결테크(가상)/대시보드">
+<div class="page">
+  <div class="head">
+    <div><p class="ctx">12월 16일 수요일</p><h1>대시보드</h1></div>
+    <div class="acts"><button class="btn"><i class="ic s16 i-upload"></i>결과지 올리기</button><button class="btn primary"><i class="ic s16 i-plus"></i>리더 등록</button></div>
+  </div>
+
+  <section class="railwrap" aria-label="과정 진행">
+    <div class="railhead"><span class="strong">2026 하반기 리더 과정 <span class="sub" style="font-weight:400">11월 9일 – 2월 6일</span></span><span><span class="t18 num data">38</span><span class="unit">/ 90일째</span></span></div>
+    <div class="rail" id="rail" role="img" aria-label="90일 과정 중 38일째. 팀 펄스 1회차 끝, 2회차 12월 21일 시작, 3회차 2월 1일."></div>
+  </section>
+
+  <div class="top sec" style="margin-top: var(--s-32)">
+    <section aria-labelledby="todo-t">
+      <div class="sh" style="display:flex;justify-content:space-between;padding-bottom:var(--s-12)"><h2 id="todo-t" class="t18">오늘 할 일</h2><span class="sub">4건</span></div>
+      <div class="todo">
+        <div class="td first"><span class="n">2</span><div class="what"><span class="ttl">결과지 확인</span><span class="who">김도윤 Hogan HDS · 박서연 2026 사내 360 피드백</span></div><a class="btn primary" href="#">확인 시작</a></div>
+        <div class="td"><span class="n">2</span><div class="what"><span class="ttl">행동 과제를 아직 고르지 않은 리더</span><span class="who">윤도현 · 정하은 · 진단 확정 후 9일째</span></div><button class="btn">알림 보내기</button></div>
+        <div class="td"><span class="n">1</span><div class="what"><span class="ttl">팀 펄스 2회차 문항 확정</span><span class="who">12월 21일 발송 예정 · 3문항 중 1개 미정</span></div><button class="btn">문항 고르기</button></div>
+        <div class="td"><span class="n">6</span><div class="what"><span class="ttl">AI가 만든 문항 검토</span><span class="who">문항 은행 › 심리적 안전감, 위임</span></div><button class="btn">검토하기</button></div>
+      </div>
+    </section>
+
+    <aside class="prog" aria-labelledby="pg-t">
+      <div style="display:flex;justify-content:space-between;padding-bottom:var(--s-12)"><h2 id="pg-t" class="t18">과정 현황</h2><span class="sub">리더 6명</span></div>
+      <div style="margin-top:calc(var(--s-16) * -1)">
+        <div class="row2"><span>초대 수락</span><span class="big2">6<small>/ 6명</small></span></div>
+        <div class="row2"><span>행동 과제 진행</span><span class="big2">4<small>/ 6명</small></span></div>
+        <div class="row2"><span>최근 7일 기록</span><span class="big2">4<small>/ 4명</small></span></div>
+        <div class="row2"><span>지난주 성공률 <span class="fine">12/7 주</span></span><span class="big2 data">74<small>%</small></span></div>
+      </div>
+      <a class="link" href="#">성과 리포트 보기</a>
+    </aside>
+  </div>
+
+  <section class="sec" aria-labelledby="ld-t">
+    <div class="sh"><div class="l"><h2 id="ld-t">리더 진행</h2><span class="aside">성장 계획 단계 순</span></div><a class="link" href="#">리더 전체 보기</a></div>
+    <table class="t">
+      <thead><tr><th>리더</th><th>조직</th><th>진단</th><th>성장 계획</th><th>지금 연습 중인 행동</th><th class="r">마지막 기록</th></tr></thead>
+      <tbody>
+        <tr><td class="nm">한서윤</td><td>영업기획팀 팀장</td><td class="num">확정 2</td><td><span class="steps8"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i></span> <span class="small sub">6 실행 · 31일째</span></td><td>주간 실적 회의에서 결론 전에 팀원 두 명에게 먼저 묻기</td><td class="r">오늘</td></tr>
+        <tr><td class="nm">최민준</td><td>재무팀 팀장</td><td class="num">확정 1</td><td><span class="steps8"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i></span> <span class="small sub">6 실행 · 24일째</span></td><td>회의 끝에 팀원 의견을 한 줄씩 듣기</td><td class="r">어제</td></tr>
+        <tr><td class="nm">박서연</td><td>물류운영팀 팀장</td><td><span class="num">확정 1</span> · <span class="st warn">확인 전 1</span></td><td><span class="steps8"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i><i></i></span> <span class="small sub">5 자기 계약</span></td><td>1:1 면담에서 잘한 일 하나를 먼저 말하기</td><td class="r">어제</td></tr>
+        <tr><td class="nm">김도윤</td><td>신사업영업본부 상무</td><td><span class="num">확정 1</span> · <span class="st warn">확인 전 1</span></td><td><span class="steps8"><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i><i></i><i></i><i></i></span> <span class="small sub">3 패턴 정리</span></td><td>보고서를 고치기 전에 고칠 곳만 짚어 주기</td><td class="r">2일 전</td></tr>
+        <tr><td class="nm">윤도현</td><td>생산기술팀 팀장</td><td class="num">확정 1</td><td><span class="steps8"><i class="n"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span> <span class="small sub">1 목표</span></td><td class="dim">과제 고르는 중</td><td class="r dim">–</td></tr>
+        <tr><td class="nm">정하은</td><td>고객지원팀 팀장</td><td class="num">확정 2</td><td><span class="steps8"><i class="n"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span> <span class="small sub">1 목표</span></td><td class="dim">과제 고르는 중</td><td class="r dim">–</td></tr>
+      </tbody>
+    </table>
+    <p class="fine" style="margin-top: var(--s-12)">리더별로는 단계와 기록 여부만 보여요. 성공률과 기록 내용은 리더 본인만 봅니다.</p>
+  </section>
+</div>
+<script src="shell.js"></script>
+<script>
+// 레일: 90일, 주 눈금, 팀 펄스 회차(마름모), 오늘(페트롤 점)
+const r = document.getElementById('rail'), p = d => (d / 90 * 100) + '%';
+let h = `<div class="ln"></div><div class="done" style="width:${p(38)}"></div>`;
+for (let d = 0; d <= 90; d += 7) h += `<i class="tk sm" style="left:${p(d)}"></i>`;
+h += `<i class="tk" style="left:0"></i><i class="tk" style="left:100%"></i>`;
+[[7, '팀 펄스 1회차', '응답 31/36', true], [42, '팀 펄스 2회차', '12/21 시작', false], [84, '팀 펄스 3회차', '2/1 시작', false]].forEach(([d, t, s, past]) => {
+  h += `<i class="mk${past ? ' past' : ''}" style="left:${p(d)}"></i><span class="ev up" style="left:${p(d)}"><b>${t}</b> ${s}</span>`; });
+h += `<i class="now" style="left:${p(38)}"></i><span class="ev" style="left:${p(38)}"><b>오늘</b> 12/16</span>`;
+h += `<span class="ev" style="left:0;transform:none">11/9 시작</span><span class="ev" style="left:auto;right:0;transform:none">2/6 종료</span>`;
+r.innerHTML = h;
+</script>
+</body></html>
