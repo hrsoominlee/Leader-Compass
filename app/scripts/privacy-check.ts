@@ -13,6 +13,7 @@ import { deleteLeader, setContractEnded } from "../src/lib/erase";
 import { chatAccessLog, hrViewLeaderChats, CHAT_VIEW_DEDUP_MIN } from "../src/lib/audit";
 import { closeAndAggregate, submitRaterAnswers } from "../src/lib/survey";
 import { cronAuthorized } from "../src/lib/cron";
+import { leaderBlocked } from "../src/lib/auth";
 
 let fail = 0, pass = 0;
 const ok = (c: unknown, m: string) => { if (c) { pass++; console.log("✓", m); } else { fail++; console.log("✗ 실패:", m); } };
@@ -223,6 +224,10 @@ async function main() {
     await setContractEnded(A.id, false, actA);
     ok(!(await db.organization.findUniqueOrThrow({ where: { id: A.id } })).contractEndedAt && (await db.auditLog.count({ where: { orgId: A.id, action: "CONTRACT_END_CANCEL" } })) === 1, "G1: 계약 종료 취소");
     await setContractEnded(A.id, true, actA);
+    {
+      const withOrg = (id: string) => db.user.findUniqueOrThrow({ where: { id }, include: { org: true } });
+      ok(leaderBlocked(await withOrg(y.L.id)) && !leaderBlocked(await withOrg(hrA.id)) && !leaderBlocked(await withOrg(z.L.id)), "계약 종료 뒤 그 회사 리더만 접속 막힘(HR·다른 회사 리더는 접속)");
+    }
     const N = RT.ORG_PURGE_AFTER_CONTRACT_END_DAYS;
     ok((await RT.purgeEndedOrganizations(Date.now() + (N - 1) * DAY)) === 0 && (await db.organization.count({ where: { id: A.id } })) === 1, `G1: 계약 종료 ${N - 1}일째에는 지우지 않음`);
     await db.loginAttempt.create({ data: { email: hrA.email, ok: false } });

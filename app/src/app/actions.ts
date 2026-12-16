@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { checkPw, endSession, hashPw, startSession, token } from "@/lib/auth";
+import { CONTRACT_ENDED_MSG, checkPw, endSession, hashPw, leaderBlocked, startSession, token } from "@/lib/auth";
 import { appUrl, sendDirect } from "@/lib/mail";
 
 const LOCK_MIN = 15, LOCK_FAILS = 5;
@@ -14,11 +14,12 @@ export async function login(f: FormData) {
   const since = new Date(Date.now() - LOCK_MIN * 6e4);
   const fails = await db.loginAttempt.count({ where: { email, ok: false, at: { gte: since } } });
   if (fails >= LOCK_FAILS) back("/login", `로그인에 여러 번 실패해 ${LOCK_MIN}분 동안 잠갔습니다. 잠시 뒤 다시 시도하거나 비밀번호를 재설정해 주세요.`);
-  const u = await db.user.findUnique({ where: { email } });
+  const u = await db.user.findUnique({ where: { email }, include: { org: true } });
   const good = !!u?.passwordHash && (await checkPw(pw, u.passwordHash));
   await db.loginAttempt.create({ data: { email, ok: good } });
   if (!good) back("/login", "이메일 또는 비밀번호가 맞지 않습니다.");
   await db.loginAttempt.deleteMany({ where: { email } });
+  if (leaderBlocked(u!)) back("/login", CONTRACT_ENDED_MSG);
   await db.session.deleteMany({ where: { userId: u!.id, expiresAt: { lt: new Date() } } });
   await startSession(u!.id);
   redirect(u!.role === "HR" ? "/hr" : "/me");

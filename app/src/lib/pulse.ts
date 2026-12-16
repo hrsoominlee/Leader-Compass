@@ -132,7 +132,8 @@ export async function notifyLeaderPulseStart(orgId: string, leaderId: string) {
 
 // 보낼 차례인 리더 모두에게 보낸다. 지금은 HR 버튼이 부르고, 배포 때 하루 한 번 cron이 orgId 없이 부르면 된다.
 export async function sendDuePulses(orgId?: string, now = Date.now()) {
-  const orgs = orgId ? [orgId] : (await db.organization.findMany({ select: { id: true } })).map((o) => o.id);
+  // 계약 종료를 기록한 회사에는 자동 발송하지 않는다.
+  const orgs = orgId ? [orgId] : (await db.organization.findMany({ where: { contractEndedAt: null }, select: { id: true } })).map((o) => o.id);
   let sent = 0;
   for (const o of orgs) {
     const { rows } = await pulseStatus(o, now);

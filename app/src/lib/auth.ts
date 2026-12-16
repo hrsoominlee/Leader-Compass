@@ -35,6 +35,8 @@ export async function currentUser() {
   if (!id) return null;
   const s = await db.session.findUnique({ where: { id: sid(id) }, include: { user: { include: { org: true } } } });
   if (!s || s.expiresAt < new Date()) return null;
+  // 계약 종료를 기록한 회사의 리더는 접속할 수 없다. HR은 종료 취소·즉시 삭제를 위해 삭제일까지 접속한다.
+  if (leaderBlocked(s.user)) return null;
   return s.user;
 }
 
@@ -59,4 +61,9 @@ export async function requireConsentedLeader() {
   const u = await requireLeader();
   if (needsConsent(u)) redirect("/me");
   return u;
+}
+
+export const CONTRACT_ENDED_MSG = "회사의 이용 계약이 끝나 접속할 수 없습니다. 궁금한 점은 HR 담당자에게 문의해 주세요.";
+export function leaderBlocked(u: { role: string; org: { contractEndedAt: Date | null } }) {
+  return u.role === "LEADER" && !!u.org.contractEndedAt;
 }
