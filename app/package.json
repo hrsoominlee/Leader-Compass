@@ -13,6 +13,7 @@
     "vercel-build": "node deploy/vercel-build.mjs",
     "check:structured": "tsx scripts/structured-check.ts",
     "check:growth": "tsx scripts/growth-check.ts",
+    "check:end-report": "tsx scripts/end-report-check.ts",
     "check:privacy": "tsx scripts/privacy-check.ts",
     "check:ai-limits": "tsx scripts/ai-limits-check.ts",
     "check:feedback": "tsx scripts/feedback-check.ts",

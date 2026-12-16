@@ -20,9 +20,10 @@ export const PULSE_EVERY_DAYS = 14;
 const DAY = 864e5;
 export const pulseMin = (orgMin: number) => Math.max(3, orgMin);
 
-type RoundRow = { id: string; no: number; sentAt: Date; invites: { submittedAt: Date | null }[]; answers: { q: number; value: number }[] };
+export type RoundRow = { id: string; no: number; sentAt: Date; invites: { submittedAt: Date | null }[]; answers: { q: number; value: number }[] };
 
-function summarize(r: RoundRow, isLatest: boolean, min: number, now: number) {
+// 종료 리포트(lib/end-report.ts)도 같은 규칙으로 회차를 연다.
+export function summarize(r: RoundRow, isLatest: boolean, min: number, now: number) {
   const asked = r.invites.length, done = r.invites.filter((i) => i.submittedAt).length;
   const closed = !isLatest || done >= asked || now - r.sentAt.getTime() >= PULSE_EVERY_DAYS * DAY;
   const open = closed && done >= min;
