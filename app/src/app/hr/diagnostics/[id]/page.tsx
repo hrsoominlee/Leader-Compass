@@ -4,10 +4,23 @@ import { requireHR } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { KIND_LABEL } from "@/lib/diagnostics";
 import { Flash, type SP } from "@/components/Flash";
+import { hrDiagnostic } from "@/lib/diag-scores";
 import { confirmDiagnostic, deleteDiagnostic, saveDiagnostic } from "../../actions";
+import { StructuredReview } from "./Structured";
 
 export default async function DiagReview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const hr = await requireHR(); const { id } = await params; const sp = await searchParams;
+  // 구조화 진단(척도별 점수)은 표 화면, 이전 방식(줄글 요약) 진단은 아래 옛 화면.
+  const sd = await hrDiagnostic(hr.orgId, id);
+  if (!sd) notFound();
+  if (sd.instrument && !sd.legacy) {
+    return (
+      <>
+        <Flash {...sp} />
+        <StructuredReview d={sd} filter={typeof sp.f === "string" && ["need", "edited"].includes(sp.f) ? sp.f : ""} />
+      </>
+    );
+  }
   const d = await db.diagnostic.findFirst({ where: { id, orgId: hr.orgId }, include: { leader: true } });
   if (!d) notFound();
   const done = d.status === "CONFIRMED";

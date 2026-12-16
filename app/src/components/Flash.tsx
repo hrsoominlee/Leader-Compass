@@ -3,4 +3,4 @@ export function Flash({ m, e }: { m?: string; e?: string }) {
   if (m) return <p className="okbox" style={{ marginBottom: 14 }}>{m}</p>;
   return null;
 }
-export type SP = Promise<{ m?: string; e?: string }>;
+export type SP = Promise<{ m?: string; e?: string; f?: string }>;
