@@ -115,3 +115,27 @@ td{padding:10px;border-bottom:1px solid #F1F3F5;vertical-align:middle}
 .logbtns .btn{padding:0 6px;font-size:14px;min-height:44px}
 .logbtns .btn[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
 .status{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:#F7F8FA;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px}
+
+/* AI 답 표시와 평가(docs/design/2026-12-16-coach-feedback.md) */
+.turn{display:flex;flex-direction:column;align-self:stretch}
+.turn .m.bot{align-self:flex-start}
+.afoot{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:4px 8px;margin-top:2px}
+.afoot .ai{font-size:12px;color:#525C69;line-height:20px;padding-top:12px}
+.rate{display:flex;flex-direction:column;align-items:flex-end;flex:1 1 200px}
+.fb{display:flex;gap:4px}
+.fb button,.why .chips button{height:44px;padding:0;border:0;background:transparent;font:inherit;cursor:pointer;display:inline-flex;align-items:center}
+.fb button>span,.why .chips button>span{display:inline-flex;align-items:center;height:32px;padding:0 12px;border:1px solid #D5DAE1;border-radius:8px;font-size:13px;color:#525C69;background:#fff}
+.fb button[aria-pressed=true]>span,.why .chips button[aria-pressed=true]>span{background:#EEF0FB;border-color:#9AA3E0;color:#26307F;font-weight:700}
+.fb button:focus-visible,.why .chips button:focus-visible{outline:none}
+.fb button:focus-visible>span,.why .chips button:focus-visible>span{outline:2px solid #3B47B5;outline-offset:2px}
+.why{align-self:stretch;border:1px solid #E3E7EC;border-radius:12px;padding:12px;margin-top:4px;background:#fff}
+.why h4{margin:0 0 6px;font-size:14px}
+.why .chips{display:flex;flex-wrap:wrap;gap:0 6px}
+.why .lock{font-size:12px;color:#525C69;margin:6px 0 8px}
+.why .acts{display:flex;gap:8px}
+.why .acts .btn{min-height:44px}
+.rmsg{font-size:12px;color:#525C69;margin:2px 0 0;text-align:right}
+.rmsg.bad{color:#B42318}
+.lnk{background:none;border:0;padding:0 0 0 4px;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;min-height:44px}
+.fbbig{font-size:40px;font-weight:800;letter-spacing:-1px;line-height:1.1}.fbbig span{font-size:14px;font-weight:600;color:var(--sub);letter-spacing:0;margin-left:6px}
+.fbbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:10px;background:#EEF0F3}.fbbar i{background:#0F6E7A}.fbbar b{background:#A3326B}

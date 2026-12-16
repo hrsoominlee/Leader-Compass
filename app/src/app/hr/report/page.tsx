@@ -1,6 +1,7 @@
 import { requireHR } from "@/lib/auth";
 import { orgReport, pct, MIN_GROUP, type Week } from "@/lib/report";
 import { orgPulsePrePost, PULSE_SHORT } from "@/lib/pulse";
+import { orgFeedbackSummary, FEEDBACK_MIN_LEADERS } from "@/lib/chat-feedback";
 
 function Trend({ weeks }: { weeks: Week[] }) {
   const W = 720, H = 200, top = 16, bottom = 36, left = 36, bw = (W - left) / weeks.length;
@@ -14,7 +15,7 @@ function Trend({ weeks }: { weeks: Week[] }) {
         </g>
       ))}
       <line x1={left} x2={W} y1={y(70)} y2={y(70)} stroke="#B9C2CE" strokeDasharray="4 4" />
-      <text x={W - 2} y={y(70) - 4} fontSize="10.5" textAnchor="end" fill="#8A94A3">유지 기준 70%</text>
+      <text x={left + 4} y={y(70) - 4} fontSize="10.5" textAnchor="start" fill="#8A94A3">유지 기준 70%</text>
       {weeks.map((w, i) => {
         const x = left + i * bw + bw * 0.2, cw = bw * 0.6, base = y(0);
         return (
@@ -32,7 +33,7 @@ function Trend({ weeks }: { weeks: Week[] }) {
 
 export default async function Report() {
   const hr = await requireHR();
-  const [r, pp] = await Promise.all([orgReport(hr.orgId), orgPulsePrePost(hr.orgId, MIN_GROUP)]);
+  const [r, pp, fb] = await Promise.all([orgReport(hr.orgId), orgPulsePrePost(hr.orgId, MIN_GROUP), orgFeedbackSummary(hr.orgId)]);
   const shown = r.weeks.filter((w) => w.rate != null).length;
   const hiddenN = r.weeks.filter((w) => w.hidden).length;
   return (
@@ -76,6 +77,24 @@ export default async function Report() {
             </table>
             <p className="mute" style={{ marginTop: 8 }}>리더 {pp.paired}명 · 팀원 응답 시작 무렵 {pp.preN}명, 90일 무렵 {pp.postN}명{pp.waiting ? ` · 90일 회차 대기 ${pp.waiting}명은 빠짐` : ""}. 비교 집단이 없어 이 차이가 과제 때문이라고 단정할 수 없습니다.</p>
           </div>
+        )}
+      </div>
+
+      <div className="card" id="coach-feedback">
+        <h2 style={{ margin: 0 }}>AI 코칭 답변 도움 비율</h2>
+        <p className="mute" style={{ margin: "6px 0 10px" }}>이번 달(한국 시간) 회사 전체 합계. 비율 = 도움이 됐어요 ÷ 평가된 답. 같은 답을 바꾸면 마지막 평가만 셉니다. 대화 내용과 리더별 평가는 보이지 않습니다.</p>
+        {fb.cur.hidden ? (
+          <p className="note">평가한 리더가 {FEEDBACK_MIN_LEADERS}명 이상이면 보여요. 지금 {fb.cur.leaders}명.</p>
+        ) : fb.cur.rate == null ? (
+          <><div className="fbbig">–</div><p className="mute">아직 평가된 답이 없어요.</p></>
+        ) : (
+          <>
+            <div className="fbbig">{fb.cur.rate}%<span> 도움이 됐어요</span></div>
+            <div className="fbbar" role="img" aria-label={`도움이 됐어요 ${fb.cur.up}건, 아쉬워요 ${fb.cur.down}건`}>
+              <i style={{ width: `${fb.cur.rate}%` }} /><b style={{ width: `${100 - fb.cur.rate}%` }} />
+            </div>
+            <p className="mute" style={{ marginTop: 6 }}>도움이 됐어요 {fb.cur.up}건 · 아쉬워요 {fb.cur.down}건 · 평가한 리더 {fb.cur.leaders}명 / {fb.totalLeaders}명{fb.prev.rate != null ? ` · 지난달 ${fb.prev.rate}%` : ""}</p>
+          </>
         )}
       </div>
 

@@ -15,6 +15,7 @@
     "check:growth": "tsx scripts/growth-check.ts",
     "check:privacy": "tsx scripts/privacy-check.ts",
     "check:ai-limits": "tsx scripts/ai-limits-check.ts",
+    "check:feedback": "tsx scripts/feedback-check.ts",
     "check:survey-gen": "tsx scripts/survey-gen-check.ts"
   },
   "dependencies": {
