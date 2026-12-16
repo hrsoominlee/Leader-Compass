@@ -1,3 +1,4 @@
+import { leaderDiagnostics } from "@/lib/diag-scores";
 import Link from "next/link";
 import { requireLeader } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -25,6 +26,8 @@ export default async function MeHome({ searchParams }: { searchParams: SP }) {
     leaderPulseNotice(u.orgId, u.id),
   ]);
   const shown = pulse.rounds.filter((r) => r.open);
+  // 내 진단 화면과 같은 기준(확정된 진단, 새 방식으로 바뀐 이전 요약은 빼고)으로 센다.
+  const shownDiags = await leaderDiagnostics(u.orgId, u.id);
   const lastR = shown[shown.length - 1];
   const dev = ds.find((d) => d.devAreas.length);
   const lastPast = past[0];
@@ -49,7 +52,7 @@ export default async function MeHome({ searchParams }: { searchParams: SP }) {
               <span className="t14 sub">{g ? <>지금 하고 있는 &quot;{g.h.newB}&quot;를 이어 가 보세요.</> : "성장 계획에서 관련 행동 하나를 골라 바꿔 보세요."}</span><i className="chev" />
             </Link>
           )}
-          <Link className="list-row" href="/me/profile"><span className="t16 strong">받은 진단 {ds.length}개</span><span className="t14 sub">{ds.length ? ds.map((d) => d.name).slice(0, 3).join(" · ") : "아직 HR이 확인한 진단이 없어요"}</span><i className="chev" /></Link>
+          <Link className="list-row" href="/me/profile"><span className="t16 strong">받은 진단 {shownDiags.length}개</span><span className="t14 sub">{shownDiags.length ? shownDiags.map((d) => d.name).slice(0, 3).join(" · ") : "아직 HR이 확인한 진단이 없어요"}</span><i className="chev" /></Link>
           <Link className="list-row" href="/me/coach"><span className="t16 strong">AI 코치에게 묻기</span><span className="t14 sub">지금 고민되는 상황을 받은 진단을 바탕으로 같이 풀어 봐요</span><i className="chev" /></Link>
         </section>
 
