@@ -1,4 +1,5 @@
 "use client";
+import { HelpLabel } from "./FieldHelp";
 import Link from "next/link";
 import { useState } from "react";
 import { AForm, FieldErr, Submit } from "./AForm";
@@ -9,7 +10,7 @@ export function RestartForm({ checkId, levels }: { checkId: string; levels: { lv
   return (
     <AForm action={restartSameAction} redirect="/me/grow?step=6" className="form">
       <input type="hidden" name="checkId" value={checkId} />
-      <fieldset className="field" style={{ border: 0, padding: 0 }}><legend className="t14 strong">어느 수준부터 다시 할까요?</legend>
+      <fieldset className="field" style={{ border: 0, padding: 0 }}><HelpLabel k="restartLevel" as="legend" name="어느 수준부터 다시 할까요" className="t14 strong">어느 수준부터 다시 할까요?</HelpLabel>
         <div style={{ display: "grid", gap: "var(--s-8)" }}>
           {levels.map((l) => (
             <label key={l.lv} className="choice"><input type="radio" name="level" value={l.lv} checked={lv === l.lv} onChange={() => setLv(l.lv)} /><span className="bx" /><span><span className="t16 strong">{l.name}</span><br /><span className="t14 sub">{l.sub}</span></span></label>

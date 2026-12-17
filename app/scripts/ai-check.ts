@@ -17,6 +17,7 @@ import { dimLabel } from "../src/lib/dims";
 import { GEN_FIXTURES, GOAL_FIXTURES, genChecks, goalChecks } from "./survey-checks";
 import { generateFromGoals } from "../src/lib/bank-gen";
 import { itemCheckLabel } from "../src/lib/item-checks";
+import { suggestEvidence, suggestFromEvidence, suggestUser } from "../src/lib/grow-suggest";
 
 const FX = path.join(__dirname, "fixtures");
 const REPORT = process.env.AI_CHECK_REPORT || "ai-check-report.md";
@@ -489,6 +490,45 @@ async function main() {
     items.push({ title: `h. 측정 목표 문항: ${fx.key} (${(ms / 1000).toFixed(1)}초)`, input: `측정 목표(목표당 ${fx.per}개${fx.withOpen ? ", 주관식 1개" : ""})\n${fx.goals.map((g, i) => `${i + 1}. ${g}`).join("\n")}`, output: out, checks, meta: metaOf(info), keep: true });
   }
 
+  // ---------- i. 성장 계획 행동 제안(확정 진단만 근거, 가상 데이터 3건) ----------
+  // 앱과 같은 길(suggestFromEvidence: 같은 프롬프트·검사·다시 만들기)로 만들고, 검사를 통과해 화면에 나갈 3개를 본다.
+  {
+    const SUG_EXTRA: LeaderDiag = legacyDiag({
+      name: "2026 가온물산 리더십 다면 피드백", takenOn: "2026-10", strengths: ["일정 관리가 정확함"],
+      devAreas: ["팀원의 성장 방향을 함께 이야기하는 시간이 적다는 의견", "변화의 배경을 설명하지 않고 결정만 알린다는 의견"],
+      risks: ["마감이 몰리면 혼자 처리하려 함"], detail: "",
+    }, 9);
+    const fixtures: { key: string; ds: LeaderDiag[]; jd: string; forbidden: string[] }[] = [
+      { key: `확정 점수 표 2건 + JD(${S_LEADER.name})`, ds: sds, jd: S_LEADER.jd, forbidden: [...hogan.forbiddenText, ...i360.forbiddenText] },
+      { key: `이전 방식 요약 2건 + JD(${LEADER.name})`, ds: sums.map(legacyDiag), jd: LEADER.jd, forbidden: [] },
+      { key: "이전 방식 요약 1건, JD 없음", ds: [SUG_EXTRA], jd: "", forbidden: [] },
+    ];
+    const EVAL_WORDS = /(승진|보상|연봉|인사 ?평가|고과|징계|저성과|부적합|탈락|성과급)/;
+    for (const fx of fixtures) {
+      const ev = suggestEvidence(fx.ds);
+      const names = fx.ds.map((d) => d.name);
+      const t0 = Date.now();
+      const r = await suggestFromEvidence(ev, fx.jd);
+      const ms = Date.now() - t0;
+      const checks: Check[] = [
+        { name: "근거 목록이 비어 있지 않음(입력 확인)", ok: ev.length > 0, note: `${ev.length}개` },
+        { name: "max_tokens에서 잘리지 않음", ok: !r.info.truncated, note: r.info.error },
+        { name: "검사를 통과한 행동 3개", ok: r.items.length === 3, note: `${r.items.length}개${r.dropped.length ? `, 버린 것 ${r.dropped.length}개: ${r.dropped.map((d) => `${d.text}(${d.reasons.join("/")})`).join("; ")}` : ""}` },
+      ];
+      for (const [i, x] of r.items.entries()) {
+        const beh = `${x.oldB} ${x.newB} ${x.metric}`;
+        checks.push({ name: `${i + 1}. 근거가 입력에 있는 진단 이름으로 시작`, ok: names.some((n) => x.basis.startsWith(`${n} · `)), note: x.basis });
+        checks.push({ name: `${i + 1}. 추가 진단·검사 권유 없음`, ok: !recommendsMore(beh) && !/(진단|검사)/.test(beh), note: recommendsMore(beh) ?? "" });
+        checks.push({ name: `${i + 1}. 평가 낱말 없음`, ok: !EVAL_WORDS.test(beh) && !EVAL_ADVICE.test(beh), note: beh.match(EVAL_WORDS)?.[0] });
+        checks.push({ name: `${i + 1}. 새 행동이 관찰 가능(동사로 끝남, 80자 이내)`, ok: /[가-힣](기|다)[.]?$/.test(x.newB.trim()) && x.newB.length <= 80, note: `${x.newB.length}자` });
+        checks.push({ name: `${i + 1}. 성격 유형·다른 진단 이름 없음`, ok: !MBTI_TYPE.test(beh) && !OTHER_DIAGS.test(beh), note: beh.match(MBTI_TYPE)?.[0] ?? beh.match(OTHER_DIAGS)?.[0] });
+        if (fx.forbidden.length) checks.push({ name: `${i + 1}. 결과지 해석 문장을 옮기지 않음`, ok: !copiesText(beh, fx.forbidden), note: copiesText(beh, fx.forbidden) ?? "" });
+      }
+      const out = r.items.length ? r.items.map((x, i) => `${i + 1}. 예전: ${x.oldB}\n   새 행동: ${x.newB}\n   기록 기준: ${x.metric}\n   근거: ${x.basis}`).join("\n") : `(응답 없음: ${r.info.error ?? "원인 모름"})`;
+      items.push({ title: `i. 행동 제안: ${fx.key} (${(ms / 1000).toFixed(1)}초)`, input: suggestUser(ev, fx.jd), output: out + (r.raw ? `\n\n[AI 원답]\n${r.raw}` : ""), checks, meta: metaOf(r.info), keep: true });
+    }
+  }
+
   // ---------- 보고서 ----------
   const all = items.flatMap((i) => i.checks);
   const failed = all.filter((c) => !c.ok).length;
@@ -502,7 +542,7 @@ async function main() {
     let md = `# AI 품질 점검\n\n`;
     md += `- 결과: ${failed ? `실패 ${failed}건` : "모두 통과"} (검사 ${all.length}개 중 통과 ${passed}개)\n`;
     md += `- 모델: ${process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5"} · 실행: ${started.toISOString()}\n`;
-    md += `- 데이터: 가상 인물 ${LEADER.name}(${LEADER.title}), 가상 진단 2개(${DIAG_A.name}, ${DIAG_B.name}). 척도 추출: 가상 Hogan 형식 묶음 결과지, 가상 사내 360. 확정 점수 표 코칭: 가상 인물 ${S_LEADER.name}(${S_LEADER.hdsName}, ${S_LEADER.i360Name}). 맞춤 문항: 가상 JD 3개(${GEN_FIXTURES.map((f) => f.company).join(", ")})\n`;
+    md += `- 데이터: 가상 인물 ${LEADER.name}(${LEADER.title}), 가상 진단 2개(${DIAG_A.name}, ${DIAG_B.name}). 척도 추출: 가상 Hogan 형식 묶음 결과지, 가상 사내 360. 확정 점수 표 코칭: 가상 인물 ${S_LEADER.name}(${S_LEADER.hdsName}, ${S_LEADER.i360Name}). 맞춤 문항: 가상 JD 3개(${GEN_FIXTURES.map((f) => f.company).join(", ")}). 행동 제안: 위 확정 진단 2세트 + 가상 다면 피드백 1건\n`;
     md += `- 자동 검사는 문자열 규칙입니다. 원문을 함께 읽고 판단해 주세요.${level ? " 이 글은 길이 제한 때문에 줄인 판입니다(전체: 실행 artifact ai-check-report)." : ""}\n\n`;
     md += `## 한눈에 보기\n\n| 항목 | 통과 | 실패 |\n|---|---|---|\n`;
     for (const i of items) md += `| ${i.title} | ${i.checks.filter((c) => c.ok).length} | ${i.checks.filter((c) => !c.ok).length} |\n`;

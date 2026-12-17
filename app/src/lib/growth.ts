@@ -3,6 +3,7 @@
 // - 서버 액션(app/me/grow-actions.ts)은 requireConsentedLeader 뒤 이 함수들을 부른다. 점검 스크립트(scripts/growth-check.ts)도 같은 함수를 부른다.
 // - HR 쪽에서는 이 파일을 쓰지 않는다(HR은 lib/report.ts만).
 import type { Prisma } from "@prisma/client";
+import { getSuggestion, isSuggestionId } from "./grow-suggest";
 import { db } from "./db";
 import * as R from "./growth-rules";
 import { endSupporter } from "./supporter";
@@ -120,6 +121,9 @@ function checkGoal(c: ReturnType<typeof cleanGoal>) {
 
 export async function confirmGoal(who: Who, g: GoalInput, now = Date.now()): Promise<Res<{ id: string; hint: boolean }>> {
   const c = cleanGoal(g);
+  // AI 제안(origin = 제안 id)에서 시작하면 근거는 서버 캐시에서 다시 찾는다(보낸 basis를 믿지 않음). 캐시가 바뀌어 못 찾으면 근거를 비운다.
+  if (isSuggestionId(c.origin)) c.basis = (await getSuggestion(who, c.origin))?.basis ?? "";
+  else if (c.origin !== "custom") { c.origin = "custom"; c.basis = ""; }
   const bad = checkGoal(c);
   if (bad) return bad;
   if (g.mode !== "day" && g.mode !== "count") return fail("이 상황이 얼마나 자주 오는지 골라 주세요.", "mode");

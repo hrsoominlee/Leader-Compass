@@ -1,6 +1,7 @@
 "use client";
 // 7단계 재발 대비, 8단계 유지 계획·마치기 버튼.
 import { useState } from "react";
+import { HelpLabel } from "./FieldHelp";
 import { Sheet } from "./Sheet";
 import { AForm, Submit } from "./AForm";
 import { saveRelapseAction, saveMaintPlanAction, startMaintenanceAction, continueRunAction, returnToRunAction, finishAction } from "@/app/me/grow-actions";
@@ -12,17 +13,17 @@ export function RelapseForm({ habitId, init, afterMiss }: { habitId: string; ini
   return (
     <AForm action={saveRelapseAction} className="form" style={{ marginTop: "var(--s-24)" }}>
       <input type="hidden" name="id" value={habitId} /><input type="hidden" name="pairs" value={JSON.stringify(v)} />
-      <div className="field"><span className="lb">무너지기 쉬운 상황과 그때 할 행동 <span className="req">1쌍 이상</span></span>
+      <div className="field"><HelpLabel k="relapse" as="span" name="무너지기 쉬운 상황과 그때 할 행동" className="lb">무너지기 쉬운 상황과 그때 할 행동 <span className="req">1쌍 이상</span></HelpLabel>
         {v.map((p, i) => (
           <div key={i} className="sup" style={{ gap: "var(--s-8)" }}>
-            <input className="inp" aria-label={`상황 ${i + 1}`} placeholder="상황 예: 마감 전날 회의" value={p.situation} maxLength={200} onChange={(e) => set(i, "situation", e.target.value)} />
-            <input className="inp" aria-label={`그때 할 행동 ${i + 1}`} placeholder="그때 할 행동 예: 2분 타이머 켜고 끝까지 듣기" value={p.action} maxLength={200} onChange={(e) => set(i, "action", e.target.value)} />
+            <input className="inp" aria-label={`상황 ${i + 1}`} value={p.situation} maxLength={200} onChange={(e) => set(i, "situation", e.target.value)} />
+            <input className="inp" aria-label={`그때 할 행동 ${i + 1}`} value={p.action} maxLength={200} onChange={(e) => set(i, "action", e.target.value)} />
             {v.length > 1 && <button type="button" className="btn text" style={{ justifySelf: "start" }} onClick={() => setV(v.filter((_, j) => j !== i))}>지우기</button>}
           </div>
         ))}
         {v.length < 10 && <button type="button" className="btn" style={{ justifySelf: "start" }} onClick={() => setV([...v, { situation: "", action: "" }])}>상황 추가</button>}
       </div>
-      <div className="field"><label htmlFor="afterMiss">한 번 놓친 다음 날 할 일 <span className="opt-l">선택</span></label><input id="afterMiss" className="inp" name="afterMiss" defaultValue={afterMiss} maxLength={200} /></div>
+      <div className="field"><HelpLabel k="afterMiss" name="한 번 놓친 다음 날 할 일" htmlFor="afterMiss">한 번 놓친 다음 날 할 일 <span className="opt-l">선택</span></HelpLabel><input id="afterMiss" className="inp" name="afterMiss" defaultValue={afterMiss} maxLength={200} /></div>
       <Submit>저장</Submit>
     </AForm>
   );
@@ -34,11 +35,11 @@ export function MaintPlanForm({ habitId, cues, dropCues, naturalResult }: { habi
       <input type="hidden" name="id" value={habitId} />
       {cues.length > 0 && (
         <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend className="lb" style={{ padding: 0, fontSize: "var(--t-14)", fontWeight: "var(--w-strong)" }}>걷어낼 단서 <span className="opt-l">선택</span></legend>
+          <HelpLabel k="dropCues" as="legend" name="걷어낼 단서" className="lb"><span style={{ fontSize: "var(--t-14)", fontWeight: "var(--w-strong)" }}>걷어낼 단서 <span className="opt-l">선택</span></span></HelpLabel>
           {cues.map((c) => <label key={c} className="check t14" style={{ paddingTop: 0 }}><input type="checkbox" name="dropCues" value={c} defaultChecked={dropCues.includes(c)} /><span className="bx" /><span>{c}</span></label>)}
         </fieldset>
       )}
-      <div className="field"><label htmlFor="nat">팀 안에서 자연스럽게 따라오는 결과 <span className="opt-l">선택</span></label><input id="nat" className="inp" name="naturalResult" defaultValue={naturalResult} maxLength={200} /></div>
+      <div className="field"><HelpLabel k="naturalResult" name="팀 안에서 자연스럽게 따라오는 결과" htmlFor="nat">팀 안에서 자연스럽게 따라오는 결과 <span className="opt-l">선택</span></HelpLabel><input id="nat" className="inp" name="naturalResult" defaultValue={naturalResult} maxLength={200} /></div>
       <Submit className="btn lg wide">유지 계획 저장</Submit>
     </AForm>
   );

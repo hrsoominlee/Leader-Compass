@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { requireLeader } from "@/lib/auth";
 import { loadGrow } from "@/lib/grow-screen";
-import { candidatesFor } from "@/lib/grow-candidates";
+import { Suspense } from "react";
+import { suggestBehaviors } from "@/lib/grow-suggest";
+import { RefreshSuggestions } from "@/components/lc/RefreshSuggestions";
 import * as G from "@/lib/growth";
 import * as S from "@/lib/supporter";
 import { Top, initialOf } from "@/components/lc/Top";
@@ -16,23 +18,17 @@ export default async function Grow({ searchParams }: { searchParams: Promise<{ s
   const g = await loadGrow(who);
 
   if (!g) {
-    const [{ cands, hasEvidence }, past] = await Promise.all([candidatesFor(u.id, u.orgId), G.pastPlans(who)]);
+    const past = await G.pastPlans(who);
     return (
       <>
         <Top title="성장 계획" initial={initialOf(u.name)} />
         <main>
-          <h1 className="t22" style={{ marginTop: "var(--s-8)" }}>바꿀 행동 하나를 골라 보세요</h1>
-          <p className="t14 sub" style={{ marginTop: "var(--s-8)" }}>{hasEvidence ? "내 개발 영역 순서로 골랐어요." : "진단이 확인되면 내 개발 영역에 맞춰 순서가 바뀝니다."}</p>
+          <h1 className="t22" style={{ marginTop: "var(--s-8)" }}>바꿀 행동 하나를 정해 보세요</h1>
+          <p className="t14 sub" style={{ marginTop: "var(--s-8)" }}>HR이 확인한 내 진단 결과를 바탕으로 AI가 제안해요. 마음에 드는 것이 없으면 직접 써도 돼요.</p>
           <div style={{ marginTop: "var(--s-16)" }}>
-            {cands.map((c, i) => (
-              <div key={c.id} className={`cand${i === 0 ? " first" : ""}`}>
-                <div className="row-between"><span className="t12 sub">예전 행동</span>{i === 0 && hasEvidence && <span className="badge ink">추천</span>}</div>
-                <p className="t14 sub" style={{ marginTop: "calc(-1 * var(--s-4))" }}>{c.old}</p>
-                <h2 className="t18">{c.nw}</h2>
-                {c.basis && <p className="t12 sub">근거: {c.basis}</p>}
-                <Link className="btn lg" href={`/me/grow/goal?c=${c.id}`} style={{ justifySelf: "start" }}>이 행동으로 시작</Link>
-              </div>
-            ))}
+            <Suspense fallback={<p className="t14 sub" role="status">진단 결과를 보고 제안을 만들고 있어요…</p>}>
+              <Suggestions u={{ id: u.id, orgId: u.orgId }} />
+            </Suspense>
             <Link className="list-row" href="/me/grow/goal"><span className="t16 strong">직접 쓰기</span><span className="t14 sub">내가 바꾸고 싶은 행동을 직접 적어요</span><i className="chev" /></Link>
           </div>
           {past.length > 0 && (
@@ -81,5 +77,26 @@ export default async function Grow({ searchParams }: { searchParams: Promise<{ s
         : view === 7 ? <Step7 g={g} />
         : <Step8 g={g} />}
     </GrowFrame>
+  );
+}
+
+// AI 제안 목록. 처음 만들 때는 AI를 기다리므로 Suspense 안에서 따로 그린다.
+async function Suggestions({ u }: { u: { id: string; orgId: string } }) {
+  const r = await suggestBehaviors(u);
+  if (r.status === "no_diag") return <p className="t14 sub">{r.hasDiag ? "확인된 진단에 개발 영역이 없어 제안할 행동이 없어요. 직접 써 주세요." : "아직 HR이 확인한 진단이 없어요. 진단이 확인되면 맞춤 제안이 보여요. 지금은 직접 써 주세요."}</p>;
+  if (r.status !== "ok") return <p className="t14 sub" role="status">{r.message}</p>;
+  return (
+    <>
+      {r.items.map((c, i) => (
+        <div key={c.id} className={`cand${i === 0 ? " first" : ""}`}>
+          <span className="t12 sub">지금 행동</span>
+          <p className="t14 sub" style={{ marginTop: "calc(-1 * var(--s-4))" }}>{c.oldB}</p>
+          <h2 className="t18">{c.newB}</h2>
+          {c.basis && <p className="t12 sub">근거: {c.basis}</p>}
+          <Link className="btn lg" href={`/me/grow/goal?s=${encodeURIComponent(c.id)}`} style={{ justifySelf: "start" }}>이 행동으로 시작</Link>
+        </div>
+      ))}
+      <RefreshSuggestions />
+    </>
   );
 }

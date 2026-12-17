@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import * as G from "@/lib/growth";
 import * as S from "@/lib/supporter";
 import type { LogOp } from "@/lib/growth-rules";
+import { suggestBehaviors, type SuggestResult } from "@/lib/grow-suggest";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const all = (f: FormData, k: string) => f.getAll(k).map((v) => String(v).trim()).filter(Boolean);
@@ -29,6 +30,14 @@ const goalInput = (f: FormData) => ({
   oldB: s(f, "oldB"), newB: s(f, "newB"), metric: s(f, "metric"), situation: s(f, "situation"), mode: s(f, "mode"),
   cueTimes: json(f, "cueTimes", []), gains: all(f, "gains"), losses: all(f, "losses"), reminder: s(f, "reminder"), origin: s(f, "origin"), basis: s(f, "basis"),
 });
+
+// 성장 계획 시작 화면 "다시 제안받기": 캐시를 무시하고 AI 제안을 새로 만든다(리더 하루 한도 AI_SUGGEST_PER_DAY + 회사 하루 한도).
+// 실패하면 이전 제안은 그대로 두고 { status, message }를 돌려준다.
+export async function refreshSuggestionsAction(): Promise<SuggestResult> {
+  const r = await suggestBehaviors(await who(), { refresh: true });
+  revalidatePath("/me/grow");
+  return r;
+}
 
 export async function confirmGoalAction(f: FormData) { return done(await G.confirmGoal(await who(), goalInput(f))); }
 export async function editGoalAction(f: FormData) { return done(await G.editGoal(await who(), hid(f), goalInput(f))); }
