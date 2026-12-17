@@ -1,6 +1,7 @@
 "use client";
 // S3 패턴 확정: 내 관찰 기록에서 대표 계기·행동·바로 생긴 일을 고르고, 행동 사슬(3~6고리)에서 끊을 고리와 대신 할 행동을 정한다.
 import { useState } from "react";
+import { HelpLabel } from "./FieldHelp";
 import { AForm, FieldErr, Submit } from "./AForm";
 import { confirmPatternAction } from "@/app/me/grow-actions";
 
@@ -18,19 +19,19 @@ export function PatternForm({ habitId, opts, init }: { habitId: string; opts: { 
         const [lab, hint, val, setV] = k === "a" ? ["대표 계기(A)", "행동 바로 앞에 있던 일", a, setA] : k === "b" ? ["대표 행동(B)", "내가 한 행동", b, setB] : ["그 행동을 붙잡는 바로 생긴 일(C)", "행동 바로 뒤에 실제로 생긴 일", init.c, null] as const;
         return (
           <div className="field" key={k}>
-            <label htmlFor={`p-${k}`}><span className="ab">{k.toUpperCase()}</span>{lab} <span className="req">필수</span></label>
-            <input id={`p-${k}`} className="inp" name={k} list={`dl-${k}`} {...(setV ? { value: val as string, onChange: (e) => (setV as (v: string) => void)(e.target.value) } : { defaultValue: val as string })} placeholder="내 기록에서 고르거나 직접 적어요" maxLength={200} autoComplete="off" />
+            <HelpLabel k={k === "a" ? "pA" : k === "b" ? "pB" : "pC"} name={lab} htmlFor={`p-${k}`}><span className="ab">{k.toUpperCase()}</span>{lab} <span className="req">필수</span></HelpLabel>
+            <input id={`p-${k}`} className="inp" name={k} list={`dl-${k}`} {...(setV ? { value: val as string, onChange: (e) => (setV as (v: string) => void)(e.target.value) } : { defaultValue: val as string })} maxLength={200} autoComplete="off" />
             <datalist id={`dl-${k}`}>{opts[k].map((x) => <option key={x} value={x} />)}</datalist>
             <span className="t12 sub">{hint}</span>
           </div>
         );
       })}
       <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend className="lb" style={{ padding: 0, fontSize: "var(--t-14)", fontWeight: "var(--w-strong)" }}>행동 사슬 <span className="req">고리 3개 이상</span></legend>
+        <HelpLabel k="chain" as="legend" name="행동 사슬" className="lb"><span style={{ fontSize: "var(--t-14)", fontWeight: "var(--w-strong)" }}>행동 사슬 <span className="req">고리 3개 이상</span></span></HelpLabel>
         <p className="t14 sub">예전 행동까지 이어지는 일을 순서대로 적고, 끊을 고리 하나를 골라요. 앞쪽 고리에서 끊을수록 쉬워요.</p>
         {chain.map((c, i) => (
           <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "var(--s-8)", alignItems: "center" }}>
-            <input className="inp" aria-label={`고리 ${i + 1}`} value={c} onChange={(e) => set(i, e.target.value)} maxLength={200} placeholder={i === 0 ? "처음에 있던 일" : i === chain.length - 1 ? "예전 행동" : "그 사이 일"} />
+            <input className="inp" aria-label={`고리 ${i + 1}`} value={c} onChange={(e) => set(i, e.target.value)} maxLength={200} />
             <label className="check" style={{ minHeight: "var(--touch)", paddingTop: 0, alignItems: "center", gap: "var(--s-8)" }}><input type="radio" checked={at === i} onChange={() => setAt(i)} /><span className="bx" style={{ borderRadius: "50%" }} /><span className="t14">끊기</span></label>
           </div>
         ))}
@@ -40,7 +41,7 @@ export function PatternForm({ habitId, opts, init }: { habitId: string; opts: { 
         </div>
         <FieldErr name="chain" /><FieldErr name="breakAt" />
       </fieldset>
-      <div className="field"><label htmlFor="breakAction">그 고리에서 대신 할 행동 <span className="req">필수</span></label>
+      <div className="field"><HelpLabel k="pBreak" name="그 고리에서 대신 할 행동" htmlFor="breakAction">그 고리에서 대신 할 행동 <span className="req">필수</span></HelpLabel>
         <input id="breakAction" className="inp" name="breakAction" defaultValue={init.breakAction} maxLength={200} /><FieldErr name="breakAction" /></div>
       <Submit>패턴 확정</Submit>
     </AForm>

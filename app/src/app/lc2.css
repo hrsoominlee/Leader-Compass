@@ -489,6 +489,14 @@
 
 
 /* 앱 전용 덧붙임(시안에는 없는 실제 입력·전환) */
+/* 입력 칸 ? 도움말(FieldHelp): 누르는 영역 44, 보이는 아이콘 16 */
+.lc2 .fq-wrap{display:grid;gap:var(--s-8)}
+.lc2 .fq-row{display:flex;align-items:center;gap:var(--s-4);min-height:var(--s-24)}
+.lc2 .fq{width:var(--touch);height:var(--touch);margin:calc(-1 * var(--s-12)) calc(-1 * var(--s-12)) calc(-1 * var(--s-12)) calc(-1 * var(--s-8));display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--n-500);padding:0;cursor:pointer;flex:none}
+.lc2 .fq[aria-expanded="true"]{color:var(--b-700)}
+.lc2 .fq-body{background:var(--n-50);border-radius:var(--r-4);padding:var(--s-8) var(--s-12);color:var(--n-700);font-weight:var(--w-regular)}
+.lc2 .fq-body[hidden]{display:none}
+.lc2 legend .fq{display:inline-flex;vertical-align:middle}
 .lc2{font-family:var(--font);color:var(--n-900);background:var(--n-0);font-size:var(--t-16);line-height:var(--lh-16);word-break:keep-all;overflow-wrap:break-word}
 .lc2 h1,.lc2 h2,.lc2 h3{margin:0;text-wrap:balance;letter-spacing:var(--track-title)}
 .lc2 p{margin:0;text-wrap:pretty}

@@ -167,10 +167,14 @@ await lp.waitForSelector(".dx-synth", { timeout: 90000 });
 ok((await lp.isVisible("h2:has-text('2026 리더십 역량 진단')")) && (await lp.isVisible("h2:has-text('Hogan HPI')")) && (await lp.isVisible("text=진단을 함께 보면")), "리더 프로필에 진단별 결과와 종합 칸");
 ok((await lp.textContent("main, body")).includes("먼저 물어봐 주시면"), "팀원 코멘트는 리더 본인 프로필에만 보임");
 await shot(lp, "08-leader-profile");
-await lp.goto(`${BASE}/me/grow`); await lp.click("a:has-text('이 행동으로 시작') >> nth=0"); await lp.waitForURL(/\/me\/grow\/goal/);
-ok(await lp.isVisible("text=목표 확정하고 관찰 시작"), "새 흐름: 후보 → 목표 화면(상황·기록 방식)");
+await lp.goto(`${BASE}/me/grow`);
+// 미리 만든 후보는 없고, 진단 기반 AI 제안(키가 없으면 안내)과 '직접 쓰기'만 있다.
+ok((await lp.locator(".cand").count()) === 0 || (await lp.isVisible("text=근거:")), "성장 계획 시작: 고정 후보 없음(AI 제안만)");
+await lp.click("a:has-text('직접 쓰기')"); await lp.waitForURL(/\/me\/grow\/goal/);
+ok(await lp.isVisible("text=목표 확정하고 관찰 시작"), "새 흐름: 직접 쓰기 → 목표 화면(상황·기록 방식)");
 await lp.waitForTimeout(600); if (await lp.isVisible("[role=dialog]")) { await lp.keyboard.press("Escape"); await lp.waitForTimeout(300); }
-await lp.fill("#situation", "주간 1:1 면담"); await lp.check("input[name=mode][value=day]");
+await lp.fill("#situation", "주간 1:1 면담");
+await lp.fill("#oldB", "1:1에서 내가 먼저 해결책을 말한다"); await lp.fill("#newB", "1:1에서 해결책을 말하기 전에 팀원 생각을 먼저 묻는다"); await lp.fill("#metric", "해결책보다 질문을 먼저 했으면 했어요"); await lp.check("input[name=mode][value=day]");
 await lp.click("button:has-text('목표 확정하고 관찰 시작')"); await lp.waitForURL(/\/me\/grow(\?|$)/);
 await lp.waitForSelector("text=관찰");
 ok(true, "목표 확정 → 관찰 시작");

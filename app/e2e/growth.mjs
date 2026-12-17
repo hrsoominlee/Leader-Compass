@@ -65,8 +65,8 @@ try {
   await shot(p, "home-empty");
   await go(p, "/me/grow");
   let t = await text(p);
-  ok((await p.locator(".cand").count()) === 4 && (await p.locator(".cand .badge").count()) === 0, "G2: 후보 4개, 추천 칩 없음");
-  ok(t.includes("진단이 확인되면 내 개발 영역에 맞춰 순서가 바뀝니다") && t.includes("직접 쓰기"), "G2: 안내 문구와 '직접 쓰기'");
+  ok((await p.locator(".cand").count()) === 0, "G2: 미리 만든 행동 후보 없음(진단 없으면 제안 없음)");
+  ok(t.includes("아직 HR이 확인한 진단이 없어요") && t.includes("직접 쓰기"), "G2: 진단 없음 안내와 '직접 쓰기'");
   await shot(p, "s0-candidates");
 
   await p.getByRole("link", { name: /직접 쓰기/ }).click(); await p.waitForURL(/\/me\/grow\/goal/);
@@ -87,7 +87,7 @@ try {
 
   /* ═════ 2. S1 목표 정하기 (후보 → 일 기록) ═════ */
   await go(p, "/me/grow");
-  await p.locator(".cand a.btn").first().click(); await p.waitForURL(/\/me\/grow\/goal/);
+  await p.getByRole("link", { name: /직접 쓰기/ }).click(); await p.waitForURL(/\/me\/grow\/goal/);
   await p.reload(); await p.waitForLoadState("networkidle");
   ok((await p.locator("[role=dialog]").count()) === 0, "설명 카드: 한 번 본 단계는 다시 자동으로 열리지 않음");
   await p.getByRole("button", { name: /단계 설명 보기/ }).click();
@@ -95,7 +95,10 @@ try {
   await shot(p, "explainer-s1-reopen");
   await p.keyboard.press("Escape");
   await p.fill("#situation", "주간 팀회의");
-  ok((await p.inputValue("#newB")).length > 5 && (await p.inputValue("#oldB")).length > 3, "후보를 고르면 행동 문장이 미리 채워짐");
+  await p.fill("#oldB", "회의에서 팀원 말을 끊고 결론을 먼저 말한다");
+  await p.fill("#newB", "회의에서 결론을 말하기 전에 팀원 의견을 먼저 묻는다");
+  await p.fill("#metric", "내 의견보다 질문을 먼저 했으면 했어요");
+  ok((await p.inputValue("#newB")).length > 5 && (await p.inputValue("#oldB")).length > 3, "직접 쓴 행동 문장이 칸에 들어감");
   await shot(p, "s1-mode");
   await p.locator("label.choice", { hasText: "하루 한 번 이하" }).click();
   await p.getByRole("button", { name: "시각 추가" }).click();
@@ -489,7 +492,7 @@ try {
   await q.locator("[role=dialog] button:has-text('여기서 마치기')").last().click(); await actionDone(q, 1200);
   await go(q, "/me/grow"); await closeSheet(q);
   t = await text(q);
-  ok(t.includes("지난 계획") && t.includes("회의에서 결론을 말하기 전에") && (await q.locator(".cand").count()) === 4 && !t.includes("실패"), "G21: 여기서 마치기 → 행동 고르기와 '지난 계획'에 과제 이름");
+  ok(t.includes("지난 계획") && t.includes("회의에서 결론을 말하기 전에") && t.includes("직접 쓰기") && !t.includes("실패"), "G21: 여기서 마치기 → 행동 고르기와 '지난 계획'에 과제 이름");
   ok(!(await T.activePlan(db, L2.id)), "G21: 활성 계획 없음");
 
   // G35 마친 뒤 확인 4/8/12주
@@ -579,8 +582,8 @@ try {
   await T.addConfirmedDiagnostic(db, { orgId: A.org.id, leaderId: L4.id });
   await go(d4, "/me/grow");
   t = await text(d4);
-  console.log(`ℹ G1: 첫 후보 '추천' 칩 ${await d4.locator(".cand .badge").count()}개, '근거' 줄 ${t.includes("근거:") ? "있음" : "없음"}`);
-  ok((await d4.locator(".cand.first .badge").count()) === 1 && t.includes("근거: 가상 사내 360 진단") && /구성원 육성|맡/.test(await d4.locator(".cand.first").innerText()), "G1: HR이 확인한 진단의 개발 영역이 있으면 맞는 후보 첫 번째에 '추천' 칩과 '근거: {진단 이름}' 줄");
+  // 로컬에는 AI 키가 없으므로 AI 제안 대신 안내와 '직접 쓰기'만 보인다(실제 제안 품질은 CI의 ai-check i절).
+  ok((await d4.locator(".cand").count()) === 0 && t.includes("직접 쓰기") && !t.includes("아직 HR이 확인한 진단이 없어요"), "G1: 진단이 확인됐고 AI가 꺼져 있으면 미리 만든 후보 없이 안내와 '직접 쓰기'");
   await shot(d4, "s0-candidates-diag");
   const mkObs = async (L, { today, scenes = 0, logs = [], mode = "day", pattern = false, baseline = null }) => {
     await db.habit.deleteMany({ where: { leaderId: L.id } });

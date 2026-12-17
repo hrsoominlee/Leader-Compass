@@ -12,6 +12,8 @@ import * as S from "../src/lib/supporter";
 import { orgReport } from "../src/lib/report";
 import { orgPulsePrePost } from "../src/lib/pulse";
 import { habitLine } from "../src/lib/coach";
+import * as SG from "../src/lib/grow-suggest";
+import { leaderDiagnostics } from "../src/lib/diag-scores";
 
 process.env.SUPPORTER_HMAC_KEY ||= "check-only-key";
 
@@ -595,6 +597,48 @@ async function main() {
       ok(ch.ok && ch.prefill?.newB === "이전 행동" && (await db.habit.findFirstOrThrow({ where: { id: h.id } })).state === "CHANGED" && (await db.habitLog.count({ where: { habitId: h.id } })) === 1, "G25: 같은 행동으로 8단계 시작 → 이전 계획 바꿈(기록 보존), 1단계 채울 문장");
     }
 
+    /* G40 행동 제안(AI 제안, 고정 은행 없음). AI는 부르지 않는다: 키 없는 동작, 캐시, 근거 서버 확인, 회사 분리. */
+    {
+      const okItem = { oldB: "회의에서 결론을 먼저 말한다", newB: "주간 회의 안건마다 팀원 의견을 먼저 묻기", metric: "안건마다 내 의견보다 질문을 먼저 했는지" };
+      ok(SG.suggestionProblems(okItem).length === 0, "G40 순수: 관찰 가능한 행동(동사로 끝남, 80자 이내)은 통과");
+      ok(SG.suggestionProblems({ ...okItem, newB: "경청하는 태도 갖기" }).includes("새 행동이 보이지 않는 마음·태도"), "G40 순수: 태도·마음은 거름");
+      ok(SG.suggestionProblems({ ...okItem, newB: "추가 진단을 받아 보기" }).includes("진단·점수 언급"), "G40 순수: 추가 진단 권유는 거름");
+      ok(SG.suggestionProblems({ ...okItem, metric: "인사 평가에 반영했는지" }).includes("평가·인사 낱말"), "G40 순수: 평가 낱말은 거름");
+      ok(SG.suggestionProblems({ ...okItem, oldB: "ENTJ라서 밀어붙인다" }).includes("성격·유형 이름"), "G40 순수: 성격 유형 이름은 거름");
+      ok(SG.suggestionProblems({ ...okItem, newB: "가".repeat(81) + "기" }).includes("새 행동 80자 초과"), "G40 순수: 새 행동 80자 초과는 거름");
+
+      const L = await mkLeader(A.id, "제안리더"), LB = await mkLeader(B.id, "제안리더B"), L0 = await mkLeader(A.id, "진단없는리더");
+      const savedKey = process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_API_KEY;
+      try {
+        ok((await SG.suggestBehaviors(L0)).status === "no_diag", "G40: 확인된 진단이 없으면 no_diag(고정 후보 없음)");
+        const dv = await db.diagnostic.create({ data: { orgId: A.id, leaderId: L.id, name: "가상 사내 360 진단", kind: "FILE", strengths: ["목표 공유"], devAreas: ["회의에서 결론을 먼저 말해 의견이 덜 나옴", "업무를 직접 처리해 맡기는 폭이 좁음"], risks: [], status: "REVIEW", legacy: true } });
+        ok((await SG.suggestBehaviors(L)).status === "no_diag", "G40: HR 확인 전 진단은 쓰지 않음");
+        await db.diagnostic.update({ where: { id: dv.id }, data: { status: "CONFIRMED", confirmedAt: new Date(at(1)) } });
+        ok((await SG.suggestBehaviors(L)).status === "ai_off", "G40: 키가 없으면 ai_off(오류 없이)");
+        const ds = await leaderDiagnostics(A.id, L.id);
+        const ev = SG.suggestEvidence(ds);
+        ok(ev.length === 2 && ev.every((e) => e.diag === "가상 사내 360 진단" && e.category === "개발 영역") && !ev.some((e) => e.label === "목표 공유"), "G40: 근거는 개발 영역만(강점 제외), 진단 이름 그대로");
+        const p = SG.parseSuggestions(JSON.stringify({ items: [{ ref: 1, ...okItem }, { ref: 9, ...okItem, newB: "다른 행동 하기" }, { ref: 2, ...okItem, newB: "MBTI 검사 받아 보기" }, { ref: 2, oldB: "중요한 일은 직접 한다", newB: "이번 주 일 하나를 팀원에게 맡기고 마감만 정하기", metric: "맡긴 일에 중간에 손대지 않았는지" }] }), ev);
+        ok(p.items.length === 2 && p.dropped.length === 2 && p.items[0].basis === "가상 사내 360 진단 · 개발 영역 '회의에서 결론을 먼저 말해 의견이 덜 나옴'", "G40: 없는 근거 번호·규칙 위반은 버리고, 근거 줄은 서버가 입력 목록에서 조립");
+        const key = SG.suggestKey(ds, "");
+        const items = p.items.map((x, i) => ({ id: `s-${String(i).repeat(12)}`, ...x }));
+        await db.growSuggestion.create({ data: { orgId: A.id, leaderId: L.id, key, items } });
+        const c1 = await SG.suggestBehaviors(L);
+        ok(c1.status === "ok" && c1.fromCache && c1.items.length === 2 && c1.basedOn[0] === "가상 사내 360 진단", "G40: 같은 진단이면 캐시를 씀(AI 다시 안 부름)");
+        ok((await SG.getSuggestion(L, items[0].id))?.newB === okItem.newB && (await SG.getSuggestion(LB, items[0].id)) === null && (await SG.getSuggestion({ id: L.id, orgId: B.id }, items[0].id)) === null, "G40: 제안 한 개 조회는 본인·회사 것만");
+        await db.diagnostic.update({ where: { id: dv.id }, data: { confirmedAt: new Date(at(2)) } });
+        ok((await SG.suggestBehaviors(L)).status === "ai_off", "G40: 진단이 바뀌면 캐시를 쓰지 않고 다시 만들려 함(키 없으면 ai_off)");
+        const g = await G.confirmGoal(L, { ...goalBase, mode: "day", origin: items[1].id, basis: "조작한 근거" }, at(1));
+        const h = g.ok ? await db.habit.findFirstOrThrow({ where: { id: g.id } }) : null;
+        ok(h?.origin === items[1].id && h?.basis === items[1].basis, "G40: 제안에서 시작하면 근거는 서버 캐시 값(보낸 근거 무시)");
+        const g2 = await G.confirmGoal(L0, { ...goalBase, mode: "day", origin: "grow-0", basis: "옛 은행 근거" }, at(1));
+        const h2 = g2.ok ? await db.habit.findFirstOrThrow({ where: { id: g2.id } }) : null;
+        ok(h2?.origin === "custom" && h2?.basis === "", "G40: 제안 id가 아닌 출처(옛 은행 id 등)는 직접 쓰기로 저장, 근거 비움");
+      } finally {
+        if (savedKey) process.env.ANTHROPIC_API_KEY = savedKey;
+      }
+    }
+
     /* G26 문구 */
     {
       const texts = [
@@ -627,6 +671,9 @@ async function main() {
   const grow = strip(src("lib/growth.ts")) + strip(src("app/me/grow-actions.ts"));
   ok(!/\$queryRawUnsafe|\$executeRawUnsafe/.test(grow), "원시 SQL 없음");
   ok((strip(src("app/me/grow-actions.ts")).match(/export async function/g) ?? []).length === (strip(src("app/me/grow-actions.ts")).match(/await who\(\)/g) ?? []).length, "모든 성장 계획 서버 액션이 requireConsentedLeader(who)로 시작");
+
+  ok(!fs.existsSync(path.join(__dirname, "../src/lib/habits.ts")) && walk(path.join(__dirname, "../src")).every((f) => !/lib\/habits"|HABITS\b/.test(fs.readFileSync(f, "utf8"))), "G40: 고정 행동 은행(habits.ts, HABITS) 없음");
+  ok(/withAi\(\{ orgId: u\.orgId, userId: u\.id, kind: "suggest" \}/.test(src("lib/grow-suggest.ts")) && /suggestGate\(/.test(src("lib/grow-suggest.ts")), "G40: 행동 제안 AI 호출은 사용량 기록·리더 하루 한도로 감쌈");
 
   /* ───── 4. 기존 데이터 이전(마이그레이션) ───── */
   const noOrg = await db.$queryRaw<{ n: bigint }[]>`SELECT count(*)::bigint AS n FROM "Habit" h JOIN "User" u ON u.id = h."leaderId" WHERE h."orgId" <> u."orgId"`;

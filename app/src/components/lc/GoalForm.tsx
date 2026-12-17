@@ -1,6 +1,7 @@
 "use client";
 // S1 목표 정하기(새로 만들기 / 시작 전 고치기). 기록 방식은 처음에만 고를 수 있고, 계획을 시작하면 바꿀 수 없다.
 import { useState } from "react";
+import { HelpLabel } from "./FieldHelp";
 import { AForm, FieldErr, Submit } from "./AForm";
 import { confirmGoalAction, editGoalAction } from "@/app/me/grow-actions";
 import { DOW_KO, DOW_ORDER, vagueHintUi } from "@/lib/grow-ui";
@@ -20,17 +21,17 @@ export function GoalForm({ init, edit }: { init: GoalInit; edit: boolean }) {
       {edit && <input type="hidden" name="id" value={init.id} />}
       <input type="hidden" name="cueTimes" value={JSON.stringify(cues)} />
       <input type="hidden" name="origin" value={init.origin ?? ""} /><input type="hidden" name="basis" value={init.basis ?? ""} />
-      <div className="field"><label htmlFor="situation">어떤 상황에서 <span className="req">필수</span></label>
-        <input id="situation" className="inp" name="situation" defaultValue={init.situation} placeholder="1:1 면담, 주간회의처럼 자주 돌아오는 장면" maxLength={300} /><FieldErr name="situation" /></div>
-      <div className="field"><label htmlFor="newB">무엇을 할까요 <span className="req">필수</span></label>
-        <textarea id="newB" className="inp" name="newB" rows={2} value={newB} onChange={(e) => setNewB(e.target.value)} placeholder="남이 봐도 했는지 안 했는지 알 수 있게" maxLength={300} /><FieldErr name="newB" />
+      <div className="field"><HelpLabel k="situation" name="어떤 상황에서" htmlFor="situation">어떤 상황에서 <span className="req">필수</span></HelpLabel>
+        <input id="situation" className="inp" name="situation" defaultValue={init.situation} maxLength={300} /><FieldErr name="situation" /></div>
+      <div className="field"><HelpLabel k="newB" name="무엇을 할까요" htmlFor="newB">무엇을 할까요 <span className="req">필수</span></HelpLabel>
+        <textarea id="newB" className="inp" name="newB" rows={2} value={newB} onChange={(e) => setNewB(e.target.value)} maxLength={300} /><FieldErr name="newB" />
         {vagueHintUi(newB) && <p className="t14 sub" role="status">어떤 말이나 동작으로 드러나나요?</p>}</div>
-      <div className="field"><label htmlFor="oldB">대신할 예전 행동 <span className="req">필수</span></label>
+      <div className="field"><HelpLabel k="oldB" name="대신할 예전 행동" htmlFor="oldB">대신할 예전 행동 <span className="req">필수</span></HelpLabel>
         <input id="oldB" className="inp" name="oldB" defaultValue={init.oldB} maxLength={300} /><FieldErr name="oldB" /></div>
-      <div className="field"><label htmlFor="metric">기록 기준 <span className="req">필수</span></label>
-        <input id="metric" className="inp" name="metric" defaultValue={init.metric} placeholder="했어요/못 했어요를 가를 한 줄" maxLength={300} /><FieldErr name="metric" /></div>
+      <div className="field"><HelpLabel k="metric" name="기록 기준" htmlFor="metric">기록 기준 <span className="req">필수</span></HelpLabel>
+        <input id="metric" className="inp" name="metric" defaultValue={init.metric} maxLength={300} /><FieldErr name="metric" /></div>
       <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend className="lb" style={{ padding: 0, fontSize: "var(--t-14)", lineHeight: "var(--lh-14)", fontWeight: "var(--w-strong)" }}>이 상황은 얼마나 자주 오나요? <span className="req">필수</span></legend>
+        <HelpLabel k="mode" as="legend" name="이 상황은 얼마나 자주 오나요" className="lb" ><span style={{ fontSize: "var(--t-14)", lineHeight: "var(--lh-14)", fontWeight: "var(--w-strong)" }}>이 상황은 얼마나 자주 오나요? <span className="req">필수</span></span></HelpLabel>
         <p className="t14 sub">고른 답에 따라 기록 버튼이 달라져요.</p>
         <div className="choices" role="radiogroup" aria-label="기록 방식">
           {[["day", "하루 한 번 이하", "하루에 한 번, 했어요 · 못 했어요 · 상황 없었어요 중 하나를 눌러요"], ["count", "하루 여러 번", "상황이 올 때마다 +1로 세요"]].map(([v, t, s]) => (
@@ -43,7 +44,7 @@ export function GoalForm({ init, edit }: { init: GoalInit; edit: boolean }) {
         <FieldErr name="mode" />
         <p className="t12 sub" style={{ display: "flex", gap: "var(--s-4)", alignItems: "center" }}><i className="ic s16 i-lock" />{edit ? "바꾸려면 '다른 행동으로 바꾸기'로 새 계획을 시작해요." : "관찰을 시작하면 기록 방식은 바꿀 수 없어요."}</p>
       </fieldset>
-      <div className="field"><span className="lb">상황 요일·시각 <span className="opt-l">선택 · 최대 3개</span></span>
+      <div className="field"><HelpLabel k="cueTimes" as="span" name="상황 요일·시각" className="lb">상황 요일·시각 <span className="opt-l">선택 · 최대 3개</span></HelpLabel>
         {cues.map((c, i) => (
           <div className="slot t16" key={i}><span className="num">{DOW_KO[c.dow]} {c.time}</span><button type="button" className="btn text" aria-label={`${DOW_KO[c.dow]} ${c.time} 지우기`} onClick={() => setCues(cues.filter((_, j) => j !== i))}>지우기</button></div>
         ))}

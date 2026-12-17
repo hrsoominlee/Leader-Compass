@@ -41,17 +41,18 @@ model Organization {
   // 문항 은행에 기본 문항(lib/survey-gen.ts BANK)을 복사한 시각. 한 번만 복사한다(HR이 모두 지워도 다시 채우지 않음). lib/bank.ts ensureBank
   bankSeededAt     DateTime?
 
-  users       User[]
-  surveys     Survey[]
-  imports     ImportBatch[]
-  scores      LeaderScore[]
-  comments    LeaderComment[]
-  outbox      OutboxMail[]
-  diagnostics Diagnostic[]
-  diagScores  DiagnosticScore[]
-  diagFiles   DiagnosticFile[]
-  inquiries   Inquiry[]
-  pulseRounds PulseRound[]
+  users           User[]
+  surveys         Survey[]
+  imports         ImportBatch[]
+  scores          LeaderScore[]
+  comments        LeaderComment[]
+  outbox          OutboxMail[]
+  diagnostics     Diagnostic[]
+  diagScores      DiagnosticScore[]
+  diagFiles       DiagnosticFile[]
+  inquiries       Inquiry[]
+  pulseRounds     PulseRound[]
+  growSuggestions GrowSuggestion[]
 
   habits          Habit[]
   habitTargets    HabitTarget[]
@@ -117,6 +118,7 @@ model User {
   supporters      Supporter[]
   aiUsages        AiUsage[]
   supporterBlocks SupporterBlock[]
+  growSuggestion  GrowSuggestion?
 
   @@index([orgId])
 }
@@ -846,4 +848,20 @@ model PulseAnswer {
   value   Int // 1~5
 
   @@index([roundId])
+}
+
+// 성장 계획 시작 화면의 AI 행동 제안(lib/grow-suggest.ts). 리더당 한 줄.
+// key: 제안을 만든 입력(HR이 확인한 진단 id:확인 시각, JD 사용 시 JD 지문). 입력이 바뀌면 다시 만든다. 리더 본인 화면에서만 쓴다(HR 화면 없음).
+model GrowSuggestion {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId  String       @unique
+  leader    User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  key       String
+  items     Json // [{ id, oldB, newB, metric, basis }]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([orgId])
 }
