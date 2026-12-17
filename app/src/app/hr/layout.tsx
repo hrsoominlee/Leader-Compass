@@ -1,24 +1,28 @@
-import Link from "next/link";
 import { requireHR } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { logout } from "../actions";
+import { SideNav, Crumbs } from "./Nav";
+import "./hr-v2.css";
 
 export default async function HRLayout({ children }: { children: React.ReactNode }) {
   const u = await requireHR();
+  const [leaders, review] = await Promise.all([
+    db.user.count({ where: { orgId: u.orgId, role: "LEADER" } }),
+    db.diagnostic.count({ where: { orgId: u.orgId, status: "REVIEW" } }),
+  ]);
   return (
-    <div className="hr">
-      <nav>
-        <div className="org"><b>{u.org.name}</b><span className="mute">{u.name} · HR 관리자</span></div>
-        <Link href="/hr">대시보드</Link>
-        <Link href="/hr/leaders">리더</Link>
-        <Link href="/hr/import">진단 결과 불러오기</Link>
-        <Link href="/hr/surveys">설문</Link>
-        <Link href="/hr/pulse">팀 펄스</Link>
-        <Link href="/hr/report">성과 리포트</Link>
-        <Link href="/hr/outbox">보낸 메일</Link>
-        <Link href="/hr/settings">설정</Link>
-        <form action={logout} style={{ marginTop: "auto" }}><button className="btn gh sm">로그아웃</button></form>
-      </nav>
-      <main>{children}</main>
+    <div className="hv">
+      <div className="shell">
+        <SideNav orgName={u.org.name} leaders={leaders} review={review} />
+        <div className="main">
+          <header className="hbar">
+            <Crumbs orgName={u.org.name} />
+            <span className="who-me"><span className="small sub">{u.name}</span>
+              <form action={logout}><button className="btn ghost sm">로그아웃</button></form></span>
+          </header>
+          <main className="page">{children}</main>
+        </div>
+      </div>
     </div>
   );
 }

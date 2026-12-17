@@ -20,9 +20,10 @@ export const PULSE_EVERY_DAYS = 14;
 const DAY = 864e5;
 export const pulseMin = (orgMin: number) => Math.max(3, orgMin);
 
-type RoundRow = { id: string; no: number; sentAt: Date; invites: { submittedAt: Date | null }[]; answers: { q: number; value: number }[] };
+export type RoundRow = { id: string; no: number; sentAt: Date; invites: { submittedAt: Date | null }[]; answers: { q: number; value: number }[] };
 
-function summarize(r: RoundRow, isLatest: boolean, min: number, now: number) {
+// 종료 리포트(lib/end-report.ts)도 같은 규칙으로 회차를 연다.
+export function summarize(r: RoundRow, isLatest: boolean, min: number, now: number) {
   const asked = r.invites.length, done = r.invites.filter((i) => i.submittedAt).length;
   const closed = !isLatest || done >= asked || now - r.sentAt.getTime() >= PULSE_EVERY_DAYS * DAY;
   const open = closed && done >= min;
@@ -132,7 +133,8 @@ export async function notifyLeaderPulseStart(orgId: string, leaderId: string) {
 
 // 보낼 차례인 리더 모두에게 보낸다. 지금은 HR 버튼이 부르고, 배포 때 하루 한 번 cron이 orgId 없이 부르면 된다.
 export async function sendDuePulses(orgId?: string, now = Date.now()) {
-  const orgs = orgId ? [orgId] : (await db.organization.findMany({ select: { id: true } })).map((o) => o.id);
+  // 계약 종료를 기록한 회사에는 자동 발송하지 않는다.
+  const orgs = orgId ? [orgId] : (await db.organization.findMany({ where: { contractEndedAt: null }, select: { id: true } })).map((o) => o.id);
   let sent = 0;
   for (const o of orgs) {
     const { rows } = await pulseStatus(o, now);

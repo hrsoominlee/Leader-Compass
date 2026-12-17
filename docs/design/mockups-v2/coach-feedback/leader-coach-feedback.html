@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 · AI 코칭 답 표시와 평가(리더)</title>
+<link rel="stylesheet" href="../mockup.css">
+<link rel="stylesheet" href="../leader.css">
+<style>
+  /* AI 코칭 화면. 값은 tokens.css 변수만 씀 */
+  .app { padding-bottom: calc(var(--tabbar-h) + var(--s-64) + var(--s-24)); }
+  .top { position: sticky; top: 0; z-index: 8; background: var(--n-0); }
+  .thread { display: grid; gap: var(--s-24); padding-top: var(--s-8); }
+
+  /* 대화 시작 안내: 대화 맨 위에 한 번. 고정 배너 아님(스크롤하면 사라짐) */
+  .intro { display: flex; gap: var(--s-8); align-items: flex-start; padding-bottom: var(--s-16); border-bottom: var(--line); color: var(--n-700); }
+  .intro .ic { color: var(--n-500); margin-top: 3px; }
+
+  .q { justify-self: end; max-width: 85%; padding: var(--s-12) var(--s-16); border-radius: var(--r-12); background: var(--b-700); color: var(--n-0); }
+  .turn { display: grid; gap: var(--s-4); justify-items: start; }
+  .a { max-width: 92%; padding: var(--s-12) var(--s-16); border-radius: var(--r-12); background: var(--surface-quiet); display: grid; gap: var(--s-12); }
+  .a ol { margin: 0; padding-left: var(--s-16); display: grid; gap: var(--s-4); }
+
+  /* 근거: 말풍선 안쪽 아래. 문서 아이콘 + 진단 이름 */
+  .evid { display: flex; flex-wrap: wrap; gap: var(--s-8); }
+  .evid span { display: inline-flex; align-items: center; gap: var(--s-4); height: 24px; padding: 0 var(--s-8); border-radius: var(--r-4);
+    background: var(--n-0); border: 1px solid var(--n-200); color: var(--n-700); font-size: var(--t-12); line-height: var(--lh-12); }
+
+  /* 말풍선 아래 한 줄: 왼쪽 AI 표시, 오른쪽 평가 버튼 */
+  .foot { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: var(--s-8); }
+  .ai { font-size: var(--t-12); line-height: var(--lh-12); color: var(--n-600); padding-left: var(--s-4); }
+  .fb { display: flex; gap: var(--s-4); }
+  /* 누르는 영역은 44px, 보이는 칩은 32px */
+  .fb button { height: var(--touch); padding: 0; border: 0; background: transparent; font: inherit; cursor: pointer; display: inline-flex; align-items: center; }
+  .fb button > span { display: inline-flex; align-items: center; gap: var(--s-4); height: 32px; padding: 0 var(--s-12) 0 var(--s-8); border-radius: var(--r-8);
+    border: 1px solid var(--n-200); background: var(--n-0); color: var(--n-700); font-size: var(--t-14); line-height: var(--lh-14); }
+  .fb button[aria-pressed="true"] > span { background: var(--b-50); border-color: var(--b-300); color: var(--b-700); font-weight: var(--w-strong); }
+  .fb button:focus-visible { outline: none; }
+  .fb button:focus-visible > span { outline: 2px solid var(--b-600); outline-offset: 2px; }
+  .i-up { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M7.5 10.5V20H4.5v-9.5z'/%3E%3Cpath d='M7.5 10.5 11 3.5c1.4 0 2.5 1.1 2.5 2.5v3h5.1a2 2 0 0 1 2 2.3l-1.1 6.9a2 2 0 0 1-2 1.8H7.5'/%3E%3C/svg%3E"); }
+  .i-down { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M16.5 13.5V4h3v9.5z'/%3E%3Cpath d='M16.5 13.5 13 20.5c-1.4 0-2.5-1.1-2.5-2.5v-3H5.4a2 2 0 0 1-2-2.3l1.1-6.9a2 2 0 0 1 2-1.8h10'/%3E%3C/svg%3E"); }
+
+  .status { display: flex; gap: var(--s-8); align-items: center; font-size: var(--t-12); line-height: var(--lh-12); color: var(--n-600); padding-left: var(--s-4); }
+  .status .ic { color: var(--ok-600); }
+  .status.err { color: var(--n-900); }
+  .status.err .ic { color: var(--err-600); }
+  .status .btn.text { height: var(--touch); font-size: var(--t-12); padding: 0 var(--s-8); }
+
+  /* 아쉬워요 이유: 답 바로 아래 펼침. 시트 아님(대화를 가리지 않음) */
+  .why { width: 100%; margin-top: var(--s-4); padding: var(--s-16); border-radius: var(--r-12); border: 1px solid var(--n-200); display: grid; gap: var(--s-12); }
+  .chips { display: flex; flex-wrap: wrap; gap: var(--s-8); }
+  .chips button { height: var(--touch); padding: 0 var(--s-12); border-radius: var(--r-8); border: 1px solid var(--n-300); background: var(--n-0);
+    font: inherit; font-size: var(--t-14); color: var(--n-800); display: inline-flex; align-items: center; gap: var(--s-4); cursor: pointer; }
+  .chips button[aria-pressed="true"] { background: var(--b-50); border-color: var(--b-700); color: var(--b-700); font-weight: var(--w-strong); }
+  .why .acts { display: flex; gap: var(--s-8); align-items: center; }
+  .why .acts .btn { height: var(--touch); }
+  .fine { display: flex; gap: var(--s-4); align-items: center; font-size: var(--t-12); line-height: var(--lh-12); color: var(--n-600); }
+  .fine .ic { color: var(--n-500); }
+
+  /* 예시 질문(첫 대화) */
+  .ex { display: grid; gap: var(--s-8); }
+  .ex button { min-height: var(--touch); text-align: left; padding: var(--s-8) var(--s-12); border-radius: var(--r-8); border: 1px solid var(--n-200); background: var(--n-0); font: inherit; font-size: var(--t-14); line-height: var(--lh-14); color: var(--n-800); cursor: pointer; }
+
+  /* 입력창: 탭 바 바로 위에 고정 */
+  .composer { position: fixed; left: 0; right: 0; bottom: var(--tabbar-h); max-width: var(--leader-w); margin: 0 auto; z-index: 9; background: var(--n-0); border-top: var(--line);
+    padding: var(--s-8) var(--leader-pad); display: flex; gap: var(--s-8); }
+  .composer input { flex: 1; min-width: 0; height: var(--touch); border: 1px solid var(--n-300); border-radius: var(--r-8); padding: 0 var(--s-12); font: inherit; font-size: var(--t-16); }
+  .composer .btn { height: var(--touch); }
+
+  .typing { display: grid; gap: var(--s-8); width: 240px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top"><h1 class="title">AI 코칭</h1></header>
+  <main><div class="thread" id="thread"></div></main>
+  <form class="composer" onsubmit="return false"><input aria-label="질문" placeholder="무엇이든 물어보세요"><button class="btn primary" id="send">보내기</button></form>
+  <nav class="tabbar" aria-label="주 메뉴">
+    <a href="#"><i class="ic i-today"></i>오늘</a><a href="#"><i class="ic i-diag"></i>내 진단</a><a href="#"><i class="ic i-grow"></i>성장 계획</a><a class="on" href="#" aria-current="page"><i class="ic i-chat"></i>AI 코칭</a>
+  </nav>
+</div>
+<script>
+// 상태 ?s=first | answered | helpful | reasons | sent | loading | error
+// 가상 리더 정하린(가상 회사 세온물산 영업기획팀). 진단 이름은 고객이 등록한 이름 그대로.
+const S = new URLSearchParams(location.search).get('s') || 'answered';
+
+const intro = `<div class="intro"><i class="ic s16 i-chat"></i><p class="t14">답은 AI가 만들어요. 대화 내용은 HR에 공유되지 않아요.</p></div>`;
+
+const q1 = `<p class="q t16">다음 주 1:1에서 목표에 못 미친 팀원에게 어떻게 말을 꺼내죠?</p>`;
+const a1 = `<div class="a t16">
+  <p>하린님은 기준이 높고 결론을 빨리 내는 편이라, 숫자부터 꺼내면 팀원이 방어적으로 들을 수 있어요.</p>
+  <ol><li>이번 분기를 본인은 어떻게 보는지 먼저 묻기</li><li>원인은 팀원이 먼저 말하게 두기</li><li>다음 2주에 바꿀 것 하나만 함께 정하기</li></ol>
+  <div class="evid"><span><i class="ic s16 i-doc"></i>근거 · 호건 HDS 2026.10</span></div></div>`;
+const q2 = `<p class="q t16">그 팀원이 거의 말을 안 하면요?</p>`;
+const a2 = `<div class="a t16">
+  <p>질문 범위를 좁혀 보세요. "이번 분기에 가장 막혔던 주가 언제였어요?"처럼 답하기 쉬운 질문이 좋아요. 그래도 어렵다면 생각할 시간을 주고 다음 1:1에서 이어 가자고 말해 주세요.</p>
+  <div class="evid"><span><i class="ic s16 i-doc"></i>근거 · 사내 360 2026 상반기</span></div></div>`;
+
+const fb = (up, down) => `<div class="fb" role="group" aria-label="이 답 평가">
+  <button type="button" aria-pressed="${up}"><span><i class="ic s16 i-up"></i>도움이 됐어요</span></button>
+  <button type="button" aria-pressed="${down}"><span><i class="ic s16 i-down"></i>아쉬워요</span></button></div>`;
+const foot = (up = false, down = false) => `<div class="foot"><span class="ai">AI 답변</span>${fb(up, down)}</div>`;
+const turn = (a, after = '') => `<div class="turn">${a}${after}</div>`;
+
+const R = ['내 상황과 안 맞아요', '너무 길어요', '너무 일반적이에요', '진단 해석이 틀려요', '질문과 다른 답이에요'];
+const chips = sel => `<div class="chips" role="group" aria-label="아쉬운 이유">${R.map(r => `<button type="button" aria-pressed="${sel.includes(r)}">${sel.includes(r) ? '<i class="ic s16 i-check"></i>' : ''}${r}</button>`).join('')}</div>`;
+const fine = `<p class="fine"><i class="ic s16 i-lock"></i>HR에는 대화 내용 없이 회사 전체 비율만 가요.</p>`;
+
+const V = {
+  first: `${intro}
+    <div class="turn"><div class="a t16"><p>하린님, 안녕하세요. 받은 진단과 지금 역할을 바탕으로 답해 드려요. 무엇이든 물어보세요.</p></div><div class="foot"><span class="ai">AI 답변</span></div></div>
+    <div class="ex" aria-label="예시 질문">
+      <button type="button">팀원들이 회의에서 의견을 안 내요.</button>
+      <button type="button">다른 부서와 일정 때문에 자꾸 부딪혀요.</button>
+      <button type="button">새로 온 팀원의 첫 1:1을 어떻게 할까요?</button></div>`,
+  answered: `${intro}${q1}${turn(a1, foot())}${q2}${turn(a2, foot())}`,
+  helpful: `${intro}${q1}${turn(a1, foot())}${q2}${turn(a2, foot(true) + `<p class="status" role="status"><i class="ic s16 i-check"></i>고마워요. HR에는 대화 없이 비율만 가요.</p>`)}`,
+  reasons: `${intro}${q1}${turn(a1, foot(true))}${q2}${turn(a2, foot(false, true) + `<section class="why" aria-labelledby="why-t">
+      <div><h2 class="t14 strong" id="why-t">어떤 점이 아쉬웠나요?</h2><p class="t12 sub">여러 개 고를 수 있어요</p></div>
+      ${chips(['너무 길어요'])}
+      <div class="acts"><button class="btn primary">보내기</button><button class="btn text">건너뛰기</button></div>
+      ${fine}</section>`)}`,
+  sent: `${intro}${q1}${turn(a1, foot(true))}${q2}${turn(a2, foot(false, true) + `<p class="status" role="status"><i class="ic s16 i-check"></i>의견을 보냈어요: 너무 길어요</p>`)}`,
+  loading: `${intro}${q1}${turn(a1, foot(true))}${q2}
+    <div class="turn" aria-busy="true"><div class="a"><span class="sr">답을 만들고 있어요</span><div class="typing" aria-hidden="true"><div class="sk line pulse" style="width:100%"></div><div class="sk line pulse" style="width:88%"></div><div class="sk line pulse" style="width:56%"></div></div></div>
+    <div class="foot"><span class="ai">AI가 답을 만들고 있어요</span></div></div>`,
+  error: `${intro}${q1}${turn(a1, foot(true))}${q2}${turn(a2, foot() + `<p class="status err" role="alert"><i class="ic s16 i-alert"></i>평가를 보내지 못했어요.<button class="btn text">다시 보내기</button></p>`)}`,
+};
+document.getElementById('thread').innerHTML = V[S];
+if (S === 'loading') { const b = document.getElementById('send'); b.disabled = true; }
+// 실제 대화처럼 최신 답이 보이게 맨 아래로(첫 대화·답 받음은 맨 위)
+if (!['first', 'answered'].includes(S)) window.scrollTo(0, document.documentElement.scrollHeight);
+</script>
+</body>
+</html>

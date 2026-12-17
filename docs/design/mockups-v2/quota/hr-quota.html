@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시안 · AI 코칭 추가 요청(HR 할 일)</title>
+<link rel="stylesheet" href="../mockup.css">
+<link rel="stylesheet" href="../hr.css">
+<style>
+  .todo { grid-column: span 8; }
+  .todo-item { display: grid; grid-template-columns: 1fr auto; gap: var(--s-16); align-items: center; padding: var(--s-16); border-bottom: var(--line); }
+  .todo-item.first { padding: var(--s-24); background: var(--b-50); border-radius: var(--r-12); border: 0; margin-bottom: var(--s-8); }
+  .todo-item .what { display: grid; gap: var(--s-4); }
+  .acts { display: flex; gap: var(--s-8); }
+  .use { grid-column: span 4; padding: var(--s-24); background: var(--surface-quiet); border-radius: var(--r-12); display: grid; gap: var(--s-12); align-self: start; }
+  .bar { height: 8px; border-radius: 4px; background: var(--n-200); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--b-700); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="nav" data-on="todo" aria-label="HR 메뉴"></nav>
+  <div class="content"><div class="wrap">
+    <div class="page-head"><div><p class="t14 sub">12월 15일 화요일</p><h1 class="t28">할 일</h1></div></div>
+    <div class="grid">
+      <section class="todo">
+        <div class="todo-item first">
+          <div class="what">
+            <p class="t16 strong">정하린님이 AI 코칭 추가 질문을 요청했어요</p>
+            <p class="t14 sub">영업기획팀 팀장 · 오늘 30번 모두 사용 · 이번 달 112번 사용 · 12:40 요청</p>
+            <p class="t12 sub">대화 내용은 HR에 보이지 않습니다.</p>
+          </div>
+          <div class="acts"><button class="btn primary">오늘 20번 더 열기</button><button class="btn">10번</button><button class="btn text">거절</button></div>
+        </div>
+        <div class="todo-item">
+          <div class="what"><p class="t16 strong">한도윤님이 이번 달 추가 질문을 요청했어요</p><p class="t14 sub">재무팀 팀장 · 이번 달 300번 모두 사용 · 어제 18:05 요청</p></div>
+          <div class="acts"><button class="btn primary">이번 달 100번 더 열기</button><button class="btn">50번</button><button class="btn text">거절</button></div>
+        </div>
+        <div class="todo-item">
+          <div class="what"><p class="t16 strong">결과지 확인 2건</p><p class="t14 sub">AI가 읽은 점수를 결과지와 맞춰 봐 주세요</p></div>
+          <button class="btn">확인하기</button>
+        </div>
+      </section>
+      <aside class="use">
+        <h2 class="t18">이번 달 AI 코칭 사용</h2>
+        <p class="t28">1,240<span class="unit">/ 3,000번</span></p>
+        <div class="bar"><i style="width:41%"></i></div>
+        <p class="t14 sub">회사 전체 합계입니다. 리더 1명 기본 한도는 하루 30번, 한 달 300번이에요. 열어 준 추가 질문도 회사 합계에 들어갑니다.</p>
+      </aside>
+    </div>
+  </div></div>
+</div>
+<script src="../hr-nav.js"></script>
+</body>
+</html>

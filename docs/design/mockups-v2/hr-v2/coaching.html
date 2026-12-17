@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>HR v2 · 코칭 대화</title>
+<link rel="stylesheet" href="hr-v2.css">
+<style>
+  .policy { display: flex; align-items: center; gap: var(--s-12); padding: var(--s-12) 0; border-top: var(--line); border-bottom: var(--line); color: var(--n-800); }
+  .policy .ic { color: var(--n-700); }
+  .split .sh { display: flex; justify-content: space-between; align-items: center; padding-bottom: var(--s-12); }
+  .split .sh h2 { font-size: var(--t-18); line-height: var(--lh-18); font-weight: var(--w-strong); }
+  .topics { display: grid; grid-template-columns: 88px 1fr 32px; gap: var(--s-8) var(--s-16); align-items: center; }
+  .topics .tb { display: block; height: 8px; border-radius: 2px; background: var(--d-700); }
+  .topics .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .split { display: grid; grid-template-columns: 1fr 360px; gap: var(--s-48); align-items: start; }
+  .q { color: var(--n-900); }
+  .q mark { background: var(--n-100); color: var(--n-700); border-radius: 2px; padding: 0 2px; font-size: var(--t-12); }
+  .hatch { display: grid; gap: var(--s-4); padding: var(--s-32) var(--s-24); border-radius: var(--r-8); background: repeating-linear-gradient(135deg, var(--n-50) 0 6px, var(--n-0) 6px 12px); border: 1px solid var(--n-200); color: var(--n-700); }
+  .use .t td { height: 44px; }
+</style></head>
+<body data-on="coach" data-path="결과/코칭 대화">
+<div class="page">
+  <div class="head">
+    <div><p class="ctx">리더가 AI 코치에게 물은 것, 이름 없이</p><h1>코칭 대화</h1></div>
+    <div class="acts"><div class="field select" style="width:220px" id="per">12월 1일 – 16일 · 리더 5명</div></div>
+  </div>
+  <p class="policy"><i class="ic s20 i-shield"></i><span><b>육성 전용.</b> 대화는 이름과 고유명사를 지우고 보여요. 리더 평가·인사 결정에 쓰지 않습니다.</span><a class="link small right" href="#">익명화 기준</a></p>
+
+  <div class="split sec" style="margin-top: var(--s-32)">
+    <section aria-labelledby="cv-t">
+      <div class="sh"><div class="l"><h2 id="cv-t">익명 대화</h2><span class="aside num" id="cvn">38개</span></div><div class="field select" style="width:140px;height:32px">주제 전체</div></div>
+      <div id="conv">
+      <table class="t">
+        <thead><tr><th>주</th><th>주제</th><th>첫 질문(익명화)</th><th class="r">주고받음</th><th>답 평가</th></tr></thead>
+        <tbody>
+          <tr><td class="w num">12월 3주</td><td class="w">회의 운영</td><td class="q">주간 회의에서 제가 먼저 결론을 말해 버리는데, <mark>팀원</mark>들이 의견을 안 내요.</td><td class="r">6</td><td class="w">도움됨</td></tr>
+          <tr><td class="w num">12월 3주</td><td class="w">피드백</td><td class="q">보고서를 제가 다 고쳐 주는 게 버릇이 됐어요. 어디까지 짚어 줘야 할까요?</td><td class="r">4</td><td class="w">도움됨</td></tr>
+          <tr><td class="w num">12월 3주</td><td class="w">어려운 대화</td><td class="q"><mark>팀원</mark>이 연말 평가 결과에 불만이 있는데 면담을 어떻게 시작할지 모르겠어요.</td><td class="r">8</td><td class="w dim">평가 안 함</td></tr>
+          <tr><td class="w num">12월 2주</td><td class="w">위임</td><td class="q"><mark>프로젝트</mark> 일정을 맡겼는데 자꾸 제가 다시 챙기게 됩니다.</td><td class="r">5</td><td class="w">아쉬움</td></tr>
+          <tr><td class="w num">12월 2주</td><td class="w">성장 계획</td><td class="q">이번 주 기록이 3일 비었어요. 계획을 바꿔야 할까요?</td><td class="r">3</td><td class="w">도움됨</td></tr>
+          <tr><td class="w num">12월 2주</td><td class="w">회의 운영</td><td class="q">회의 끝에 의견을 돌아가며 듣는데 다들 "없습니다"만 해요.</td><td class="r">6</td><td class="w">도움됨</td></tr>
+          <tr><td class="w num">12월 1주</td><td class="w">진단 해석</td><td class="q">360 결과에서 '경청'이 낮게 나왔는데 무엇부터 바꾸면 좋을까요?</td><td class="r">7</td><td class="w">도움됨</td></tr>
+          <tr><td class="w num">12월 1주</td><td class="w">어려운 대화</td><td class="q">다른 팀과 일정이 겹쳐서 <mark>타 부서장</mark>과 이야기해야 해요.</td><td class="r">4</td><td class="w dim">평가 안 함</td></tr>
+        </tbody>
+      </table>
+      <div class="tfoot"><span>38개 중 8개</span><a class="link" href="#">더 보기</a></div>
+      </div>
+    </section>
+
+    <aside>
+      <section aria-labelledby="tp-t">
+        <div class="sh" style="display:flex;justify-content:space-between;padding-bottom:var(--s-12)"><h2 id="tp-t" class="t18">주제</h2><span class="sub">대화 38개</span></div>
+        <div class="topics small">
+          <span>회의 운영</span><i class="tb" style="width:100%"></i><span class="n">11</span>
+          <span>피드백</span><i class="tb" style="width:73%"></i><span class="n">8</span>
+          <span>어려운 대화</span><i class="tb" style="width:55%"></i><span class="n">6</span>
+          <span>위임</span><i class="tb" style="width:45%"></i><span class="n">5</span>
+          <span>성장 계획</span><i class="tb" style="width:36%"></i><span class="n">4</span>
+          <span>진단 해석</span><i class="tb" style="width:27%"></i><span class="n">3</span>
+          <span>기타</span><i class="tb" style="width:9%"></i><span class="n">1</span>
+        </div>
+      </section>
+
+      <section class="sec use" aria-labelledby="us-t" style="margin-top: var(--s-48)">
+        <div class="sh" style="display:flex;justify-content:space-between;padding-bottom:var(--s-12)"><h2 id="us-t" class="t18">리더별 사용</h2><span class="sub">횟수만</span></div>
+        <table class="t">
+          <thead><tr><th>리더</th><th class="r">12월 질문</th><th class="r">마지막 사용</th></tr></thead>
+          <tbody>
+            <tr><td class="nm">한서윤</td><td class="r">14</td><td class="r">12월 15일</td></tr>
+            <tr><td class="nm">최민준</td><td class="r">9</td><td class="r">12월 14일</td></tr>
+            <tr><td class="nm">박서연</td><td class="r">6</td><td class="r">12월 11일</td></tr>
+            <tr><td class="nm">김도윤</td><td class="r">3</td><td class="r">12월 9일</td></tr>
+            <tr><td class="nm">윤도현</td><td class="r">0</td><td class="r">11월 27일</td></tr>
+            <tr><td class="nm">정하은</td><td class="r dim">–</td><td class="r dim">쓴 적 없음</td></tr>
+          </tbody>
+        </table>
+        <p class="fine" style="margin-top:var(--s-12)">두 표는 서로 이어지지 않게 주 단위로만 보여요.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+<script src="shell.js"></script>
+<script>
+if (new URLSearchParams(location.search).get('state') === 'masked') {
+  document.getElementById('per').textContent = '12월 14일 – 16일 · 리더 2명';
+  document.getElementById('cvn').textContent = '가림';
+  document.getElementById('conv').innerHTML = `<div class="hatch"><span class="row strong"><i class="ic s16 i-lock"></i>이 기간에 대화한 리더가 2명이라 목록을 가렸어요</span><span>리더 3명 이상이 대화하면 보여요. 기간을 넓혀 보세요.</span></div>`;
+  document.querySelector('.topics').outerHTML = `<div class="hatch small"><span class="row strong"><i class="ic s16 i-lock"></i>가림 · 리더 3명 미만</span></div>`;
+  document.querySelector('#tp-t').nextElementSibling.textContent = '–';
+}
+</script>
+</body></html>

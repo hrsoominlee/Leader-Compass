@@ -609,7 +609,7 @@ export async function saveReminders(who: Who, s: { cueOn: boolean; dayEndOn: boo
 // dayMs: 그날 한국 0시(UTC ms). 같은 알림은 한 번만(리더·종류·시각 유일).
 export async function queueReminders(dayMs: number, now = Date.now(), orgId?: string) {
   const plans = await db.habit.findMany({
-    where: { active: true, state: { in: ["OBSERVE", "PLAN", "RUN", "MAINTAIN"] }, ...(orgId ? { orgId } : {}) },
+    where: { active: true, org: { contractEndedAt: null }, state: { in: ["OBSERVE", "PLAN", "RUN", "MAINTAIN"] }, ...(orgId ? { orgId } : {}) },
     select: { id: true, orgId: true, leaderId: true, state: true, situation: true, newB: true, selfTalk: true, cueTimes: true, startedAt: true, leader: { select: { reminderSet: true } }, logs: { select: { day: true } } },
   });
   let made = 0;

@@ -163,7 +163,8 @@ await lp.goto(`${BASE}/me`); ok(await lp.isVisible("text=결과지를 보내 주
 
 // 리더 프로필: 진단별 카드
 await lp.goto(`${BASE}/me/profile`);
-ok((await lp.isVisible("h3:has-text('2026 리더십 역량 진단')")) && (await lp.isVisible("h3:has-text('Hogan HPI')")) && (await lp.isVisible("text=진단을 함께 보면")), "리더 프로필에 진단별 결과와 종합 칸");
+await lp.waitForSelector(".dx-synth", { timeout: 90000 });
+ok((await lp.isVisible("h2:has-text('2026 리더십 역량 진단')")) && (await lp.isVisible("h2:has-text('Hogan HPI')")) && (await lp.isVisible("text=진단을 함께 보면")), "리더 프로필에 진단별 결과와 종합 칸");
 ok((await lp.textContent("main, body")).includes("먼저 물어봐 주시면"), "팀원 코멘트는 리더 본인 프로필에만 보임");
 await shot(lp, "08-leader-profile");
 await lp.goto(`${BASE}/me/grow`); await lp.click("a:has-text('이 행동으로 시작') >> nth=0"); await lp.waitForURL(/\/me\/grow\/goal/);

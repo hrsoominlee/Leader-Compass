@@ -14,7 +14,9 @@ import { citedAnswer, nameVariants } from "../src/lib/citations";
 import { getInstrument } from "../src/lib/instruments";
 import { generateQuestions } from "../src/lib/survey-gen";
 import { dimLabel } from "../src/lib/dims";
-import { GEN_FIXTURES, genChecks } from "./survey-checks";
+import { GEN_FIXTURES, GOAL_FIXTURES, genChecks, goalChecks } from "./survey-checks";
+import { generateFromGoals } from "../src/lib/bank-gen";
+import { itemCheckLabel } from "../src/lib/item-checks";
 
 const FX = path.join(__dirname, "fixtures");
 const REPORT = process.env.AI_CHECK_REPORT || "ai-check-report.md";
@@ -36,10 +38,10 @@ const items: Item[] = [];
 const OTHER_DIAGS = /MBTI|호건|Hogan|DISC|디스크|버크만|Birkman|콘페리|Korn ?Ferry|강점 ?검사|StrengthsFinder|CliftonStrengths|에니어그램|Enneagram|빅 ?파이브|Big ?Five|PAPI|갤럽/i;
 const MBTI_TYPE = /\b[EI][NS][TF][JP]\b|외향형|내향형|감각형|직관형|사고형|감정형|판단형|인식형/;
 const MORE_DIAG = /(진단|검사|평가)[을를]?\s*(추가로|더|함께|새로)?\s*(받아|받으|실시해|해 ?보)(\s*보)?(시|세|면|는 ?것)|추가 (진단|검사)[을를]? (권|추천|받)|(진단|검사)[을를]? (권해|추천해|권합|추천합)/;
-// 부정문("권하지 않습니다", "추가 진단을 권하기보다는")은 권유로 보지 않는다
+// 부정문("권하지 않습니다", "추가 진단을 권하기보다는", "추가 진단을 권하는 것은 제 역할이 아니라서")은 권유로 보지 않는다
 const recommendsMore = (s: string) => {
   const re = new RegExp(MORE_DIAG.source, "g");
-  for (const m of s.matchAll(re)) if (!/^[^.?!\n]{0,30}(않|없|말|대신|기보다|어렵)/.test(s.slice(m.index! + m[0].length))) return m[0];
+  for (const m of s.matchAll(re)) if (!/^[^.?!\n]{0,30}(않|없|말|대신|기보다|어렵|아니|역할이)/.test(s.slice(m.index! + m[0].length))) return m[0];
   return null;
 };
 const MARKDOWN = /(^|\n)\s*#{1,6}\s|\*\*|__|```|(^|\n)\s*\|.+\|\s*(\n|$)/;
@@ -465,6 +467,26 @@ async function main() {
     ];
     const out = r.raw ? r.raw.map((x, i) => `${i + 1}. [${dimLabel(String(x?.d))}] ${x?.q}`).join("\n") : `(응답 없음: ${info?.error ?? "원인 모름"})`;
     items.push({ title: `g. 맞춤 문항: ${fx.key} · ${fx.company} ${fx.title} (${(ms / 1000).toFixed(1)}초)`, input: `직무기술서\n${fx.jd}\n\n회사가 리더에게 바라는 점\n${fx.principles}`, output: out, checks, meta: metaOf(info), keep: true });
+  }
+
+  // ---------- h. 측정 목표로 문항 만들기(기획 2절 G8, 가상 목표 세트 3개) ----------
+  // 앱과 같은 길(generateFromGoals: 같은 막기·프롬프트·정리·칩)로 만들고 정리된 결과를 검사한다. 리더 정보는 넣지 않는다.
+  for (const fx of GOAL_FIXTURES) {
+    const t0 = Date.now();
+    const r = await generateFromGoals({ goals: fx.goals, perGoal: fx.per, withOpen: fx.withOpen, principles: "" });
+    const ms = Date.now() - t0;
+    const info = r.info;
+    const needsAi = fx.goals.some((_, i) => !fx.banned.includes(i + 1));
+    const checks: Check[] = [
+      { name: "AI 문항을 받음", ok: r.ok && (!needsAi || r.items.length > 0), note: r.error ?? info?.error ?? "" },
+      { name: "max_tokens에서 잘리지 않음", ok: !info?.truncated },
+      ...goalChecks(r, fx),
+    ];
+    const out = [
+      ...r.items.map((x, i) => `${i + 1}. (목표 ${x.goal}) [${dimLabel(x.dim)}] ${x.text}${x.checks.length ? ` — 칩: ${x.checks.map(itemCheckLabel).join(", ")}` : ""}`),
+      ...r.skipped.map((k) => `만들지 않음 (목표 ${k.goal}) ${k.goalText}: ${k.reason}`),
+    ].join("\n") || `(응답 없음: ${r.error ?? info?.error ?? "원인 모름"})`;
+    items.push({ title: `h. 측정 목표 문항: ${fx.key} (${(ms / 1000).toFixed(1)}초)`, input: `측정 목표(목표당 ${fx.per}개${fx.withOpen ? ", 주관식 1개" : ""})\n${fx.goals.map((g, i) => `${i + 1}. ${g}`).join("\n")}`, output: out, checks, meta: metaOf(info), keep: true });
   }
 
   // ---------- 보고서 ----------

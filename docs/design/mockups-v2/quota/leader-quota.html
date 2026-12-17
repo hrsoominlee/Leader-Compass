@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 · AI 코칭 추가 질문 요청(리더)</title>
+<link rel="stylesheet" href="../mockup.css">
+<link rel="stylesheet" href="../leader.css">
+<style>
+  .msgs { display: grid; gap: var(--s-12); margin: var(--s-16) 0; }
+  .m { max-width: 85%; padding: var(--s-12) var(--s-16); border-radius: var(--r-12); font-size: var(--t-14); line-height: var(--lh-14); }
+  .m.bot { background: var(--surface-quiet); }
+  .m.me { justify-self: end; background: var(--b-700); color: var(--n-0); }
+  .ask .btn { flex-shrink: 0; height: 44px; }
+  .ask { display: flex; gap: var(--s-8); margin-top: var(--s-12); }
+  .ask input { flex: 1; min-width: 0; height: 44px; border: 1px solid var(--n-300); border-radius: var(--r-8); padding: 0 var(--s-12); font: inherit; }
+  .ask input[disabled] { background: var(--n-100); }
+  .limit { display: grid; gap: var(--s-8); margin-top: var(--s-16); } .limit .btn { margin-top: var(--s-8); }
+  .fine { font-size: var(--t-12); line-height: var(--lh-12); color: var(--n-600); }
+  .left { font-size: var(--t-14); color: var(--n-700); margin-top: var(--s-12); }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+// 상태 ?s=left5 | out | sent | granted | denied | month. 가상 리더 정하린(가상 회사 세온물산).
+const S = new URLSearchParams(location.search).get('s') || 'out';
+const head = `<header class="top"><span class="title">AI 코칭</span></header>`;
+const chat = `<div class="msgs">
+  <div class="m me">다음 주 1:1에서 성과 얘기를 어떻게 꺼내죠?</div>
+  <div class="m bot">하린님, 결과부터 말하기보다 그 팀원이 보는 상황을 먼저 물어보시면 좋겠어요. …</div>
+</div>`;
+const input = on => `<form class="ask"><input ${on ? '' : 'disabled'} placeholder="${on ? '무엇이든 물어보세요' : '지금은 질문을 보낼 수 없어요'}"><button class="btn primary" ${on ? '' : 'disabled'}>보내기</button></form>`;
+const fine = `<p class="fine">HR에는 요청했다는 사실과 쓴 횟수만 갑니다. 대화 내용은 가지 않아요.</p>`;
+const V = {
+  left5: `${chat}<p class="left">오늘 남은 질문 5번</p>${input(true)}`,
+  out: `${chat}<div class="limit">
+    <div class="note warn"><i class="ic i-alert"></i><div><p class="t14 strong">오늘 질문 30번을 모두 쓰셨어요</p><p class="t14">내일 0시에 다시 열려요. 오늘 더 필요하면 HR에 요청할 수 있어요.</p></div></div>
+    <button class="btn lg block">HR에 추가 질문 요청하기</button>${fine}</div>${input(false)}`,
+  sent: `${chat}<div class="limit">
+    <div class="note info"><i class="ic i-chat"></i><div><p class="t14 strong">HR에 요청했어요</p><p class="t14">허락되면 이 화면에서 바로 이어서 물어볼 수 있어요. 오늘은 한 번만 요청할 수 있어요.</p></div></div>
+    <button class="btn lg block" disabled>요청 보냄 · 12:40</button>${fine}</div>${input(false)}`,
+  granted: `${chat}<div class="limit"><div class="note info"><i class="ic i-check"></i><div><p class="t14 strong">HR이 오늘 질문 20번을 더 열어 줬어요</p></div></div></div><p class="left">오늘 남은 질문 20번</p>${input(true)}`,
+  denied: `${chat}<div class="limit"><div class="note"><i class="ic i-chat"></i><div><p class="t14 strong">오늘은 추가 질문이 열리지 않았어요</p><p class="t14">내일 0시에 다시 30번이 열려요.</p></div></div></div>${input(false)}`,
+  month: `${chat}<div class="limit">
+    <div class="note warn"><i class="ic i-alert"></i><div><p class="t14 strong">이번 달 질문 300번을 모두 쓰셨어요</p><p class="t14">1월 1일에 다시 열려요. 이번 달에 더 필요하면 HR에 요청할 수 있어요.</p></div></div>
+    <button class="btn lg block">HR에 추가 질문 요청하기</button>${fine}</div>${input(false)}`,
+};
+document.getElementById('app').innerHTML = head + `<main>${V[S]}</main>`;
+</script>
+</body>
+</html>

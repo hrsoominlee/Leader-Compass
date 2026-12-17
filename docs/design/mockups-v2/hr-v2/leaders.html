@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>HR v2 · 리더</title>
+<link rel="stylesheet" href="hr-v2.css">
+<style>
+  .filters { display: flex; gap: var(--s-8); align-items: center; padding-bottom: var(--s-16); }
+  .filters .field { width: 240px; }
+  .seg2 { display: inline-flex; border: 1px solid var(--n-300); border-radius: var(--r-4); overflow: hidden; }
+  .seg2 span { padding: 0 var(--s-12); height: 34px; display: inline-flex; align-items: center; gap: var(--s-4); color: var(--n-700); border-right: 1px solid var(--n-200); }
+  .seg2 span:last-child { border-right: 0; }
+  .seg2 span.on { background: var(--n-900); color: var(--n-0); font-weight: var(--w-strong); }
+  .seg2 span.on .n { color: var(--n-300); }
+  .seg2 span .n { font-size: var(--t-12); color: var(--n-600); font-variant-numeric: tabular-nums; }
+</style></head>
+<body data-on="leaders" data-path="한결테크(가상)/리더">
+<div class="page">
+  <div class="head">
+    <div><p class="ctx">2026 하반기 리더 과정</p><h1>리더 <span class="num sub" style="font-weight:400">6</span></h1></div>
+    <div class="acts"><button class="btn"><i class="ic s16 i-download"></i>엑셀로 받기</button><button class="btn"><i class="ic s16 i-upload"></i>여러 명 올리기</button><button class="btn primary"><i class="ic s16 i-plus"></i>리더 등록</button></div>
+  </div>
+  <div class="filters">
+    <div class="field"><i class="ic s16 i-search"></i>이름, 이메일, 팀</div>
+    <div class="seg2" role="group" aria-label="상태"><span class="on">전체 <span class="n">6</span></span><span>초대 대기 <span class="n">0</span></span><span>과제 고르는 중 <span class="n">2</span></span><span>실행 중 <span class="n">4</span></span></div>
+    <div class="field select" style="width:160px">조직 전체</div>
+  </div>
+  <table class="t">
+    <thead><tr><th class="cb"><span class="chk"></span></th><th class="sort">리더</th><th>조직 · 직책</th><th>진단</th><th>JD</th><th>성장 계획</th><th class="r">코칭 질문 <span style="font-weight:400">12월</span></th><th class="r">마지막 접속</th><th class="more"></th></tr></thead>
+    <tbody>
+      <tr><td class="cb"><span class="chk"></span></td><td><span class="two"><a class="strong" href="#" style="text-decoration:none">한서윤</a><span class="s">seoyun.han@hangyeol.example</span></span></td><td>영업기획팀 · 팀장</td><td class="num">확정 2</td><td>있음</td><td><span class="st ink">6 실행 · 31일째</span></td><td class="r">14</td><td class="r">오늘 08:42</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+      <tr><td class="cb"><span class="chk"></span></td><td><span class="two"><span class="strong">최민준</span><span class="s">minjun.choi@hangyeol.example</span></span></td><td>재무팀 · 팀장</td><td class="num">확정 1</td><td>있음</td><td><span class="st ink">6 실행 · 24일째</span></td><td class="r">9</td><td class="r">어제 18:10</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+      <tr><td class="cb"><span class="chk"></span></td><td><span class="two"><span class="strong">박서연</span><span class="s">seoyeon.park@hangyeol.example</span></span></td><td>물류운영팀 · 팀장</td><td><span class="num">확정 1</span> · <span class="st warn">확인 전 1</span></td><td>있음</td><td><span class="st ink">5 자기 계약</span></td><td class="r">6</td><td class="r">어제 09:03</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+      <tr><td class="cb"><span class="chk"></span></td><td><span class="two"><span class="strong">김도윤</span><span class="s">doyun.kim@hangyeol.example</span></span></td><td>신사업영업본부 · 상무</td><td><span class="num">확정 1</span> · <span class="st warn">확인 전 1</span></td><td>있음</td><td><span class="st ink">3 패턴 정리</span></td><td class="r">3</td><td class="r">12월 14일</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+      <tr><td class="cb"><span class="chk"></span></td><td><span class="two"><span class="strong">윤도현</span><span class="s">dohyun.yoon@hangyeol.example</span></span></td><td>생산기술팀 · 팀장</td><td class="num">확정 1</td><td class="dim">없음</td><td><span class="st hollow">1 목표 · 과제 고르는 중</span></td><td class="r">0</td><td class="r">12월 7일</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+      <tr><td class="cb"><span class="chk"></span></td><td><span class="two"><span class="strong">정하은</span><span class="s">haeun.jung@hangyeol.example</span></span></td><td>고객지원팀 · 팀장</td><td class="num">확정 2</td><td>있음</td><td><span class="st hollow">1 목표 · 과제 고르는 중</span></td><td class="r dim">–</td><td class="r">12월 9일</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+    </tbody>
+  </table>
+  <div class="tfoot"><span>6명 중 6명</span><span class="fine">"–" 코칭을 아직 열지 않음 · 0 열었지만 질문 없음</span></div>
+</div>
+<script src="shell.js"></script>
+</body></html>

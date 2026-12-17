@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>HR v2 한눈에</title>
+<link rel="stylesheet" href="../../tokens.css">
+<style>
+  body { background: var(--n-100); padding: var(--s-48); margin: 0; }
+  h1 { font-size: var(--t-28); line-height: var(--lh-28); margin-bottom: var(--s-8); }
+  p.s { color: var(--n-600); font-size: var(--t-16); margin-bottom: var(--s-32); }
+  .g { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-32) var(--s-24); align-items: start; }
+  figure { margin: 0; }
+  figure .f { height: 560px; overflow: hidden; border-radius: var(--r-8); border: 1px solid var(--n-200); background: var(--n-0); }
+  figure img { width: 100%; display: block; }
+  figcaption { font-size: var(--t-14); line-height: var(--lh-14); margin-top: var(--s-8); color: var(--n-800); font-weight: 600; }
+  figure.m .f { display: flex; justify-content: center; background: var(--n-0); }
+  figure.m img { width: auto; height: 560px; }
+</style></head><body>
+<h1>HR 웹 v2 리디자인 · 한결테크(가상)</h1><p class="s">2026-12-16 시안 · 1280px · 가상 데이터</p>
+<div class="g" id="g"></div>
+<script>
+const L = [['dashboard','1 대시보드'],['leaders','2a 리더 목록'],['leader-detail','2b 리더 상세'],['question-bank','3a 문항 은행 · 여러 개 옮기기'],['question-dialog','3b 문항 고치기 대화상자'],['survey-pick','3c 설문에서 문항 고르기'],['ai-items','4 AI로 문항 만들기'],['coaching','5a 코칭 대화(익명)'],['coaching-masked','5b 코칭 대화 · 리더 3명 미만 가림'],['report','6 성과 리포트'],['leader-notice-390','5c 리더 앱 안내 줄(390px)', 'm']];
+document.getElementById('g').innerHTML = L.map(([f,t,m]) => `<figure class="${m||''}"><div class="f"><img src="${f}.png"></div><figcaption>${t}</figcaption></figure>`).join('');
+</script></body></html>

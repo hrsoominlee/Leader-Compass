@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시안 · AI 코칭 답변 도움 비율(HR 성과 리포트 카드)</title>
+<link rel="stylesheet" href="../mockup.css">
+<link rel="stylesheet" href="../hr.css">
+<style>
+  .card { padding: var(--s-24); border-radius: var(--r-12); border: var(--line); background: var(--surface); display: grid; gap: var(--s-16); align-content: start; }
+  .card.main { grid-column: span 5; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-12); }
+  .fig { display: flex; align-items: baseline; gap: var(--s-8); }
+  .fig .unit { font-size: var(--t-14); }
+  .stack { display: flex; height: 12px; border-radius: var(--r-4); overflow: hidden; gap: 2px; }
+  .stack i { display: block; height: 100%; }
+  .stack .pos { background: var(--d-pos); } .stack .neg { background: var(--d-neg); }
+  .lg { display: flex; gap: var(--s-16); flex-wrap: wrap; }
+  .lg span { display: inline-flex; align-items: center; gap: var(--s-8); }
+  .lg b { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .meta { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-16); padding-top: var(--s-16); border-top: var(--line); }
+  .meta dt { font-size: var(--t-12); line-height: var(--lh-12); color: var(--n-600); }
+  .meta dd { margin: var(--s-4) 0 0; font-size: var(--t-14); line-height: var(--lh-14); }
+  .states { margin-top: var(--s-48); }
+  .states .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--hr-gutter); }
+  .cap { font-size: var(--t-12); line-height: var(--lh-12); color: var(--n-600); margin-bottom: var(--s-8); }
+  .masked { padding: var(--s-16); font-size: var(--t-14); line-height: var(--lh-14); }
+  .dash { font-size: var(--t-40); line-height: var(--lh-40); font-weight: var(--w-number); color: var(--n-400); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="nav" data-on="report" data-count="0" aria-label="HR 메뉴"></nav>
+  <div class="content"><div class="wrap">
+    <div class="page-head">
+      <div><p class="t14 sub">세온물산 · 리더 24명</p><h1 class="t28">성과 리포트</h1></div>
+      <div class="seg" role="group" aria-label="기간"><span class="on">이번 달</span><span>지난달</span><span>최근 90일</span></div>
+    </div>
+
+    <div class="sec-head"><h2 class="sec">AI 코칭</h2></div>
+    <div class="g12">
+      <section class="card main" aria-labelledby="c1">
+        <div class="head"><h3 class="t16 strong" id="c1">AI 코칭 답변 도움 비율</h3><a class="t12 link" href="#">계산 방법</a></div>
+        <div>
+          <p class="fig"><span class="t40 num">81%</span><span class="unit">도움이 됐어요</span></p>
+          <p class="t12 sub">12월 1~15일 · 회사 전체 · 평가 186건</p>
+        </div>
+        <div>
+          <div class="stack" role="img" aria-label="도움이 됐어요 151건 81%, 아쉬워요 35건 19%"><i class="pos" style="width:81%"></i><i class="neg" style="width:19%"></i></div>
+          <div class="lg t12" style="margin-top: var(--s-8)"><span><b style="background: var(--d-pos)"></b>도움이 됐어요 <span class="num">151</span></span><span><b style="background: var(--d-neg)"></b>아쉬워요 <span class="num">35</span></span></div>
+        </div>
+        <dl class="meta">
+          <div><dt>지난달</dt><dd class="num">76% <span class="sub t12">평가 142건</span></dd></div>
+          <div><dt>평가한 리더</dt><dd class="num">17 <span class="sub t12">/ 24명</span></dd></div>
+        </dl>
+        <p class="fine t12 sub">대화 내용과 리더별 값은 볼 수 없어요.</p>
+      </section>
+    </div>
+
+    <div class="states">
+      <p class="t14 strong" style="margin-bottom: var(--s-16)">같은 카드의 다른 상태</p>
+      <div class="row">
+        <div><p class="cap">익명 기준 미만(평가한 리더 5명 미만)</p>
+          <section class="card"><div class="head"><h3 class="t16 strong">AI 코칭 답변 도움 비율</h3><a class="t12 link" href="#">계산 방법</a></div>
+            <div class="masked"><i class="ic s16 i-lock"></i><div><p class="strong">평가한 리더가 5명 이상이면 보여요</p><p>지금 3명</p></div></div>
+            <p class="t12 sub">12월 1~15일 · 회사 전체</p></section></div>
+        <div><p class="cap">데이터 없음(평가 0건)</p>
+          <section class="card"><div class="head"><h3 class="t16 strong">AI 코칭 답변 도움 비율</h3><a class="t12 link" href="#">계산 방법</a></div>
+            <p class="dash" aria-label="값 없음">–</p>
+            <p class="t14 sub">아직 평가된 답이 없어요. 리더가 답을 평가하면 비율이 나와요.</p></section></div>
+        <div><p class="cap">불러오는 중</p>
+          <section class="card" aria-busy="true"><div class="head"><h3 class="t16 strong">AI 코칭 답변 도움 비율</h3></div>
+            <div class="sk pulse" style="height: var(--lh-40); width: 40%"></div><div class="sk pulse" style="height: 12px"></div><div class="sk line pulse" style="width: 60%"></div></section></div>
+      </div>
+    </div>
+  </div></div>
+</div>
+<script src="../hr-nav.js"></script>
+</body>
+</html>

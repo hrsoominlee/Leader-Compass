@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>리더 앱 · AI 코칭 안내 줄</title>
+<link rel="stylesheet" href="../mockup.css"><link rel="stylesheet" href="../leader.css">
+<style>
+  .notice { display: flex; gap: var(--s-8); align-items: flex-start; padding: var(--s-12) 0 var(--s-16); color: var(--n-600); font-size: var(--t-14); line-height: var(--lh-14); border-bottom: var(--line); }
+  .notice .ic { color: var(--n-600); margin-top: 3px; }
+  .bub { max-width: 300px; padding: var(--s-12) var(--s-16); border-radius: var(--r-12); font-size: var(--t-16); line-height: var(--lh-16); }
+  .bot { background: var(--n-50); border-top-left-radius: var(--r-4); }
+  .me { background: var(--b-700); color: var(--n-0); margin-left: auto; border-top-right-radius: var(--r-4); }
+  .ai { font-size: var(--t-12); line-height: var(--lh-12); color: var(--n-600); margin-top: var(--s-4); }
+  .chat { display: grid; gap: var(--s-16); padding-top: var(--s-24); }
+  .composer { position: fixed; left: 0; right: 0; bottom: var(--tabbar-h); max-width: var(--leader-w); margin: 0 auto; padding: var(--s-8) var(--leader-pad); background: var(--n-0); border-top: var(--line); display: flex; gap: var(--s-8); }
+  .composer .in { flex: 1; height: var(--touch); border: 1px solid var(--n-300); border-radius: var(--r-8); display: flex; align-items: center; padding: 0 var(--s-12); color: var(--n-500); font-size: var(--t-16); }
+</style></head>
+<body>
+<div class="app">
+  <div class="top"><span class="title">AI 코칭</span><span class="avatar">서윤</span></div>
+  <main>
+    <p class="notice"><i class="ic s16 i-lock"></i><span>대화 내용은 더 적합한 육성을 위해 익명화되어 저장됩니다. <a class="link" href="#">자세히</a></span></p>
+    <div class="chat">
+      <div><div class="bub bot">서윤님, 무엇이든 물어보세요. 진단 결과와 지금 연습 중인 행동을 참고해 답할게요.</div><p class="ai">AI 답변</p></div>
+      <div class="bub me">주간 회의에서 제가 먼저 결론을 말해 버리는데, 팀원들이 의견을 안 내요.</div>
+      <div><div class="bub bot">결론을 말하기 전 30초를 비워 두는 것부터 해 보세요. 안건마다 "먼저 두 분 생각을 듣고 싶어요"라고 이름을 불러 묻는 방식이 지금 과제와도 맞아요.</div><p class="ai">AI 답변</p></div>
+    </div>
+  </main>
+  <div class="composer"><span class="in">질문을 입력하세요</span><button class="btn primary lg" aria-label="보내기">보내기</button></div>
+  <nav class="tabbar"><a href="#"><i class="ic i-today"></i>오늘</a><a href="#"><i class="ic i-diag"></i>내 진단</a><a href="#"><i class="ic i-grow"></i>성장 계획</a><a class="on" href="#"><i class="ic i-chat"></i>AI 코칭</a></nav>
+</div>
+</body></html>

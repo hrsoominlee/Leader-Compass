@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>HR v2 · 문항 은행</title>
+<link rel="stylesheet" href="hr-v2.css">
+<style>
+  .bank { display: grid; grid-template-columns: 224px 1fr; gap: var(--s-32); }
+  .folders { display: grid; align-content: start; gap: 2px; }
+  .folders .fh { display: flex; justify-content: space-between; align-items: center; padding: 0 var(--s-8) var(--s-8) var(--s-12); color: var(--n-600); }
+  .fd { display: flex; align-items: center; gap: var(--s-8); height: 36px; padding: 0 var(--s-12); border-radius: var(--r-4); color: var(--n-800); }
+  .fd .ic { color: var(--n-500); }
+  .fd .n { margin-left: auto; font-size: var(--t-12); color: var(--n-600); font-variant-numeric: tabular-nums; }
+  .fd.on { background: var(--n-100); color: var(--n-900); font-weight: var(--w-strong); }
+  .fd.on .ic { color: var(--n-800); }
+  .fd.sys { color: var(--n-700); }
+  .folders hr { border: 0; border-top: var(--line); margin: var(--s-8) var(--s-12); width: auto; }
+  .fd.drop { box-shadow: inset 0 0 0 1.5px var(--b-600); background: var(--b-50); }
+  .tools { display: flex; gap: var(--s-8); align-items: center; margin-bottom: var(--s-12); min-height: 48px; position: relative; }
+  .tools .field { width: 280px; }
+  .qtext { max-width: 440px; }
+  .bank .t td:not(.qtext) { white-space: nowrap; }
+  .src { color: var(--n-600); }
+  .t td.used { font-variant-numeric: tabular-nums; }
+  .fhead { display: flex; align-items: baseline; gap: var(--s-12); margin-bottom: var(--s-16); }
+  .fhead h2 { font-size: var(--t-18); line-height: var(--lh-18); font-weight: var(--w-strong); }
+  /* 대화상자 */
+  .scale5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--s-4); margin-top: var(--s-8); }
+  .scale5 span { display: grid; justify-items: center; gap: var(--s-4); font-size: var(--t-12); line-height: var(--lh-12); color: var(--n-600); text-align: center; }
+  .scale5 i { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--n-400); }
+  textarea.ta { width: 100%; font: inherit; font-size: var(--t-16); line-height: var(--lh-16); border: 1px solid var(--b-600); box-shadow: 0 0 0 3px var(--b-100); border-radius: var(--r-4); padding: var(--s-8) var(--s-12); resize: none; color: var(--n-900); }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-16); }
+  .seg3 { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--n-300); border-radius: var(--r-4); overflow: hidden; height: 36px; }
+  .seg3 span { display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--n-200); color: var(--n-700); }
+  .seg3 span:last-child { border-right: 0; }
+  .seg3 span.on { background: var(--b-50); color: var(--b-700); font-weight: var(--w-strong); box-shadow: inset 0 0 0 1px var(--b-600); }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-8) var(--s-24); }
+  .checks span { display: flex; gap: var(--s-8); align-items: center; color: var(--n-800); }
+  .checks .ic { color: var(--ok-600); }
+</style></head>
+<body data-on="bank" data-path="문항 은행/심리적 안전감">
+<div class="page">
+  <div class="head">
+    <div><p class="ctx">설문과 팀 펄스에서 골라 쓰는 회사 문항</p><h1>문항 은행</h1></div>
+    <div class="acts"><button class="btn"><i class="ic s16 i-gen"></i>AI로 문항 만들기</button><button class="btn primary"><i class="ic s16 i-plus"></i>문항 추가</button></div>
+  </div>
+
+  <div class="bank">
+    <nav class="folders" aria-label="폴더">
+      <div class="fh"><span class="small strong">폴더</span><button class="btn ghost sm" aria-label="폴더 만들기"><i class="ic s16 i-plus"></i></button></div>
+      <a class="fd sys"><i class="ic s16 i-bank"></i>모든 문항<span class="n">52</span></a>
+      <a class="fd sys"><i class="ic s16 i-gen"></i>AI가 만든 · 검토 전<span class="n">6</span></a>
+      <hr>
+      <a class="fd"><i class="ic s16 i-folder"></i>회사 리더십 원칙<span class="n">12</span></a>
+      <a class="fd on" aria-current="true"><i class="ic s16 i-folder"></i>심리적 안전감<span class="n">9</span></a>
+      <a class="fd" id="f-del"><i class="ic s16 i-folder"></i>위임<span class="n">7</span></a>
+      <a class="fd"><i class="ic s16 i-folder"></i>피드백<span class="n">8</span></a>
+      <a class="fd"><i class="ic s16 i-folder"></i>1:1 대화<span class="n">6</span></a>
+      <a class="fd"><i class="ic s16 i-folder"></i>팀 펄스 기본<span class="n">3</span></a>
+      <a class="fd"><i class="ic s16 i-folder"></i>분류 안 됨<span class="n">1</span></a>
+    </nav>
+
+    <section aria-labelledby="fn">
+      <div class="fhead"><h2 id="fn">심리적 안전감</h2><span class="sub num">문항 9개 · 설문 3개에서 사용</span><a class="btn ghost sm right" href="#"><i class="ic s16 i-edit"></i>폴더 이름 바꾸기</a></div>
+      <div class="tools" id="tools">
+        <div class="field v"><i class="ic s16 i-search"></i>팀장은</div>
+        <div class="field select" style="width:150px">응답자 전체</div>
+        <div class="field select" style="width:150px">출처 전체</div>
+      </div>
+      <table class="t" id="tbl">
+        <thead><tr><th class="cb"><span class="chk mid"></span></th><th>문항</th><th>응답자</th><th>응답 방식</th><th>출처</th><th class="r">쓰인 설문</th><th class="r sort">고친 날</th><th class="more"></th></tr></thead>
+        <tbody>
+          <tr class="sel"><td class="cb"><span class="chk on"></span></td><td class="qtext">팀장은 회의에서 반대 의견이 나와도 끝까지 듣는다.</td><td>팀원</td><td>5점 동의</td><td class="src">HR 작성</td><td class="r used">2</td><td class="r num">12월 15일</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+          <tr class="sel"><td class="cb"><span class="chk on"></span></td><td class="qtext">팀장은 결정하기 전에 팀원의 우려를 직접 묻는다.</td><td>팀원</td><td>5점 동의</td><td class="src">HR 작성</td><td class="r used">1</td><td class="r num">12월 15일</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+          <tr><td class="cb"><span class="chk"></span></td><td class="qtext">실수를 보고하면 팀장은 원인보다 다음 조치를 먼저 묻는다.</td><td>팀원</td><td>5점 동의</td><td class="src">HR 작성</td><td class="r used">2</td><td class="r num">12월 3일</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+          <tr class="sel"><td class="cb"><span class="chk on"></span></td><td class="qtext">팀장은 위임한 일의 기대 결과와 기한을 함께 말한다.</td><td>팀원</td><td>5점 동의</td><td class="src">HR 작성</td><td class="r used dim">–</td><td class="r num">12월 2일</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+          <tr><td class="cb"><span class="chk"></span></td><td class="qtext">팀장은 자신의 실수를 팀 앞에서 인정한다.</td><td>팀원</td><td>5점 빈도</td><td class="src">HR 작성</td><td class="r used">1</td><td class="r num">11월 28일</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+          <tr><td class="cb"><span class="chk"></span></td><td class="qtext">팀장은 모르는 것을 물어보면 시간을 내어 답해 준다.</td><td>팀원</td><td>5점 동의</td><td class="src">기본 문항</td><td class="r used">3</td><td class="r num">11월 6일</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+          <tr><td class="cb"><span class="chk"></span></td><td class="qtext">나는 회의에서 결론을 말하기 전에 팀원 의견을 먼저 묻는다.</td><td>리더 본인</td><td>5점 빈도</td><td class="src">HR 작성</td><td class="r used">1</td><td class="r num">11월 6일</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+          <tr><td class="cb"><span class="chk"></span></td><td class="qtext">새로운 방식을 시도했다가 실패해도 팀장은 탓하지 않는다.</td><td>팀원</td><td>5점 동의</td><td class="src">AI 생성</td><td class="r used dim">–</td><td class="r num">11월 5일</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+          <tr><td class="cb"><span class="chk"></span></td><td class="qtext">팀장은 팀원이 도움을 청하면 그날 안에 답한다.</td><td>팀원</td><td>5점 빈도</td><td class="src">AI 생성</td><td class="r used dim">–</td><td class="r num">11월 5일</td><td class="more"><i class="ic s16 i-more"></i></td></tr>
+        </tbody>
+      </table>
+      <div class="tfoot"><span>9개 중 3개 선택</span><span class="fine">쓰인 설문이 있는 문항을 고치면 다음 회차부터 바뀌어요</span></div>
+    </section>
+  </div>
+</div>
+<script src="shell.js"></script>
+<script>
+const q = new URLSearchParams(location.search), tools = document.getElementById('tools');
+if (q.get('dialog')) {
+  document.querySelectorAll('tr.sel').forEach((r, i) => { r.classList.remove('sel'); r.querySelector('.chk').classList.remove('on'); });
+  document.querySelector('th .chk').classList.remove('mid');
+  document.querySelector('.tfoot span').textContent = '문항 9개';
+  document.body.insertAdjacentHTML('beforeend', `<div class="scrim"></div>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+    <div class="dh"><h2 id="dlg-t" class="t18">문항 고치기</h2><button class="btn ghost sm" aria-label="닫기"><i class="ic s20 i-x"></i></button></div>
+    <div class="db">
+      <div><label class="lb" for="qt">문항</label>
+        <textarea id="qt" class="ta" rows="2">팀장은 회의에서 반대 의견이 나와도 끝까지 듣는다.</textarea>
+        <div class="row hint" style="justify-content:space-between"><span>팀원이 리더를 떠올리며 답할 문장으로 써 주세요.</span><span class="num">27 / 60자</span></div></div>
+      <div class="g2">
+        <div><span class="lb">응답자</span><div class="seg3" role="radiogroup"><span class="on" role="radio" aria-checked="true">팀원</span><span role="radio">리더 본인</span><span role="radio">둘 다</span></div></div>
+        <div><span class="lb">폴더</span><div class="field select">심리적 안전감</div></div>
+      </div>
+      <div><span class="lb">응답 방식</span><div class="field select" style="width:280px">5점 동의 (전혀 아니다 – 매우 그렇다)</div>
+        <div class="scale5" aria-hidden="true"><span><i></i>1 전혀 아니다</span><span><i></i>2 아니다</span><span><i></i>3 보통이다</span><span><i></i>4 그렇다</span><span><i></i>5 매우 그렇다</span></div>
+        <label class="row" style="margin-top:var(--s-16)"><span class="chk"></span>반대 방향 문항이에요(점수를 뒤집어 계산)</label></div>
+      <div><span class="lb">문항 점검 <span class="sub" style="font-weight:400">5개 모두 통과</span></span>
+        <div class="checks"><span><i class="ic s16 i-check"></i>행동 하나만 묻기</span><span><i class="ic s16 i-check"></i>팀원이 직접 본 행동</span><span><i class="ic s16 i-check"></i>이중 부정 없음</span><span><i class="ic s16 i-check"></i>답을 유도하는 말 없음</span><span><i class="ic s16 i-check"></i>60자 이내</span></div></div>
+      <p class="rule-line"><i class="ic s16 i-alert"></i>설문 2개에서 쓰는 문항이에요. 저장하면 다음 회차부터 바뀌어요.</p>
+    </div>
+    <div class="df"><button class="btn ghost danger"><i class="ic s16 i-trash"></i>삭제</button><div class="row"><button class="btn">취소</button><button class="btn primary">저장</button></div></div>
+  </div>`);
+} else {
+  tools.innerHTML = `<div class="selbar" style="flex:1" role="toolbar" aria-label="선택한 문항 3개">
+    <span class="strong num">3개 선택</span><span class="sp"></span>
+    <button class="btn sm" id="mv" style="border-color:var(--n-0)"><i class="ic s16 i-move"></i>폴더로 옮기기</button>
+    <button class="btn sm"><i class="ic s16 i-survey"></i>설문에 넣기</button>
+    <button class="btn sm"><i class="ic s16 i-trash"></i>삭제</button>
+    <button class="btn ghost sm">선택 해제</button></div>
+  <div class="menu" style="top:52px;right:176px" role="menu" aria-label="옮길 폴더">
+    <div class="mi small sub">3개 문항을 옮길 폴더</div>
+    <div class="mi"><i class="ic s16 i-folder"></i>회사 리더십 원칙<span class="n">12</span></div>
+    <div class="mi hl"><i class="ic s16 i-folder"></i>위임<span class="n">7</span></div>
+    <div class="mi"><i class="ic s16 i-folder"></i>피드백<span class="n">8</span></div>
+    <div class="mi"><i class="ic s16 i-folder"></i>1:1 대화<span class="n">6</span></div>
+    <div class="mi"><i class="ic s16 i-folder"></i>팀 펄스 기본<span class="n">3</span></div>
+    <hr><div class="mi" style="color:var(--b-700)"><i class="ic s16 i-plus"></i>새 폴더 만들어 옮기기</div></div>`;
+  document.getElementById('f-del').classList.add('drop');
+}
+</script>
+</body></html>

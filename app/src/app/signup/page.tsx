@@ -21,6 +21,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
           {e && <p className="err">{e}</p>}
           <button className="btn full" style={{ marginTop: 16 }}>가입하고 시작하기</button>
         </form>
+        <p className="mute" style={{ marginTop: 12 }}>리더는 가입하지 않고 HR이 보낸 초대 링크로 시작합니다.</p>
       </div>
       <p className="mute">이미 계정이 있나요? <Link href="/login">로그인</Link></p>
     </div>

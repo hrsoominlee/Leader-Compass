@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>HR v2 · 성과 리포트</title>
+<link rel="stylesheet" href="hr-v2.css">
+<style>
+  .seg2 { display: inline-flex; border: 1px solid var(--n-300); border-radius: var(--r-4); overflow: hidden; }
+  .seg2 span { padding: 0 var(--s-12); height: 34px; display: inline-flex; align-items: center; color: var(--n-700); border-right: 1px solid var(--n-200); }
+  .seg2 span:last-child { border-right: 0; }
+  .seg2 span.on { background: var(--n-900); color: var(--n-0); font-weight: var(--w-strong); }
+  .two { display: grid; grid-template-columns: 1fr 360px; gap: var(--s-48); align-items: start; }
+  .lede { font-size: var(--t-16); line-height: var(--lh-16); margin-bottom: var(--s-8); }
+  .legend { display: flex; gap: var(--s-16); color: var(--n-600); font-size: var(--t-12); line-height: var(--lh-12); }
+  .legend span { display: inline-flex; gap: var(--s-8); align-items: center; }
+  .sw-line { width: 16px; height: 2px; background: var(--d-700); }
+  .sw-dash { width: 16px; height: 0; border-top: 2px dashed var(--d-500); }
+  .sw-mask { width: 14px; height: 12px; border-radius: 2px; background: repeating-linear-gradient(135deg, var(--n-200) 0 3px, var(--n-0) 3px 6px); border: 1px solid var(--n-200); }
+  svg text { font-family: var(--font); font-variant-numeric: tabular-nums; }
+  .help .big { font-size: var(--t-40); line-height: var(--lh-40); font-weight: var(--w-number); letter-spacing: var(--track-title); font-variant-numeric: tabular-nums; }
+  .stack { display: flex; height: 12px; border-radius: 2px; overflow: hidden; gap: 2px; margin: var(--s-16) 0 var(--s-8); }
+  .stack i { display: block; }
+  .lg2 { display: flex; justify-content: space-between; font-size: var(--t-12); line-height: var(--lh-12); color: var(--n-700); }
+  .lg2 span { display: inline-flex; gap: var(--s-8); align-items: center; }
+  .lg2 b { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+  .pending { display: grid; grid-template-columns: auto 1fr; gap: var(--s-4) var(--s-16); align-items: baseline; padding: var(--s-16) 0; border-top: var(--line); border-bottom: var(--line); }
+  .pending .dash { font-size: var(--t-28); line-height: var(--lh-28); color: var(--n-500); grid-row: span 2; }
+</style></head>
+<body data-on="report" data-path="결과/성과 리포트">
+<div class="page">
+  <div class="head">
+    <div><p class="ctx">회사 전체 합계 · 리더 6명</p><h1>성과 리포트</h1></div>
+    <div class="acts"><div class="seg2" role="group" aria-label="기간"><span>이번 달</span><span class="on">과정 시작부터</span></div><button class="btn"><i class="ic s16 i-download"></i>PDF로 받기</button></div>
+  </div>
+
+  <div class="kpis" aria-label="참여">
+    <div class="kpi"><span class="k">초대 수락</span><span class="v">6<small>/ 6명</small></span><div class="meter"><i style="width:100%"></i></div></div>
+    <div class="kpi"><span class="k">행동 과제 시작</span><span class="v">4<small>/ 6명</small></span><div class="meter"><i style="width:67%"></i></div></div>
+    <div class="kpi"><span class="k">최근 7일 기록</span><span class="v">4<small>/ 4명</small></span><div class="meter"><i style="width:100%"></i></div></div>
+    <div class="kpi"><span class="k">팀 펄스 1회차 응답</span><span class="v">31<small>/ 36명</small></span><div class="meter"><i style="width:86%"></i></div></div>
+  </div>
+
+  <div class="two sec">
+    <section aria-labelledby="w-t">
+      <div class="row" style="justify-content:space-between;padding-bottom:var(--s-8)"><h2 id="w-t" class="t18">주간 성공률</h2><a class="small link" href="#">계산 방법</a></div>
+      <p class="lede">3주 연속 올랐어요. 지난주 <b class="data num">74%</b>, 기록한 리더 4명.</p>
+      <div class="legend"><span><i class="sw-line"></i>했어요 ÷ 판정한 날</span><span><i class="sw-dash"></i>이번 주(진행 중)</span><span><i class="sw-mask"></i>가림 · 기록한 리더 3명 미만</span></div>
+      <svg id="chart" width="100%" height="248" role="img" aria-label="주간 성공률. 11월 9일 주 관찰 기간, 11월 16일 주 가림, 11월 23일 67%, 11월 30일 68%, 12월 7일 74%, 이번 주 진행 중 78%"></svg>
+    </section>
+
+    <section class="help" aria-labelledby="h-t">
+      <div class="row" style="justify-content:space-between;padding-bottom:var(--s-8)"><h2 id="h-t" class="t18">AI 답변 도움 비율</h2><a class="small link" href="#">계산 방법</a></div>
+      <p><span class="big data">81</span><span class="unit">% 도움이 됐어요</span></p>
+      <p class="fine">12월 1일 – 16일 · 평가 58건 · 평가한 리더 5 / 6명</p>
+      <div class="stack" role="img" aria-label="도움이 됐어요 47건, 아쉬워요 11건"><i style="width:81%;background:var(--d-pos)"></i><i style="width:19%;background:var(--d-neg)"></i></div>
+      <div class="lg2"><span><b style="background:var(--d-pos)"></b>도움이 됐어요 <span class="num">47</span></span><span><b style="background:var(--d-neg)"></b>아쉬워요 <span class="num">11</span></span></div>
+      <dl class="dl" style="margin-top:var(--s-24);padding-top:var(--s-16);border-top:var(--line)"><dt>지난달</dt><dd class="num">76% <span class="fine">평가 41건</span></dd><dt>아쉬운 이유 1위</dt><dd>너무 일반적이에요 <span class="fine num">5건</span></dd></dl>
+    </section>
+  </div>
+
+  <section class="sec" aria-labelledby="p-t">
+    <div class="sh"><div class="l"><h2 id="p-t">90일 전후 팀 펄스</h2><span class="aside">1회차와 3회차 비교</span></div></div>
+    <div class="pending"><span class="dash" aria-label="아직 값 없음">–</span><span class="strong">3회차가 끝나면 보여요 · 2월 7일 예정</span><span class="sub">두 회차 모두 팀원 3명 이상 답한 리더가 3명 이상이어야 해요. 지금 1회차를 채운 리더 5명.</span></div>
+  </section>
+
+  <section class="sec" aria-labelledby="l-t">
+    <div class="sh"><div class="l"><h2 id="l-t">리더별 진행</h2><span class="aside">단계와 기록 여부만</span></div></div>
+    <table class="t">
+      <thead><tr><th>리더</th><th>지금 연습 중인 행동</th><th>단계</th><th class="r">최근 7일 기록</th></tr></thead>
+      <tbody>
+        <tr><td class="nm">한서윤</td><td>주간 실적 회의에서 결론 전에 팀원 두 명에게 먼저 묻기</td><td class="w">6 실행 · 31일째</td><td class="r">5 / 7일</td></tr>
+        <tr><td class="nm">최민준</td><td>회의 끝에 팀원 의견을 한 줄씩 듣기</td><td class="w">6 실행 · 24일째</td><td class="r">6 / 7일</td></tr>
+        <tr><td class="nm">박서연</td><td>1:1 면담에서 잘한 일 하나를 먼저 말하기</td><td class="w">5 자기 계약</td><td class="r">4 / 7일</td></tr>
+        <tr><td class="nm">김도윤</td><td>보고서를 고치기 전에 고칠 곳만 짚어 주기</td><td class="w">3 패턴 정리</td><td class="r">3 / 7일</td></tr>
+        <tr><td class="nm">윤도현</td><td class="dim">과제 고르는 중</td><td class="w">1 목표</td><td class="r dim">–</td></tr>
+        <tr><td class="nm">정하은</td><td class="dim">과제 고르는 중</td><td class="w">1 목표</td><td class="r dim">–</td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+<script src="shell.js"></script>
+<script>
+const C = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const svg = document.getElementById('chart'), W = svg.clientWidth, H = 248, L = 40, R = 16, T = 24, B = 56;
+const wk = ['11/9', '11/16', '11/23', '11/30', '12/7', '12/14'], v = ['obs', 'mask', 67, 68, 74, 78], n = [0, 2, 3, 4, 4, 4];
+const step = (W - L - R) / wk.length, x = i => L + step / 2 + i * step, y = p => T + (100 - p) / 100 * (H - T - B);
+let s = `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${C('--n-0')}"/><rect width="3" height="6" fill="${C('--n-100')}"/></pattern></defs>`;
+[0, 50, 100].forEach(g => s += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="${g ? C('--n-100') : C('--n-300')}"/><text x="${L - 8}" y="${y(g) + 4}" font-size="12" fill="${C('--n-600')}" text-anchor="end">${g}%</text>`);
+v.forEach((p, i) => {
+  if (p === 'mask') s += `<rect x="${x(i) - step / 2 + 8}" y="${T}" width="${step - 16}" height="${H - T - B}" fill="url(#hatch)" rx="4"/><text x="${x(i)}" y="${y(50) + 4}" font-size="12" fill="${C('--n-700')}" text-anchor="middle">가림</text>`;
+  if (p === 'obs') s += `<text x="${x(i)}" y="${y(50) + 4}" font-size="12" fill="${C('--n-600')}" text-anchor="middle">관찰 기간</text><text x="${x(i)}" y="${y(50) + 20}" font-size="12" fill="${C('--n-600')}" text-anchor="middle">판정 없음</text>`;
+  s += `<text x="${x(i)}" y="${H - B + 20}" font-size="12" fill="${C('--n-700')}" text-anchor="middle">${wk[i]}${i === 5 ? ' 이번 주' : ''}</text><text x="${x(i)}" y="${H - B + 36}" font-size="12" fill="${C('--n-600')}" text-anchor="middle">${n[i] ? '리더 ' + n[i] + '명' : '–'}</text>`;
+});
+s += `<path d="M${x(2)} ${y(67)} L${x(3)} ${y(68)} L${x(4)} ${y(74)}" fill="none" stroke="${C('--d-700')}" stroke-width="2"/>`;
+s += `<path d="M${x(4)} ${y(74)} L${x(5)} ${y(78)}" fill="none" stroke="${C('--d-500')}" stroke-width="2" stroke-dasharray="4 4"/>`;
+[2, 3, 4].forEach(i => s += `<circle cx="${x(i)}" cy="${y(v[i])}" r="4" fill="${C('--d-700')}" stroke="#fff" stroke-width="2"/><text x="${x(i)}" y="${y(v[i]) - 12}" font-size="12" font-weight="600" fill="${C('--n-900')}" text-anchor="middle">${v[i]}%</text>`);
+s += `<circle cx="${x(5)}" cy="${y(78)}" r="4" fill="#fff" stroke="${C('--d-500')}" stroke-width="2"/><text x="${x(5)}" y="${y(78) - 12}" font-size="12" fill="${C('--n-600')}" text-anchor="middle">78%</text>`;
+svg.innerHTML = s;
+</script>
+</body></html>

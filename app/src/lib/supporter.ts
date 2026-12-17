@@ -165,7 +165,7 @@ export async function endSupporter(orgId: string, leaderId: string, habitId: str
 export async function queueSupporterMails(now = Date.now()) {
   const hour = new Date(now + R.KST).getUTCHours();
   const xs = await db.supporter.findMany({
-    where: { status: "ACTIVE", mailOn: true, habit: { active: true, state: { in: ["RUN", "MAINTAIN"] } } },
+    where: { status: "ACTIVE", mailOn: true, org: { contractEndedAt: null }, habit: { active: true, state: { in: ["RUN", "MAINTAIN"] } } },
     include: { habit: { select: { id: true, orgId: true, leaderId: true, state: true, startedAt: true, runDay: true, leader: { select: { name: true } }, logs: { where: { kind: "RUN" }, select: { day: true, done: true, miss: true, none: true, kind: true, level: true } } } } },
   });
   const out: { habitId: string; week: number; subject: string; text: string }[] = [];

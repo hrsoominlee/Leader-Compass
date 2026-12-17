@@ -24,7 +24,7 @@ export default async function ImportReview({ params, searchParams }: { params: P
       <form action={applyImport}>
         <input type="hidden" name="id" value={b.id} />
         <div className="tblwrap" style={{ marginBottom: 14 }}>
-          <table>
+          <table className="t">
             <thead><tr><th>파일의 열</th><th>예시 값</th><th>앱에서 쓰는 방식</th></tr></thead>
             <tbody>
               {pairs.map(([c, role]) => (

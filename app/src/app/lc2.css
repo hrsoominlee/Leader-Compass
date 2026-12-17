@@ -562,3 +562,45 @@
 .lc2 .tbl{width:100%;border-collapse:collapse}
 .lc2 .tbl td,.lc2 .tbl th{padding:var(--s-12) 0;border-bottom:var(--line);text-align:left;font-weight:inherit}
 .lc2 .tbl td:last-child,.lc2 .tbl th:last-child{text-align:right}
+
+/* 내 진단(구조화 점수) 화면: 시안 leader-diagnostics */
+.lc2 .dx-sum{padding:0 0 var(--s-16)}
+.lc2 .dx-sec{padding-top:var(--s-32);scroll-margin-top:56px}
+.lc2 .dx-sec+.dx-sec{margin-top:var(--s-16);border-top:8px solid var(--n-50);margin-left:calc(-1*var(--leader-pad));margin-right:calc(-1*var(--leader-pad));padding-left:var(--leader-pad);padding-right:var(--leader-pad)}
+.lc2 .dx-head{display:grid;gap:var(--s-4);margin-bottom:var(--s-16)}
+.lc2 .dx-notes{display:grid}
+.lc2 .dx-nt{display:grid;grid-template-columns:1fr auto;gap:var(--s-4) var(--s-16);align-items:center;padding:var(--s-16) 0;border-bottom:var(--line)}
+.lc2 .dx-nt:first-child{border-top:var(--line)}
+.lc2 .dx-nt .what{display:grid;gap:var(--s-4);justify-items:start}
+.lc2 .dx-nt .dxfig{text-align:right}
+.lc2 .dx-synth{margin-top:var(--s-16);padding:var(--s-16);background:var(--surface-quiet);border-radius:var(--r-8);display:grid;gap:var(--s-8)}
+.lc2 .dx-axis{position:relative;height:28px}
+.lc2 .dx-axis .lab{position:absolute;top:0;font-size:var(--t-12);line-height:var(--lh-12);color:var(--n-600);transform:translateX(-50%);white-space:nowrap}
+.lc2 .dx-axis .lab.edge0{transform:none}
+.lc2 .dx-axis .lab.edge1{transform:translateX(-100%)}
+.lc2 .dx-axis .ruler{position:absolute;left:0;right:0;top:14px;height:12px}
+.lc2 .dx-axis .ruler .tick{top:2px}
+.lc2 .dx-axis .ruler .track{display:none}
+.lc2 .dx-rows{display:grid;border-top:var(--line)}
+.lc2 .dx-r{display:grid;grid-template-columns:1fr auto;column-gap:var(--s-12);row-gap:var(--s-8);padding:var(--s-12) 0;border-bottom:var(--line)}
+.lc2 .dx-r .name{display:grid;min-width:0}
+.lc2 .dx-r .val{text-align:right;display:grid;justify-items:end;align-content:center}
+.lc2 .dx-r .ruler{grid-column:1/-1}
+.lc2 .dx-pc .dx-r,.lc2 .dx-axis-pc{display:grid;grid-template-columns:96px 1fr 72px;column-gap:var(--s-12);align-items:center}
+.lc2 .dx-pc .dx-r{padding:var(--s-8) 0;min-height:52px}
+.lc2 .dx-pc .dx-r .ruler{grid-column:2;grid-row:1}
+.lc2 .dx-pc .dx-r .val{grid-column:3;grid-row:1}
+.lc2 .dx-pc .dx-r .name{grid-column:1;grid-row:1}
+.lc2 .dx-axis-pc>.dx-axis{grid-column:2}
+.lc2 .dx-r.flag{background:var(--surface-quiet);margin:0 calc(-1*var(--s-8));padding-left:var(--s-8);padding-right:var(--s-8);border-radius:var(--r-4)}
+.lc2 .dx-legend{display:flex;gap:var(--s-12);flex-wrap:wrap;align-items:center}
+.lc2 .dx-legend span{display:inline-flex;gap:var(--s-4);align-items:center}
+.lc2 .lg-dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.lc2 .lg-dot.hollow{border:2px solid var(--d-700)}
+.lc2 .lg-dot.fill{background:var(--d-compare)}
+.lc2 .lg-dia{width:9px;height:9px;transform:rotate(45deg);border:2px solid var(--n-700);display:inline-block;margin:0 2px}
+.lc2 .dx-foot{padding:var(--s-32) 0 var(--s-16);display:grid;gap:var(--s-8)}
+.lc2 .dx-ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lc2 .dx-type{display:flex;align-items:baseline;gap:var(--s-12);margin-bottom:var(--s-8)}
+.lc2 .dx-list{margin:0;padding-left:var(--s-16);display:grid;gap:var(--s-4)}
+.lc2 .dx-rank{display:grid;grid-template-columns:48px 1fr;gap:var(--s-12);align-items:baseline}

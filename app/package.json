@@ -8,13 +8,17 @@
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate",
-    "e2e": "node e2e/flow.mjs && node e2e/growth.mjs",
+    "e2e": "node e2e/flow.mjs && node e2e/bank.mjs && node e2e/growth.mjs && node e2e/diag.mjs",
     "db:migrate": "prisma migrate deploy",
     "vercel-build": "node deploy/vercel-build.mjs",
     "check:structured": "tsx scripts/structured-check.ts",
     "check:growth": "tsx scripts/growth-check.ts",
+    "check:end-report": "tsx scripts/end-report-check.ts",
     "check:privacy": "tsx scripts/privacy-check.ts",
-    "check:survey-gen": "tsx scripts/survey-gen-check.ts"
+    "check:ai-limits": "tsx scripts/ai-limits-check.ts",
+    "check:feedback": "tsx scripts/feedback-check.ts",
+    "check:survey-gen": "tsx scripts/survey-gen-check.ts",
+    "check:bank": "tsx scripts/bank-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

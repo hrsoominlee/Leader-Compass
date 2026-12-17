@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>HR v2 · 설문 문항 고르기</title>
+<link rel="stylesheet" href="hr-v2.css">
+<style>
+  .stepsbar { display: flex; gap: var(--s-32); border-bottom: var(--line); margin-bottom: var(--s-32); }
+  .stepsbar span { display: flex; gap: var(--s-8); align-items: center; padding: var(--s-12) 0; color: var(--n-600); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .stepsbar b { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--n-400); display: inline-flex; align-items: center; justify-content: center; font-size: var(--t-12); font-weight: var(--w-strong); }
+  .stepsbar .d b { background: var(--b-700); border-color: var(--b-700); color: var(--n-0); }
+  .stepsbar .n { color: var(--n-900); font-weight: var(--w-strong); border-bottom-color: var(--b-700); }
+  .stepsbar .n b { border-color: var(--b-700); color: var(--b-700); }
+  .pick { display: grid; grid-template-columns: 200px 1fr 360px; gap: 0; border: var(--line); border-radius: var(--r-8); min-height: 560px; }
+  .pick > * { padding: var(--s-16); }
+  .pick > * + * { border-left: var(--line); }
+  .colh { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--s-12); }
+  .fd { display: flex; align-items: center; gap: var(--s-8); height: 36px; padding: 0 var(--s-8); border-radius: var(--r-4); color: var(--n-800); }
+  .fd .n { margin-left: auto; font-size: var(--t-12); color: var(--n-600); font-variant-numeric: tabular-nums; }
+  .fd.on { background: var(--n-100); font-weight: var(--w-strong); }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: var(--s-12); align-items: center; padding: var(--s-12) 0; border-bottom: 1px solid var(--n-100); }
+  .item .m { color: var(--n-600); font-size: var(--t-12); line-height: var(--lh-12); margin-top: var(--s-4); }
+  .item.in { color: var(--n-500); }
+  .chosen { background: var(--n-25); border-radius: 0 var(--r-8) var(--r-8) 0; }
+  .ch { display: grid; grid-template-columns: 16px 20px 1fr auto; gap: var(--s-8); align-items: start; padding: var(--s-12); background: var(--n-0); border: var(--line); border-radius: var(--r-8); margin-bottom: var(--s-8); }
+  .ch .ic { color: var(--n-400); margin-top: 3px; }
+  .ch .o { font-weight: var(--w-strong); font-variant-numeric: tabular-nums; color: var(--n-600); }
+  .slot { padding: var(--s-16); border: 1.5px dashed var(--n-300); border-radius: var(--r-8); color: var(--n-600); text-align: center; }
+  .sumr { display: flex; justify-content: space-between; padding: var(--s-12) 0; border-top: var(--line); margin-top: var(--s-16); }
+</style></head>
+<body data-on="surveys" data-path="설문·팀 펄스/팀 펄스 2회차">
+<div class="page">
+  <div class="head">
+    <div><p class="ctx">팀원 36명 · 12월 21일 – 12월 27일</p><h1>팀 펄스 2회차</h1></div>
+    <div class="acts"><button class="btn">임시 저장</button><button class="btn primary" disabled title="문항 3개를 골라야 넘어갈 수 있어요">다음: 확인</button></div>
+  </div>
+  <div class="stepsbar"><span class="d"><b>1</b>대상·일정</span><span class="n"><b>2</b>문항 고르기</span><span><b>3</b>확인·보내기</span></div>
+
+  <div class="pick">
+    <nav aria-label="문항 은행 폴더">
+      <div class="colh"><span class="strong">문항 은행</span></div>
+      <a class="fd">모든 문항<span class="n">46</span></a>
+      <a class="fd">회사 리더십 원칙<span class="n">12</span></a>
+      <a class="fd on">심리적 안전감<span class="n">9</span></a>
+      <a class="fd">위임<span class="n">7</span></a>
+      <a class="fd">피드백<span class="n">8</span></a>
+      <a class="fd">1:1 대화<span class="n">6</span></a>
+      <a class="fd">팀 펄스 기본<span class="n">3</span></a>
+      <p class="fine" style="margin-top:var(--s-16)">검토 전 AI 문항은 고를 수 없어요.</p>
+    </nav>
+    <section aria-labelledby="av">
+      <div class="colh"><span id="av" class="strong">심리적 안전감</span><span class="sub">팀원 응답 문항 8개</span></div><div class="field" style="height:32px;margin-bottom:var(--s-4)"><i class="ic s16 i-search"></i>이 폴더에서 검색</div>
+      <div class="item"><div>팀장은 회의에서 반대 의견이 나와도 끝까지 듣는다.<div class="m">5점 동의 · 설문 2개에서 사용</div></div><button class="btn sm"><i class="ic s16 i-plus"></i>넣기</button></div>
+      <div class="item"><div>팀장은 결정하기 전에 팀원의 우려를 직접 묻는다.<div class="m">5점 동의 · 설문 1개에서 사용</div></div><button class="btn sm"><i class="ic s16 i-plus"></i>넣기</button></div>
+      <div class="item in"><div>실수를 보고하면 팀장은 원인보다 다음 조치를 먼저 묻는다.<div class="m">5점 동의</div></div><span class="row small"><i class="ic s16 i-check"></i>넣음</span></div>
+      <div class="item"><div>팀장은 위임한 일의 기대 결과와 기한을 함께 말한다.<div class="m">5점 동의 · 쓰인 적 없음</div></div><button class="btn sm"><i class="ic s16 i-plus"></i>넣기</button></div>
+      <div class="item"><div>팀장은 자신의 실수를 팀 앞에서 인정한다.<div class="m">5점 빈도 · 설문 1개에서 사용</div></div><button class="btn sm"><i class="ic s16 i-plus"></i>넣기</button></div>
+      <div class="item"><div>팀장은 모르는 것을 물어보면 시간을 내어 답해 준다.<div class="m">5점 동의 · 설문 3개에서 사용</div></div><button class="btn sm"><i class="ic s16 i-plus"></i>넣기</button></div>
+      <div class="item"><div>새로운 방식을 시도했다가 실패해도 팀장은 탓하지 않는다.<div class="m">5점 동의 · 쓰인 적 없음</div></div><button class="btn sm"><i class="ic s16 i-plus"></i>넣기</button></div>
+    </section>
+    <section class="chosen" aria-labelledby="cs">
+      <div class="colh"><span id="cs" class="strong">이 설문의 문항</span><span class="num sub"><b style="color:var(--n-900)">2</b> / 3개</span></div>
+      <div class="ch"><i class="ic s16 i-drag"></i><span class="o">1</span><div>팀장은 회의 중 내 의견을 끝까지 듣는다.<div class="fine" style="margin-top:var(--s-4)">팀 펄스 기본 · 1회차와 같은 문항</div></div><button class="btn ghost sm" aria-label="빼기"><i class="ic s16 i-x"></i></button></div>
+      <div class="ch"><i class="ic s16 i-drag"></i><span class="o">2</span><div>실수를 보고하면 팀장은 원인보다 다음 조치를 먼저 묻는다.<div class="fine" style="margin-top:var(--s-4)">심리적 안전감</div></div><button class="btn ghost sm" aria-label="빼기"><i class="ic s16 i-x"></i></button></div>
+      <div class="slot">왼쪽에서 문항 하나를 더 넣어 주세요</div>
+      <div class="sumr"><span class="sub">응답 시간</span><span class="num">약 1분</span></div>
+      <p class="fine">1회차와 같은 문항은 90일 전후 비교에 쓰여요.</p>
+    </section>
+  </div>
+</div>
+<script src="shell.js"></script>
+</body></html>

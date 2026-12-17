@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { Flash, type SP } from "@/components/Flash";
 import { SourceChip } from "@/components/SourceChip";
 
-const ST = { DRAFT: ["준비 중", "gray"], LIVE: ["진행 중", "warn"], CLOSED: ["마감", "ok"] } as const;
+const ST = { DRAFT: ["준비 중", "gray"], LIVE: ["진행 중", ""], CLOSED: ["마감", "ok"] } as const;
 
 export default async function Surveys({ searchParams }: { searchParams: SP }) {
   const hr = await requireHR(); const sp = await searchParams;
@@ -19,7 +19,7 @@ export default async function Surveys({ searchParams }: { searchParams: SP }) {
         <Link className="btn gh" href="/hr/surveys/new?source=HR">문항 직접 만들어 보내기</Link>
       </div>
       <div className="tblwrap">
-        <table>
+        <table className="t">
           <thead><tr><th>설문</th><th>방법</th><th>문항</th><th>리더</th><th>상태</th></tr></thead>
           <tbody>
             {list.length === 0 && <tr><td colSpan={5} className="mute">아직 만든 설문이 없습니다.</td></tr>}

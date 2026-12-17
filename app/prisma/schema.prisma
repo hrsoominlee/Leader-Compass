@@ -38,6 +38,8 @@ model Organization {
   createdAt        DateTime  @default(now())
   // 이용 계약이 끝난 시각. 이 시각부터 lib/retention.ts ORG_PURGE_AFTER_CONTRACT_END_DAYS가 지나면 하루 1번 작업이 회사 전체를 지운다.
   contractEndedAt  DateTime?
+  // 문항 은행에 기본 문항(lib/survey-gen.ts BANK)을 복사한 시각. 한 번만 복사한다(HR이 모두 지워도 다시 채우지 않음). lib/bank.ts ensureBank
+  bankSeededAt     DateTime?
 
   users       User[]
   surveys     Survey[]
@@ -62,43 +64,48 @@ model Organization {
   supporters      Supporter[]
   supporterBlocks SupporterBlock[]
   supporterLogs   SupporterMailLog[]
+  aiUsages        AiUsage[]
+  chatFeedbacks   ChatFeedback[]
   auditLogs       AuditLog[]
+  questionFolders QuestionFolder[]
+  bankQuestions   BankQuestion[]
 }
 
 model User {
-  id             String       @id @default(cuid())
-  orgId          String
-  org            Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  email          String       @unique
-  name           String
-  title          String       @default("")
-  role           Role
-  passwordHash   String?
-  inviteToken    String?      @unique
-  inviteExpires  DateTime?
-  consentAt      DateTime?
-  growthSeenSteps Int[]     @default([]) // 성장 계획 단계 설명 카드를 본 단계(1~8). 리더 단위, 새 계획에서도 다시 뜨지 않음. HR 화면에 없음
-  consentVersion Int          @default(0) // 동의한 문구 버전(lib/consent.ts CONSENT_VERSION). 다르면 다시 동의를 받는다.
-  jd             String       @default("")
-  employeeNo     String?
-  resetToken     String?      @unique
-  resetExpires   DateTime?
-  createdAt      DateTime     @default(now())
+  id              String       @id @default(cuid())
+  orgId           String
+  org             Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  email           String       @unique
+  name            String
+  title           String       @default("")
+  role            Role
+  passwordHash    String?
+  inviteToken     String?      @unique
+  inviteExpires   DateTime?
+  consentAt       DateTime?
+  growthSeenSteps Int[]        @default([]) // 성장 계획 단계 설명 카드를 본 단계(1~8). 리더 단위, 새 계획에서도 다시 뜨지 않음. HR 화면에 없음
+  consentVersion  Int          @default(0) // 동의한 문구 버전(lib/consent.ts CONSENT_VERSION). 다르면 다시 동의를 받는다.
+  jd              String       @default("")
+  employeeNo      String?
+  resetToken      String?      @unique
+  resetExpires    DateTime?
+  createdAt       DateTime     @default(now())
 
-  sessions    Session[]
-  targets     SurveyTarget[]
-  scores      LeaderScore[]
-  comments    LeaderComment[]
-  chats       ChatMessage[]
-  habits      Habit[]
-  diagnostics Diagnostic[]
-  inquiries   Inquiry[]
-  synth       String          @default("") // 진단이 둘 이상일 때 AI가 만든 종합 해석
-  synthKey    String          @default("") // 종합 해석을 만든 진단 목록(바뀌면 다시 만든다)
-  pulseOn     Boolean         @default(false) // 팀 펄스 진행 중(HR이 시작/중지)
-  pulseEmails String[] // 팀 펄스를 받는 팀원 이메일(발송에만 쓴다)
-  pulseIdleAt DateTime? // 팀 펄스가 멈춘(또는 시작 전 저장된) 시각. 진행 중이면 null. 보관 기간이 지나면 pulseEmails를 비운다
-  pulseRounds PulseRound[]
+  sessions      Session[]
+  targets       SurveyTarget[]
+  scores        LeaderScore[]
+  comments      LeaderComment[]
+  chats         ChatMessage[]
+  chatFeedbacks ChatFeedback[]
+  habits        Habit[]
+  diagnostics   Diagnostic[]
+  inquiries     Inquiry[]
+  synth         String          @default("") // 진단이 둘 이상일 때 AI가 만든 종합 해석
+  synthKey      String          @default("") // 종합 해석을 만든 진단 목록(바뀌면 다시 만든다)
+  pulseOn       Boolean         @default(false) // 팀 펄스 진행 중(HR이 시작/중지)
+  pulseEmails   String[] // 팀 펄스를 받는 팀원 이메일(발송에만 쓴다)
+  pulseIdleAt   DateTime? // 팀 펄스가 멈춘(또는 시작 전 저장된) 시각. 진행 중이면 null. 보관 기간이 지나면 pulseEmails를 비운다
+  pulseRounds   PulseRound[]
 
   habitTargets    HabitTarget[]
   habitAbcs       HabitAbc[]
@@ -108,6 +115,7 @@ model User {
   reminderSet     ReminderSetting?
   reminderItems   ReminderItem[]
   supporters      Supporter[]
+  aiUsages        AiUsage[]
   supporterBlocks SupporterBlock[]
 
   @@index([orgId])
@@ -145,8 +153,49 @@ model Question {
   text     String
   dim      String // dir, exec, grow, collab, comm, change, cmt
   open     Boolean @default(false)
+  bankId   String? // 고른 문항 은행 문항(BankQuestion.id). 관계 없이 id만: 문구는 복사본이라 은행에서 고치거나 지워도 설문은 그대로
 
   responses Response[]
+
+  @@index([bankId])
+}
+
+// 문항 은행 폴더(기획 docs/specs/2026-12-16-hr-admin-feedback.md 1절). 폴더 안 폴더 없음. 지우면 안의 문항은 분류 없음(folderId null).
+model QuestionFolder {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name      String
+  order     Int          @default(0)
+  createdAt DateTime     @default(now())
+
+  questions BankQuestion[]
+
+  @@unique([orgId, name])
+}
+
+// 회사 문항 은행의 문항 하나. 설문에는 문구를 복사해 넣는다(Question.bankId).
+// 설문에 쓴 적이 있으면 지울 때 deletedAt만 채운다(목록·고르기에서 숨김). AI가 만든 문항은 HR이 확인해야(READY) 고를 수 있다.
+model BankQuestion {
+  id          String          @id @default(cuid())
+  orgId       String
+  org         Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  folderId    String?
+  folder      QuestionFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  text        String
+  dim         String // dir, exec, grow, collab, comm, change, cmt
+  open        Boolean         @default(false)
+  origin      String // SEED 기본 / HR / AI
+  status      String          @default("READY") // REVIEW 검토 전 / READY 사용 가능
+  goal        String          @default("") // AI 생성 때 측정 목표 문장
+  checks      String[]        @default([]) // 걸린 작성 원칙 코드(lib/item-checks.ts ITEM_CHECK_LABEL)
+  createdById String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  deletedAt   DateTime?
+
+  @@index([orgId, deletedAt])
+  @@index([folderId])
 }
 
 model SurveyTarget {
@@ -232,14 +281,50 @@ model LeaderComment {
   text     String
 }
 
+// AI 호출 1건의 사용량(내용은 저장하지 않음). 사람별·회사별 사용 한도 계산과 비용 확인에 쓴다. lib/ai-limits.ts
+model AiUsage {
+  id           String       @id @default(cuid())
+  orgId        String
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  userId       String?
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  kind         String // chat, summary, extract, survey, mapping, synthesis
+  inputTokens  Int          @default(0)
+  outputTokens Int          @default(0)
+  ok           Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+
+  @@index([orgId, kind, createdAt])
+  @@index([userId, kind, createdAt])
+}
+
 model ChatMessage {
-  id        String   @id @default(cuid())
+  id        String        @id @default(cuid())
   leaderId  String
-  leader    User     @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  leader    User          @relation(fields: [leaderId], references: [id], onDelete: Cascade)
   role      String // me, bot
   text      String
-  logged    Boolean  @default(false) // 쓸 당시 회사 정책이 "기록"이었는지. true인 것만 HR이 볼 수 있다.
-  createdAt DateTime @default(now())
+  logged    Boolean       @default(false) // 쓸 당시 회사 정책이 "기록"이었는지. true인 것만 HR이 볼 수 있다.
+  createdAt DateTime      @default(now())
+  feedback  ChatFeedback?
+}
+
+// AI 코칭 답 평가(docs/design/2026-12-16-coach-feedback.md). 답 하나에 하나, 바꾸면 덮어쓴다.
+// 대화 원문은 담지 않고 답 id와 이유 코드만 둔다. HR은 회사 합계만 본다(평가한 리더 3명 미만이면 가림).
+model ChatFeedback {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leaderId  String
+  leader    User         @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  messageId String       @unique
+  message   ChatMessage  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  helpful   Boolean
+  reasons   String[]     @default([])
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([orgId, updatedAt])
 }
 
 // 성장 계획 하나(기획서 docs/specs/2026-12-09-growth-plan-8steps.md 2판). 규칙 계산은 lib/growth-rules.ts(순수 함수), 저장은 lib/growth.ts.
